@@ -109,7 +109,8 @@ const RULE_TEMPLATE = JSON.stringify(
     title: '낙하 · 열충격 기본',
     stage: 'shadow',
     scope: { all_projects: true, exclude: [] },
-    trigger: { ready_when: ['step_forge.parsed'], quiet_s: 1800 },
+    // 시작 신호는 있는 것으로만(사용자 결정 11-29 AP-D8) — 파싱 끝 + 그 CAD 개정이 current. 덱 등록(DynaForge model_registered)은 낙하 사슬 규칙에 더한다
+    trigger: { ready_when: ['step_forge.parsed', 'step_forge.current'], quiet_s: 1800 },
     steps: [
       { id: 'thermal', kind: 'analysis', app: 'thermal_shock', profile: 'default' },
       { id: 'summary', kind: 'report', report: 'summary', needs: ['thermal'] },
