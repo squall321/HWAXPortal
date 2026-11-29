@@ -13,14 +13,14 @@
 
 - [x] 앱별 품질 카드 스크립트 `mcp_quality_card.py`(게이트웨이 `ea058fd` — 카탈로그 + 감사 원장, 설명 원문 · 사람 · 주소 없음, 받아 둔 파일로도 · 시험 6 · dev 실측 797 · 인자 설명 0.379 · 표지 0.343)
 - [x] 감사 원장에 `isError` 결과의 사유(게이트웨이 `3d776c9` — 가린 다음 앞 200자)
-- [ ] 점수판이 중첩 인자(객체 · `$defs`)를 센다 · 「게이트웨이가 채움」 을 따로
-- [ ] 도구 수 셋(health · tools-map · tools/list) 맞추기
-- [ ] 보기 · prompts · skills 채택 셈을 날마다 원장에(`/usage-rollup`)
-- [ ] dev 에이전트 서버 `.env` 의 16K 시절 도구 값 걷기(재기동은 확인 뒤)
+- [x] 점수판이 중첩 인자(객체 · `$defs`)를 센다 · 「게이트웨이가 채움」 을 따로 — 게이트웨이 `5cf47fa`(arg_scores nested) · `5ed7083`(gateway_filled · /health contract.arg_doc_fill)
+- [x] 도구 수 셋(health · tools-map · tools/list) 맞추기 — 게이트웨이 `5cf47fa`(/health contract.tool_counts 가 셋의 뜻을 말하고 /tools-map 이 REST 다리 둘까지 싣는다)
+- [x] 보기 · prompts · skills 채택 셈을 날마다 원장에(`/usage-rollup`) — 게이트웨이 `0065f40`(usage-adoption.sqlite · /health adoption · /usage-rollup adoption, skills · events 갈래는 `29feeb0`)
+- [x] dev 에이전트 서버 `.env` 의 16K 시절 도구 값 걷기(재기동은 확인 뒤) — 11-27 주석으로 걷음(백업 `.env.bak-20261127-mm`, M3 줄과 같은 날)
 
 ## M1 stateless
 
-- [ ] 우리 앱이 서버 → 클라이언트 채널(알림 · sampling · elicitation)을 쓰는지 확인 — 1단계에서 버려진다
+- [x] 우리 앱이 서버 → 클라이언트 채널(알림 · sampling · elicitation)을 쓰는지 확인 — 1단계에서 버려진다 — 11-29 이 세션 리포 일곱(게이트웨이 · 에이전트 서버 · AI 데이터 허브 · 리스크 앱 · 세션 없는 셋)을 훑어 0. 게이트웨이 events/stream 알림은 그 요청에 묶여(related_request_id) 요청 스트림으로 가니 stateless 에서도 산다. 앱 세션 답도 채널 0(RA · WDA 등)
 - [x] 게이트웨이 세션 기댐 떼기 — 근거 원장은 신원으로만 · 재기동 막기는 비우는 동안 initialize 만 503(`7636080`)
 - [x] 게이트웨이 stateless(1단계) — master `9bbc338` · dev 반영(11-27) · 실호출 확인(세션 번호 없음 · 세션 없이 / 옛 세션 머리로 tools/list 797 · tools/call 200). PC 킷(mcp-remote) 확인은 cae00 물음으로
   - [x] 에이전트 서버 루틴 실행기가 세션 번호 없이도 한 번만 연다(`df32ed2` · dev 반영)
@@ -29,9 +29,13 @@
   - RA(f6) — `b929a66` 로컬 커밋 · 채널 0 확인 · 배포는 RA 사용자 승인 뒤 · 아홉 항목 답 받음
   - WDA(7e) — 로컬 적용 · 채널 0 · 원장은 meeting_id 로 디스크 · push 는 87 의 5차 동결 해제 뒤 · 아홉 항목 답 받음(R3 은 서버 지침으로 갈음 — 안 함)
 - [x] 세션 없는 셋(MM-4) — ThermalShock `7cd9297` · 웹 리서치 `29d67f0`(stateless + 실제 전송 시험, 전체 65 · 47 통과) · PaperIngest 는 이미 stateless. 허브가 SIF 를 지음(안에 고침 확인)
-  - [ ] Drive 올리기 — 이 세션의 자동 모드가 막음 → 사용자 한 줄 명령
+  - [x] Drive 올리기 — 11-29 drive-drift 일치(열충격 `925c6b2` 판 · 웹 리서치 · PaperIngest — 「각자 니가 올려」 지시 뒤 이 세션이 올림)
 - [ ] SDK 2.x 2단계 — 게이트웨이 · 에이전트 서버 venv 3.11+ · AI 데이터 허브 · 리스크 앱 · 자동 파이프라인 judge(2.x 예외 가림)
-- [ ] 앱 세션에 2단계 청(contract.md P2 · P3)
+  - [x] 게이트웨이 — master `3900e1c`(MM-12)
+  - [x] 자동 파이프라인 · 절차 판정기 — 이미 「Error executing tool <이름>: 」 머리를 떼고 앱 JSON 을 읽는다(`backend/app/autopipe/gateway.py` · `procedures/judge.py` — DocForge 0.5.0 · StepForge 11-27 때)
+  - [x] ~~에이전트 서버~~ — 못 옮긴다(11-29, MM-13): `langchain-mcp-adapters` 최신 0.3.2 도 `mcp<2.0.0` 을 요구한다. 심의 MCP 는 이미 stateless 이고 사람은 게이트웨이(2.x)로만 닿아 사람 쪽 영향은 없다 — 어댑터가 2.x 를 받으면 다시 본다
+  - [ ] AI 데이터 허브 · 리스크 앱 · 세션 없는 셋(열충격 · 웹 리서치 · PaperIngest) — 리포마다 가지 `wt1129/sdk2`(11-29 맡김)
+- [x] 앱 세션에 2단계 청(contract.md P2 · P3) — 11-27 계약과 함께 보냄(M2 첫 줄 — 「최대한 많이」 지시로 2단계도 그때)
 
 ## M2 정밀한 계약
 
@@ -53,7 +57,7 @@
 - [x] 보기 `purpose:<key>` · prompts `purpose-<key>`(M3)
 - [x] 포털 보기 목적(가지 `wt1127/mm-portal`, MM-10) — `hub_view.MODES` 에 purpose · `/auth/access/view` 의 purpose_options(`/tools-map` purposes 에서 화면 칸만 — list_tool_apps(by='purpose') 37K 자를 피한다) · 목적 키는 게이트웨이 표로 검증 · 화면 목적 고르기(여럿 · 거르기 · 관련 앱) · 브라우저 시험
 - [x] PC 킷 목적 고르기(MM-10) — 설정 배치의 '목적 보기로 고정' 칸(기본 끔 — 연결 머리 portal 대신 `purpose:<키>,…`) · 등록 명령 조각 같은 값
-  - [ ] 게이트웨이 시험 `test_E4_포털이_저장하는_보기_글을_게이트웨이가_같은_뜻으로_읽는다` 가 `MODES == (full, bundle, light)` 를 단언한다 — 포털 병합 뒤 붉어진다(게이트웨이 세션 몫, MM-10)
+  - [x] 게이트웨이 시험 `test_E4_포털이_저장하는_보기_글을_게이트웨이가_같은_뜻으로_읽는다` 가 `MODES == (full, bundle, light)` 를 단언한다 — 게이트웨이 `f626e62` 로 목적을 더한 판도 받는다(11-29 통과 확인)
 - [x] 웹 챗 목적 예산 · 좌석 · 위임 · 루틴이 목적 표를 읽음 — 에이전트 서버 main `87bcd64`(모두 그림자 기본 · dev 그림자 측정: 입구 놓침 2/10 → 0 · 토큰 Qwen −55% · Claude −88 ~ 90%) · dev `.env` 16K 값 걷고 `CHAT_TOOL_PURPOSE=on`(백업 `.env.bak-20261127-mm`)
   - [ ] cae00 그림자 기간 뒤 on 으로 16문항 A/B · 좌석은 panel_read 후보(안 3)가 먼저 · 위임 목적 예산 켜기
 - [ ] 평가셋 — HE samples(app@1) · 목적 쌍(purpose@1) · 186쌍 사람 검토 · cae00 스냅숏 평가
@@ -67,12 +71,12 @@
   - [x] Skills 확장(skills/list · get — 목적 72 · 워크플로 다섯) · Events 허브(poll · stream · 로컬 도구 events_poll — ste · SmartTwin 은 그 사람 자격으로 당겨 받기, StepForge 는 폴러) — 가지 `wt1127/sdk2` `29feeb0`(시험 1,364)
   - [x] 꾸러미 Drive 에 오른 뒤 8차에 sdk2 를 master 로 — 게이트웨이 master `3900e1c`(11-29 — master 21커밋을 가지에 합침 `92eb81c` · 전체 1,389 · dev 재기동 SDK 2.3.0 · 도구 769 · 백엔드 17 그대로 · 실호출 15/17, MM-12)
   - [ ] cae00 8차 update-all 에서 전용 venv 받기 · 깔기 · `/health` `mcp.sdk` 2.3.0 확인(받은 편지함 2026-11-29)
-- [ ] 게이트웨이 Events 확장(poll · stream) — 원천 준비됨: ste `list_job_events`(가지) · SmartTwin `job_changes`(main 058c601c) · StepForge `auto_changes` kind `stepforge.revision.changed`(가지 55f4c384)
-- [ ] 자동 파이프라인 감지를 이벤트로(지금의 묻기는 대비 길로 남김)
+- [x] 게이트웨이 Events 확장(poll · stream) — `29feeb0` → master `3900e1c`(events/list · poll · stream · 로컬 도구 events_poll · 원천 넷 · 덧씌우기 event_sources.local.json). 원천 판: ste `list_job_events`(가지) · SmartTwin `job_changes`(main 058c601c) · StepForge `auto_changes`(가지) — 원천이 없는 박스는 그 이름이 안 뜬다
+- [x] ~~자동 파이프라인 감지를 이벤트로~~ — 안 바꾼다(11-29, MM-13): 게이트웨이 허브도 같은 `auto_changes` 를 30초마다 묻는 폴러라, 포털이 60초 묻기 대신 events/poll 을 부르면 같은 원천을 한 번 더 건너고 cae00 허용 목록(jobs.events)만 늘어난다. 규칙은 조용함 1800초를 기다리니 지연도 안 준다. 앱이 밀어 주는 길(webhook)이 서면 그때 다시 본다
 - [ ] Tasks — SDK 구현을 지켜본다
 
 ## M5 cae00 팔로업
 
-- [ ] cae00 받은 편지함 — 절 초안 `cae00-7th-section.md`(점검 MQ-1 ~ MQ-10 · 되돌리기 · 판 표 — 앱 판 채움 칸이 남음) → 87 에 넘김
+- [x] cae00 받은 편지함 — 절 초안 `cae00-7th-section.md`(점검 MQ-1 ~ MQ-10 · 되돌리기 · 판 표) → 87 에 넘김 · 7차에 실림(답 MQ-1 ~ MQ-10 은 받은 편지함 2026-11-29)
 - [x] 사내 앱 주인 요청서 13장 `requests/`(README 목록) — [ ] 사용자가 건넨다
 - [ ] cae00 카드 · 평가 결과를 받아 덧씌우기 튜닝

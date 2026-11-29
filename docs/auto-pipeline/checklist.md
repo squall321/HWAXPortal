@@ -57,7 +57,7 @@
 - [x] 두 번째 해석 · DAG(upstream 넘기기 · 앞 단계 실패면 upstream_failed) · 종합 · 이전 차수 대비(코드 · 가짜 시험)
 - [x] AP-D5 대체 사슬(도는 것 끝까지 · 안 낸 해석 취소 · 보고서는 「대체됨」 표지로 남김 — AP-14)
 - [x] auto 단계 · 한도(박스 · 규칙 동시 · 과제당 24시간) · 야간 창
-- [ ] 알림 감지(StepForge 웹훅 또는 SP 변경 목록)
+- [x] ~~알림 감지(StepForge 웹훅 또는 SP 변경 목록)~~ — 변경 목록은 계약의 `auto_changes` 묻기로 이미 받는다. 이벤트로 바꾸지 않는다(11-29 — 게이트웨이 Events 허브도 같은 원천을 30초마다 묻는 폴러이고 규칙은 조용함 1800초를 기다린다, `../mcp-modernize/context-notes.md` MM-13). 웹훅은 앱이 밀어 주는 길이 설 때
 - [x] 막힌 단계 다시 확인(11-27, AP-24) — `POST /runs/{id}/recheck` · 실행 상세 「막힌 단계 다시 확인」(확인 뒤) — 같은 실행을 다시 연다
 - [x] 지금 돌리기(11-27, AP-25) — `POST /rules/{id}/run` · 감지 목록에서 규칙을 고르고 줄마다 「지금 돌리기」(확인 뒤) — 켜기 전에 본 과제 · 차수에도
 - [x] `ra-register-format.py --auto-pipeline`(11-27, AP-27) — 형식 등록과 박스 파일 `auto_pipeline` 줄(formats 셋 · board · token_file)을 한 번에

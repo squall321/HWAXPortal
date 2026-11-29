@@ -13,7 +13,7 @@
 - [x] ~~DB `hwax_interactions`(AIDataHub PG)~~ → 포털 `interactions.sqlite`(IX-10) — 데이터 레지스트리 클래스(sync: none) · start.sh 경로 넘김 · 0600 · 시험 격리(IX-11)
 - [x] 포털 수집기 — S1 대화 저장소 증분 · 백필, S6 루틴 · 절차 증분(IX-11)
 - [x] S2 웹 챗 턴 메타 — 중계가 켠 박스에서만 답 meta.turn(모델 · 생각 · 자기검증 · 확인 카드)으로 남기고 수집기가 옮긴다(쓴 도구 · 루틴은 종전 meta — IX-12). 팀은 아직(에이전트 서버가 SSE 로 주지 않는다)
-- [ ] 게이트웨이 S3 — `_call_tool_body` 끝에서 인자 · 결과 원문을 스풀로(비밀 가림 · 상한 · via · corr · client) · 스풀 회전 · 넘침 알림
+- [x] 게이트웨이 S3 — `_call_tool_body` 끝에서 인자 · 결과 원문을 스풀로(비밀 가림 · 상한 · via · corr · client) · 스풀 회전 · 넘침 알림 — 게이트웨이 `f28ae6c`(가지 wt1124/interactions → master, 스위치 `GATEWAY_INTERACTION_CAPTURE` 기본 끔)
 - [x] 포털 수집기가 게이트웨이 스풀을 가져감(겹침 막기 — UNIQUE(source, source_ref) · via 그대로 · share_conversation 줄 건너뜀 — IX-11 · IX-15)
 - [x] S4 도구 검색 질의 — 게이트웨이 `/search-log` 를 옮긴다(30일 백필은 1000줄 한도 — 자리 · 호출자는 **게이트웨이에 청할 것**, IX-19)
 - [x] 박스 스위치 `INTERACTIONS_ENABLED`(기본 끔 — 끄면 바이트까지 지금과 같음) · 상태판 줄 · update-all ○(포털 · 게이트웨이 둘 — 3.5i) · /health/interactions(IX-16)
@@ -22,7 +22,7 @@
 - [ ] dev 켜서 실제 쌓임 확인(사람 결정 뒤 — 이 가지는 dev 를 재기동하지 않았다)
 
 ## M2 공유 길
-- [ ] 게이트웨이 `share_conversation`(사람이 청한 때만 — 설명) → 포털
+- [x] 게이트웨이 `share_conversation`(사람이 청한 때만 — 설명) → 포털 — 게이트웨이 master(수집 스위치가 켜졌을 때만 목록에 · 호출자 PAT 를 포털로 넘김, IX-3)
 - [x] 포털 `POST /interactions/share`(PAT 또는 세션 + CSRF · 50 MB · 같은 세션 덮어쓰기 · 기록 파일 풀이 + 원문 가린 채 — IX-13)
 - [x] PC 킷 — `/hwax-share` 명령 · 선택 `SessionEnd` 훅 · PC 쪽 비밀 가림 · 설정 배치에 선택 칸 · 박스 표시(IX-17)
 - [ ] Windows 실시험(사람)
