@@ -40,6 +40,29 @@ RISK_PLAT = "plat:risk"
 RISK_TIMEOUT_S = 30.0
 RISK_PAGES_MAX = 4  # 한 화면이 리스크 앱을 이어 부르는 쪽 수 상한(쪽마다 50 과제) — 넘으면 앞쪽만 실었다고 말한다
 FIND_MAX, ADMIN_AUDIT_IDS = 50, 50
+# 자동 파이프라인 실행(docs/auto-pipeline M5 「과제 인사이트 보기」) — 서비스 신원이 낸 실행이라 카드처럼 주인 · 소속 시야가 없다. 그래서 자동 파이프라인
+# 창구와 같은 권한(feat:auto-pipeline — grant_only)을 가진 사람에게만 싣는다. 권한이 없거나 원장이 없으면 칸이 아예 없다(종전 꼴 그대로).
+AUTO_FEAT = "feat:auto-pipeline"      # app.autopipe.FEAT 와 같은 값(시험이 견준다)
+AUTO_PROJECT_MAX = 50                 # 과제 보기 한 key 의 실행 행 상한(새것부터)
+AUTO_LIST_MAX = 2000                  # 과제 목록이 세는 실행 수 상한(새것부터) — 넘으면 오래된 과제의 수가 빠진다
+
+
+def _auto_store(request: Request, principal: Principal):
+    return getattr(request.app.state, "autopipe_store", None) if AUTO_FEAT in principal.groups else None
+
+
+def _auto_row(st, r: dict) -> dict:
+    """실행 한 행 → 과제 보기 칸. 보고서 단계는 RA 게시 번호 · 상태만(본문은 자동 파이프라인 화면에서)."""
+    reports = [{"step": s["step_id"], "ra_report_id": s.get("ra_report_id"), "ra_state": s.get("ra_state")}
+               for s in st.steps(r["id"]) if s.get("kind") == "report" and s.get("report_md")]
+    rule = st.get_rule(r["rule_id"]) or {}
+    return {"id": r["id"], "rule_id": r["rule_id"], "rule_title": rule.get("title") or r["rule_id"], "version_no": r["version_no"],
+            "project": r["project"], "revision": r["revision"], "stage": r["stage"], "state": r["state"],
+            "created_at": r["created_at"], "ended_at": r.get("ended_at"), "reports": reports}
+
+
+def _auto_rows(st, keys: list[str]) -> list[dict]:
+    return [_auto_row(st, r) for k in keys for r in st.runs(project=k, limit=AUTO_PROJECT_MAX)]
 
 
 def _store(request: Request):
@@ -289,6 +312,12 @@ async def projects(request: Request, q: str = Query("", max_length=200), princip
         key = rp.get("sp_task")
         if isinstance(key, str) and key:
             by.setdefault(key, {"sp_task": key, "rounds": {}, "total": 0, "latest_at": 0, "risk": 0})["risk"] += 1
+    ast = _auto_store(request, principal)
+    if ast is not None:
+        for r in await asyncio.to_thread(ast.runs, limit=AUTO_LIST_MAX):
+            p = by.setdefault(r["project"], {"sp_task": r["project"], "rounds": {}, "total": 0, "latest_at": 0, "risk": 0})
+            p["auto"] = p.get("auto", 0) + 1
+            p["latest_at"] = max(p["latest_at"], int(r["created_at"] or 0))
     want = q.strip().lower()
     out = sorted((p for p in by.values() if not want or want in p["sp_task"].lower()),
                  key=lambda p: (-p["latest_at"], p["sp_task"]))
@@ -344,7 +373,14 @@ async def project(request: Request, sp_task: str = Query(..., min_length=1, max_
     for rp in risk:
         if rp.get("sp_task") in fam:
             cells[_bucket(_risk_round(rp))]["risk"].append(rp)
-    order = [b for b in (*C.STAGES, C.ROUND_UNKNOWN) if (not want or b == want) and (cells[b]["cards"] or cells[b]["risk"])]
+    ast = _auto_store(request, principal)
+    if ast is not None:
+        for cell in cells.values():
+            cell["auto"] = []
+        for ar in await asyncio.to_thread(_auto_rows, ast, fam):
+            cells[_bucket(ar["revision"])]["auto"].append(ar)
+    order = [b for b in (*C.STAGES, C.ROUND_UNKNOWN)
+             if (not want or b == want) and (cells[b]["cards"] or cells[b]["risk"] or cells[b].get("auto"))]
     _with_ra(request, settings, [x for b in order for x in cells[b]["cards"]])
     _audit_admin(request, v, admin_only + admin_seen, "project")
     return {"sp_task": sp_task, "rounds": [cells[b] for b in order], **({"risk_error": risk_why} if risk_why else {}), **more,

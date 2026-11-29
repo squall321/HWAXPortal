@@ -139,10 +139,26 @@ export interface RiskProject {
   registry_total?: number;
 }
 
+/** 자동 파이프라인 실행 — 권한 feat:auto-pipeline 이 있을 때만 칸이 온다(docs/auto-pipeline M5). 보고서는 RA 게시 번호 · 상태만. */
+export interface AutoRunRef {
+  id: string;
+  rule_id: string;
+  rule_title: string;
+  version_no: number;
+  project: string;
+  revision: string;
+  stage: string;
+  state: string;
+  created_at: number;
+  ended_at?: number | null;
+  reports: { step: string; ra_report_id?: string | null; ra_state?: string | null }[];
+}
+
 export interface ProjectCell {
   round: string | null;
   cards: InsightCard[];
   risk: RiskProject[];
+  auto?: AutoRunRef[];
 }
 
 export interface ProjectView {
@@ -174,6 +190,8 @@ export interface ProjectRow {
   total: number;
   latest_at: number;
   risk: number;
+  /** 자동 파이프라인 실행 수 — 권한 feat:auto-pipeline 이 있을 때만 */
+  auto?: number;
 }
 
 export interface MineView {

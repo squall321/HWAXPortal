@@ -1,5 +1,6 @@
 // 과제 인사이트 — 과제(SP 허브 key) · 차수마다 앞선 심의 · 심사의 결정 카드와 리스크 심사 행을 보고, 내 초안을 확인 · 고친다(docs/project-insight-graph M2 · M4)
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Page, PageHeader } from '../components/ui/Page';
 import { Tabs } from '../components/ui/Tabs';
 import { ErrorBanner } from '../components/common/ErrorBanner';
@@ -17,6 +18,7 @@ import {
   projectCardToRa,
   widenCard,
   withdrawCard,
+  type AutoRunRef,
   type InsightCard,
   type InsightStale,
   type MineView,
@@ -323,6 +325,32 @@ function SubjectConfirm({ card, onChanged }: { card: InsightCard; onChanged: () 
   );
 }
 
+// 자동 파이프라인 화면(procedures/AutoPipelineView RUN_STATE)과 같은 낱말
+const AUTO_RUN_STATE: Record<string, string> = {
+  planned: '계획만(그림자)',
+  awaiting_approval: '승인 기다림',
+  running: '도는 중',
+  done: '끝',
+  partial: '일부 끝',
+  failed: '실패',
+  superseded: '대체됨',
+  cancelled: '취소됨',
+};
+
+/** 자동 파이프라인 실행 행 — 규칙 · 상태 · 단계(그림자 · 승인 · 자동) · 보고서 수와 RA 게시 수. 자세한 것은 절차 › 자동 의 실행 화면. */
+function AutoRunRow({ a }: { a: AutoRunRef }) {
+  const posted = a.reports.filter((r) => r.ra_report_id).length;
+  return (
+    <li className="ins-risk">
+      <div>
+        <strong>자동 파이프라인</strong> · <Link to={`/procedures/auto/runs/${encodeURIComponent(a.id)}`}>{a.rule_title}</Link> (판 {a.version_no}) ·{' '}
+        {AUTO_RUN_STATE[a.state] ?? a.state} · 단계 {a.stage} · {new Date(a.created_at * 1000).toLocaleString('ko-KR')}
+        {a.reports.length > 0 ? ` · 보고서 ${a.reports.length}${posted ? ` (RA 게시 ${posted})` : ''}` : ''}
+      </div>
+    </li>
+  );
+}
+
 /** 리스크 심사 행 — 과제 머리 · 지금 대상의 판정 · 등록부 앞 행. 리스크 앱의 낱말(판정 · 상태 · 주의)은 번역하지 않는다. */
 function RiskRow({ p }: { p: RiskProject }) {
   const targets = p.targets ?? [];
@@ -390,6 +418,13 @@ function ProjectDetail({ spTask }: { spTask: string }) {
               ))}
             </ul>
           )}
+          {cell.auto && cell.auto.length > 0 && (
+            <ul className="ins-risks">
+              {cell.auto.map((a) => (
+                <AutoRunRow key={a.id} a={a} />
+              ))}
+            </ul>
+          )}
           {cell.cards.map((c) => (
             <InsightCardView key={c.id} card={c} onChanged={load} />
           ))}
@@ -445,6 +480,7 @@ function ProjectsTab() {
                 <span className="ins-meta">
                   카드 {p.total}
                   {p.risk ? ` · 리스크 ${p.risk}` : ''}
+                  {p.auto ? ` · 자동 ${p.auto}` : ''}
                 </span>
               </button>
             </li>

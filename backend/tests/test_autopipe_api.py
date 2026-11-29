@@ -240,3 +240,43 @@ def test_update_all_의_박자_기다림은_공유_시크릿_문이다(env):
     eng = c.get(f"{PREFIX}/health").json()["engine"]
     assert eng["paused_until"] == box["t"] + 600 and eng["paused_by"] == "update-all"
     assert box["gw"].calls == [], "기다림은 게이트웨이를 부르지 않는다"
+
+
+def test_과제_인사이트_보기에_자동_실행이_붙는다_권한이_있는_사람에게만(env):
+    """docs/auto-pipeline M5 「과제 인사이트 보기」 — 서비스 신원이 낸 실행이라 카드 시야가 없어 feat:auto-pipeline 을 가진 사람에게만 칸이 온다.
+    권한이 없으면 칸이 아예 없다(종전 꼴 그대로)."""
+    from app.insights import routes as IR
+    from app.autopipe import FEAT
+    assert IR.AUTO_FEAT == FEAT
+    c, box = env
+    box["s"] = box["s"].model_copy(update={"auto_pipeline_enabled": True})
+    app.state.autopipe_engine.settings = box["s"]
+    hb = _login(c, "boss@example.com")
+    assert c.patch("/auth/access/users/op@example.com", json={"grants": [KEY, "feat:insights"]}, headers=hb).status_code == 200
+    assert c.patch("/auth/access/users/caeg@example.com", json={"grants": ["feat:insights"]}, headers=hb).status_code == 200
+    h = _login(c, "op@example.com")
+    rid = c.post(f"{PREFIX}/rules", json={"spec": {**SPEC, "stage": "approve"}}, headers=h).json()["id"]
+    assert c.post(f"{PREFIX}/rules/{rid}/enabled", json={"enabled": True}, headers=h).status_code == 200
+    box["src"].add("TASK-A", "dv1", at=box["t"] + 10)
+    box["t"] += 720
+    c.post(f"{PREFIX}/tick", headers=h)
+    run_id = c.get(f"{PREFIX}/board", params={"rule": rid}).json()["rows"][0]["run_id"]
+    assert c.post(f"{PREFIX}/runs/{run_id}/approve", headers=h).status_code == 200
+    for dt in (1, 120, 120):
+        box["t"] += dt
+        c.post(f"{PREFIX}/tick", headers=h)
+    assert c.get(f"{PREFIX}/runs/{run_id}").json()["run"]["state"] == "done"
+
+    body = c.get("/insights-api/project", params={"sp_task": "TASK-A"}).json()
+    cell = next(x for x in body["rounds"] if x["round"] == "dv1")
+    (row,) = cell["auto"]
+    assert (row["id"], row["state"], row["revision"], row["version_no"]) == (run_id, "done", "dv1", 1)
+    assert row["rule_title"] and row["reports"] == [{"step": "summary", "ra_report_id": None, "ra_state": row["reports"][0]["ra_state"]}]
+    assert cell["cards"] == [] and cell["risk"] == []
+    proj = {p["sp_task"]: p for p in c.get("/insights-api/projects").json()["projects"]}
+    assert proj["TASK-A"]["auto"] == 1 and proj["TASK-A"]["total"] == 0
+
+    _login(c, "caeg@example.com")             # 인사이트는 보지만 자동 파이프라인 권한은 없다 — 칸도 과제 줄도 없다
+    body = c.get("/insights-api/project", params={"sp_task": "TASK-A"}).json()
+    assert body["rounds"] == [] and all("auto" not in x for x in body["rounds"])
+    assert "TASK-A" not in {p["sp_task"] for p in c.get("/insights-api/projects").json()["projects"]}
