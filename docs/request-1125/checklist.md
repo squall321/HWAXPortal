@@ -81,7 +81,7 @@
 - [x] SE-2(① ② ④) 배포 전 백업 · SE-7(① ②) SignalForge 병합 · IR-01 · 02 · 07 · 08 DocForge 옵션 · IR-03 · 04 · 05 · 06 · WD-11 문서 붙이기
 - [x] WD-05 — WD-03 포털 몫(엔진 창구 읽어 대화로)과 함께, 에이전트 서버 가지 `wt1128/r1125-as` 병합 뒤 → 아래 「WD 포털 몫」 절(R25-29)
 - [ ] HP-82 lookup FailureTrace 목록 꼴 — 게이트웨이 OL-6 뒤 · HPO-3 유도 규칙 — 23-U1 뒤 · SE-2 ③ — SYNCEFF-4 사용자 결정 · P-1 Result 머리 기본 — TS-6 과 부딪침(사용자 결정)
-- [ ] 가지 병합 · push(부른 쪽) → cae00 절차 [server-setup.md](server-setup.md) — 받기 전 게이트웨이 읽기 목록 한 줄(0 절)
+- [x] 가지 병합 · push(부른 쪽) → cae00 절차 [server-setup.md](server-setup.md) — 받기 전 게이트웨이 읽기 목록 한 줄(0 절) — `08ea1c01`(Merge wt1128/r1125-portal) · 푸시됨
 
 ## WD 포털 몫 — 에이전트 서버 · 게이트웨이가 지은 창구 · 사건을 화면까지(가지 `wt1128/wd-portal`, R25-29)
 
@@ -93,11 +93,11 @@
 - [x] WD-08 — 내 엔진 잡 목록(날짜 · 글 거르기 · 더 보기) · 결정문 전문 보기 · 「이 대화에 싣기」
 - [x] 업데이트 이력 · 화면 빌드 · 화면 시험
 - [x] 포털 전체 회귀(여섯 조각 · 조각마다 rc — 스크래치 wd-regression-summary.txt, 붉은 둘은 고친 뒤 다시 초록)
-- [ ] 가지 `wt1128/wd-portal` 병합 · push(부른 쪽) → cae00 절차 [server-setup.md](server-setup.md) 3 절
+- [x] 가지 `wt1128/wd-portal` 병합 · push(부른 쪽) → cae00 절차 [server-setup.md](server-setup.md) 3 절 — `f9d25cc2` · 푸시됨
 
-- [ ] WD-05 — WD-03 포털 몫(엔진 창구 읽어 대화로)과 함께, 에이전트 서버 가지 `wt1128/r1125-as` 병합 뒤
+- [x] WD-05 — WD-03 포털 몫(엔진 창구 읽어 대화로)과 함께, 에이전트 서버 가지 `wt1128/r1125-as` 병합 뒤 — 위 「WD 포털 몫」 절과 같은 줄(겹침)
 - [ ] HP-82 lookup FailureTrace 목록 꼴 — 게이트웨이 OL-6 뒤 · HPO-3 유도 규칙 — 23-U1 뒤(SE-2 ③ · P-1 은 사용자 결정 11-28 로 지음 — 아래 절)
-- [ ] 가지 병합 · push(부른 쪽) → cae00 절차 [server-setup.md](server-setup.md) — 받기 전 게이트웨이 읽기 목록 한 줄(0 절)
+- [x] 가지 병합 · push(부른 쪽) → cae00 절차 [server-setup.md](server-setup.md) — 받기 전 게이트웨이 읽기 목록 한 줄(0 절) — 위 84행과 같은 줄(겹침 — `08ea1c01`)
 
 ## 남은 결정 넷(사용자 결정 11-28 「권장안으로」, 가지 `wt1128/dec4`, R25-30)
 
@@ -107,4 +107,4 @@
 - [x] G-1 화면 문구(가벼운 · 목적 보기 설명) — 게이트웨이 G-1 과 같은 회차로
 - [x] 받은 편지함 2026-11-28 · server-setup · 업데이트 이력 · 화면 빌드 · 바뀐 갈래 시험
 - [x] 포털 전체 회귀(조각마다 rc) — 여섯 조각 모두 rc 0 · 6,251 passed · 27 skipped(11-28 16:38 KST)
-- [ ] 가지 `wt1128/dec4` 병합 · push(부른 쪽)
+- [x] 가지 `wt1128/dec4` 병합 · push(부른 쪽) — `cef27f78` · 푸시됨
