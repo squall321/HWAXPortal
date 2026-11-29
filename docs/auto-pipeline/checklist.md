@@ -21,9 +21,10 @@
   auto_* 만 모두 읽기) — 둘 다 가지에서 짓고 main · Drive 는 87 의 다음 운영 회차에. KooSlurm(c8)은 앞 질문에 막혀 아직 못 읽음
 - [x] 개발 단계를 나중에 넣어 풀린 항목의 막힘 줄을 걷는다(11-27, AP-28)
 - [x] 앱 오류 글 앞의 FastMCP 머리(「Error executing tool <이름>: 」)를 떼고 앱 낱말로 읽는다(11-27, AP-30 — StepForge 청, 머리 있는 꼴 · 없는 꼴 둘 다 시험)
-- [ ] ThermalShock — 열린 세션 없음(사용자가 세션을 열면 넘긴다) · ODB 허브 — cae00 사람(AQ-8)
+- [ ] ThermalShock — 열린 세션이 없어 포털 세션이 짓는다(11-29 AP-D9 — 가지 `wt1129/ts-auto`, TS-AP1 ~ AP5 · 입력은 upstream (가)) · ODB 허브 요청서 — 사용자가 건넴(AP-D9)
 - [x] cae00 물음 `cae00-questions.md` AQ-1 ~ AQ-9(11-27)
-- [x] 87 에 넘김(11-27) → [ ] 받은 편지함에 실림
+- [x] 87 에 넘김(11-27) → [x] cae00 답(11-28 — 사실만) → [x] 사용자 결정 AP-D6 ~ D9(11-29, 모두 권장안) → [ ] 받은 편지함 2026-11-29 에 실음
+- [ ] StepForge `ready.current` 착지 뒤 규칙 틀(`AutoPipelineView.tsx` RULE_TEMPLATE)의 `ready_when` 에 `step_forge.current` 를 더한다(AP-D8 — 11-29 stepforge-d4 에 청함, 없는 키는 막혀서 착지 전에는 넣지 않는다)
 
 ## M1 포털 뼈대(dev)
 
