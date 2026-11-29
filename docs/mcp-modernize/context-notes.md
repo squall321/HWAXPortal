@@ -145,3 +145,19 @@ cae00 은 표지 없음 83.5% 라 훨씬 많다). 이름으로 여는 것은 안
 - **교훈 — 계약을 보낼 때** — C7 · C8 은 앱 쪽 기준만 적었다. 결과 꼴이 바뀌는 판은 「바뀐 도구 이름 · 옛 꼴 → 새 꼴」 을 함께 알리고, 받는 쪽은 소비처를
   `grep` 으로 찾아 맞춘다. 가짜(시험 꼴)가 진짜 꼴과 달라 판정 결함을 숨긴 일([[test-fakes-must-match-real-shape]])과 같은 뿌리다 — 리스크 앱 시험의
   `ISSUES`/`PAPERS` 는 계획서가 그린 꼴이었다. 새 시험은 실제 답 꼴(`REAL_TOP_ISSUES` · `REAL_SCHOLAR`)로 둔다.
+
+## MM-12 SDK 2.x 를 게이트웨이 master 로(2026-11-29 — cae00 7차 답 MQ-8 · MQ-9 뒤)
+
+- **무엇을 보고 정했나** — cae00 답(11-28): 시스템 `python3.12` · 에이전트 venv 3.12.3 · HEAXHub standalone 3.12.13 · x86_64 · glibc 2.39(MQ-8), pip 이 닿아
+  `mcp-2.3.0` 을 받았다(MQ-9). 꾸러미 열쇠는 받는 박스의 판 · 아키텍처라 `py3.12-x86_64` 하나면 된다. pip 이 닿아도 꾸러미 길을 쓴다 — update-all 은 판 고정과
+  sha256 을 대조한 바퀴만 깔고(--no-index) 바깥 판이 그 사이 바뀌어도 dev 시험 판과 같다.
+- **합친 차례** — ① master 21커밋을 가지에 합침(`92eb81c` — 충돌은 .gitignore 양쪽 줄 · 시험 하나, master 에서 온 `_app_status_refresh` 의 1.x 필드 읽기
+  둘 `inputSchema` · `isError` 를 2.x 이름으로 — 2.x 에서 `getattr` 은 조용히 기본값이라 필수 인자 거름 · 실패 판정이 빈다) ② 가지 전체 1,389 ③ 꾸러미 짓기 ·
+  sha256 · 빈 3.12 venv 오프라인 설치 ④ Drive `tools/gateway-wheels/py3.12-x86_64-3e95a4468388/` ⑤ venv 없는 자리로 `gateway-venv.sh check` — 「지어야 한다 ·
+  Drive 꾸러미 있음」 ⑥ master 병합 `3900e1c` · 본 체크아웃 `.venv`(같은 꾸러미 install.sh) · 전체 1,389 ⑦ dev 재기동 — `/health` `mcp.sdk` 2.3.0, 도구 769 ·
+  백엔드 17 그대로, 백엔드 세대는 모두 legacy(앱이 아직 1.x) ⑧ 실호출 스모크 15/17 — 남은 둘은 ste(사람 신원 백엔드 — 검사 못 함이 정상) · DynaForge
+  (1.x 클라이언트로 직접 불러도 같은 「토큰이 유효하지 않거나 만료」 — dev 의 기존 상태, SDK 탓 아님). 첫 회차에 SignalForge `site_health` 가 20초를 넘겼으나
+  게이트웨이 경유 단발 1.1초 · 다시 돈 스모크 정상이라 재기동 직후 한 번으로 본다.
+- **포털 쪽 시험** — 게이트웨이 모듈을 읽는 포털 시험 14개 파일 373 통과(포털 venv 그대로).
+- **되돌리기** — 옛 판 `d9fcb89` 의 start.sh 는 늘 형제 에이전트 venv(1.x)로 띄운다 — 게이트웨이 리포를 그 판으로 두고 다시 띄우면 `.venv` 가 있어도 쓰지 않는다.
+  다음 update-all 이 다시 앞으로 당기니 되돌린 동안은 update-all 을 미룬다.

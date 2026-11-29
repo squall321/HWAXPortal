@@ -63,9 +63,10 @@
 - [x] SKILL.md 를 resource `skill://hwax/<키>/SKILL.md` 로(M3)
 - [x] 게이트웨이 SDK 2.x 이행 — 가지 `wt1127/sdk2`(`40461b8` · `9020d95`, 저수준 Server · 두 세대 · 전용 venv Python 3.12 · 바퀴 꾸러미 tools/gateway-wheels · 시험 1,350) — **cae00 에 venv 를 먼저 지어야 해서 master 에 안 넣음**
 - [x] update-all 의 게이트웨이 전용 venv 단계(가지 `wt1127/mm-portal`, MM-9) — 내리기 전에 판 대조 → Drive `tools/gateway-wheels/<열쇠>/` 받기 · sha256 · 판 대조(심의 기다림 앞) → install.sh(내리기 바로 앞), 못 하면 내리지 않고 ✗ · 사람 몫 · 끝 요약 · §5 재프로비저닝 · 자동 복구도 같은 판정, 창구 `infra/scripts/gateway-venv.sh`(check · ensure · push-cmd)
-  - [ ] 꾸러미 Drive 올리기 — 사람 몫(`./infra/scripts/gateway-venv.sh push-cmd --python <MQ-8 판> --arch <MQ-8 아키텍처>` 가 내는 두 줄)
+  - [x] 꾸러미 Drive 올리기 — `py3.12-x86_64-3e95a4468388`(11-29, cae00 MQ-8 · MQ-9 답 — 31바퀴 · 9.7M · sha256 · 빈 3.12 venv 오프라인 설치 · venv 없는 자리로 update-all 받기 길 탐침, MM-12)
   - [x] Skills 확장(skills/list · get — 목적 72 · 워크플로 다섯) · Events 허브(poll · stream · 로컬 도구 events_poll — ste · SmartTwin 은 그 사람 자격으로 당겨 받기, StepForge 는 폴러) — 가지 `wt1127/sdk2` `29feeb0`(시험 1,364)
-  - [ ] 꾸러미 Drive 에 오른 뒤 8차에 sdk2 를 master 로
+  - [x] 꾸러미 Drive 에 오른 뒤 8차에 sdk2 를 master 로 — 게이트웨이 master `3900e1c`(11-29 — master 21커밋을 가지에 합침 `92eb81c` · 전체 1,389 · dev 재기동 SDK 2.3.0 · 도구 769 · 백엔드 17 그대로 · 실호출 15/17, MM-12)
+  - [ ] cae00 8차 update-all 에서 전용 venv 받기 · 깔기 · `/health` `mcp.sdk` 2.3.0 확인(받은 편지함 2026-11-29)
 - [ ] 게이트웨이 Events 확장(poll · stream) — 원천 준비됨: ste `list_job_events`(가지) · SmartTwin `job_changes`(main 058c601c) · StepForge `auto_changes` kind `stepforge.revision.changed`(가지 55f4c384)
 - [ ] 자동 파이프라인 감지를 이벤트로(지금의 묻기는 대비 길로 남김)
 - [ ] Tasks — SDK 구현을 지켜본다
