@@ -21,7 +21,11 @@
   auto_* 만 모두 읽기) — 둘 다 가지에서 짓고 main · Drive 는 87 의 다음 운영 회차에. KooSlurm(c8)은 앞 질문에 막혀 아직 못 읽음
 - [x] 개발 단계를 나중에 넣어 풀린 항목의 막힘 줄을 걷는다(11-27, AP-28)
 - [x] 앱 오류 글 앞의 FastMCP 머리(「Error executing tool <이름>: 」)를 떼고 앱 낱말로 읽는다(11-27, AP-30 — StepForge 청, 머리 있는 꼴 · 없는 꼴 둘 다 시험)
-- [ ] ThermalShock — 열린 세션이 없어 포털 세션이 짓는다(11-29 AP-D9 — 가지 `wt1129/ts-auto`, TS-AP1 ~ AP5 · 입력은 upstream (가)) · ODB 허브 요청서 — 사용자가 건넴(AP-D9)
+- [x] ThermalShock — 포털 세션이 지음(11-29 AP-D9) — main `925c6b2`(TS-AP1 ~ AP5 · 사람 값 set_human_inputs · get_human_inputs · 입력 upstream (가) · 시험 116, 포털 판독을 그 파일 그대로 읽어 대조) · dev 재빌드(9571 · 게이트웨이 19도구 — 쓰기는 auto_submit · set_human_inputs 둘) · Drive SIF(파일 sha256 `4c92cacf…` · 캐시 열쇠 `74f621df…` · 되돌림 `dist-20261129-133958Z`)
+  - [ ] HE팀 열충격 운영자 정의에 `set_human_inputs`(confirm) · `auto_submit`(writes) — cae00 에 새 판이 뜬 것을 확인한 뒤(정의에 박스에 없는 이름을 적으면 그 박스 동기화가 통째로 rc 2 로 멈춘다). 그때까지 dev · cae00 에 「목록 밖 쓰기 he-calc-thermalshock」 ⚠ 가 뜬다 — 정상
+  - [ ] SED 단위 — 원표에 없어 `config.SED_UNIT` 「원표 단위(미기재)」(짐작 안 함). 사람이 확인하면 그 한 줄
+  - [ ] cae00 — 게이트웨이 `service_tools.local.json` 의 auto-pipeline 작업에 `heax-thermal_shock_mcp:auto_*` 다섯(켤 때)
+- [ ] ODB 허브 요청서 — 사용자가 건넴(AP-D9) · OH-AP2 에 metrics 이름 · 단위 표를 옮김(11-29)
 - [x] cae00 물음 `cae00-questions.md` AQ-1 ~ AQ-9(11-27)
 - [x] 87 에 넘김(11-27) → [x] cae00 답(11-28 — 사실만) → [x] 사용자 결정 AP-D6 ~ D9(11-29, 모두 권장안) → [ ] 받은 편지함 2026-11-29 에 실음
 - [ ] StepForge `ready.current` 착지 뒤 규칙 틀(`AutoPipelineView.tsx` RULE_TEMPLATE)의 `ready_when` 에 `step_forge.current` 를 더한다(AP-D8 — 11-29 stepforge-d4 에 청함, 없는 키는 막혀서 착지 전에는 넣지 않는다)
