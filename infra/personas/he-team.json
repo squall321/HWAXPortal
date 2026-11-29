@@ -404,8 +404,12 @@
         "pcb_warpage_surrogate 는 합성 데이터로 학습한 데모다. 절대값을 판정 근거로 쓰지 않는다."
       ],
       "key_tools": ["discover", "list_records", "hybrid_search", "agent_search", "get_record_sections", "data_aggregate", "aidatahub_list_tags", "import_record"],
-      "writes": ["import_record", "convert_file", "draft_agent"],
+      "writes": ["import_record", "fetch_rerank_model"],
       "confirm": ["create_agent", "patch_agent", "bind_records_to_agent", "create_doc_type"],
+      "unlisted_writes": {
+        "tools": ["pcb_warpage_surrogate", "stress_strain_plot"],
+        "why": "업로드 도구 — persist_output 을 켜 둔 도구라 부를 때마다 SIM 레코드를 하나 더한다(지우지 않는다) — 계산 · 작도하려고 부르는 도구라 확인 카드를 세우지 않는다. 업로드 도구는 박스마다 다르다(AIDataHub 표지 upload_tool_annotations)"
+      },
       "samples": [
         "HE 팀 CAE manual 문서 목록 보여줘",
         "이 표 레코드에서 region 별 yield 최대값 알려줘",
