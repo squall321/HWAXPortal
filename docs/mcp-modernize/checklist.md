@@ -42,7 +42,8 @@
 
 - [x] contract.md 를 앱 세션에 보냄(11-27, 「최대한 많이」 지시로 2단계도 지금) — 정정 셋(C6 1.x camelCase · P3 2.3 머리 · C7 두 벌, `dede79ba` · `38f2884b` · C1 길잡이 `01ab9cc3`)
   - 받음 — RA(SDK 2.x 까지 · 로컬 21커밋 · 배포는 RA 승인) · DocForge(0.5.0 · 2.x · main) · DynaForge(가지 a03c02c0 · 2.x) · MaterialTwin(로컬 4커밋 · compare_materials 크래시 진짜 원인) · WDA(로컬) · MXWP(로컬 · 보안 b588a71) · ste(가지 · R1 job_events 이벤트 `list_job_events`) · Laminate(가지 · C5 는 가벼운 꼴)
-  - 남음 — StepForge · SignalForge · SmartTwin MCP 답
+  - ~~남음 — StepForge · SignalForge · SmartTwin MCP 답~~ — 셋 다 main 에 들어갔다(11-30 대조): StepForge D-712(SDK 2.x · 계약, `pyproject` `mcp>=2.3,<3`) · SignalForge 2단계(`c3ef92c` 까지 — ignored_args) · SmartTwin MCP KooSlurm `1309cddf`(C6 표지 · C4 경계) · `46806920`(R1 job_changes)
+  - [ ] 착지(main · Drive) 대조 11-30 — **올리지 않은 것**: MaterialTwin(로컬 4) · WDA(로컬 4) — 둘은 5차 동결 해제(R25-16) 알림을 못 받아 기다렸다 → 11-30 알림(올릴 때는 그쪽 승인 · 8차 판은 87) · MXWP(로컬 4 — 해제 알림은 받음) · HEAXHub(로컬 1 — MaterialTwin 병합기 짝) · DynaForge(가지 `mcp-stateless` ⊂ `auto-on-c9` — 자동 파이프라인 착지와 한 판으로 87 과 맞춘다) · ste(가지 `mcp-contract` — cae00 ste 교체 뒤) · Laminate(가지 `mcp-modernize` · `mcp-sdk2` 작업 중) · RA(로컬 21 — RA 사용자 승인)
 - [x] 쓰기 분류가 확인된 읽기 목록 먼저(`8094f68`)
 - [x] 게이트웨이 M2 — master `30acbf8`(dev 실확인 11-27: 표지 272 → 550 · snake 0 · would_close 139 · 들여쓰기 570 도구 · 인자 채움 93 · 감사 사유) — 판정 합치기는 그림자 기본(MM-8)
 - [x] 판정기(포털 procedures.judge)가 isError 의 앱 계약 JSON 을 사람 글로(`ac13ae0a` — DocForge 청)
