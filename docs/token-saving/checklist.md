@@ -20,9 +20,24 @@
 ## T3. 중간(M) — 측정 뒤
 - [ ] P2 `{tool, args}` 근거 — 확인된 읽기 울타리 · 사람 없으면 막기 · 봉인 · 기준일 · 출처 표지
 - [ ] P4b 머리로 고르는 결과 줄이기 + `result_get` — 따로 쓰는 저장소 · 사람에 묶은 손잡이 · content + structuredContent · 검증 근거엔 전체
+      — 꼴은 2판 B 로 지어져 있다(게이트웨이 `57212f4` · `c43382b` — TS-7 · TS-9, 기본 꺼짐). 남은 것은 켤지 · 문턱(TS-17 재측정 · Q13 — TS-18)
 
-## T4. 나중
-- [ ] P8 · P6 · P7(WDA 마크다운 입구) · 리스크 심사 루틴 · R1 ~ R4 + GLM 우선순위 관문 · §4.5 따로 시험
+## T4. 나중 — 12-01 코드로 다시 가름(TS-18 ~ TS-20)
+- [x] (a) 역할별 한도 · 공용 GLM 우선순위 관문 — 에이전트 서버 `llm_gate.py`(`LLM_GATE` off · shadow · on, 기본 off · `/health` `llm_gate`) · 포털 update-all 3.5g ○ · env 킷 —
+      가지 `wt1201/ts-t4`(에이전트 서버 `c2d94cb` · 포털 `3b73bdc7`, 합치기 전 — TS-18)
+- [x] (a) R1 결과 요약 — 요약 길(D `llm_transform(ref)` · B `result_ask` — 에이전트 `b0fd922` · 게이트웨이 `57212f4`)이 결과 손잡이에 기대던 것을 `llm_transform(call={tool, args})`
+      로 P4b 없이 서게 · 원문 손잡이 `original{kind, ref | tool · args, chars, sha256}` · 숫자는 코드 대조 — 가지 `wt1201/ts-t4` 에이전트 서버 `bda6b3a`(`TRANSFORM_ENABLED` 아래, TS-19)
+- [x] (b) R2 근거 묶음 — 짓지 않음: Claude 쪽은 A 위임 · B 인용(`b0fd922` · `57212f4`), 심의 쪽은 엔진 `evidence_prepass` · 근거 참조 DL-01(`delib_refs.py`), 남는 일반 꼴은
+      P2(T3 — 측정 뒤) · 엔진 근거 계약 「미리 자르지 마라」 와 어긋남(TS-19)
+- [x] (b) R4 절 초안 — 2판 C `draft_section`(에이전트 `b0fd922` · OF-4 `b8de57b`)
+- [x] (b) P7 md → docx — PC 키트 변환기(포털 `0afddd9e`) · `kit_get`(게이트웨이 `13c20c8`) · WDA 마크다운 입구(`report_ingest` 가 .md — WDA `8007bad`). WDA 세션에 보낼 것 없음
+- [ ] (b)+(c) P6 · R3 인사이트 원장 — 포털 몫은 과제 인사이트 그래프 M2 ~ M4(`e53bbf92` · 게이트웨이 `b9fcd00` · 엔진 `fe2629a` · `f269f28` — 카드는 코드 · 사람 확인).
+      허브 셋 SP 스키마는 SP 몫 — 요청서 초안 [sp-insight-request.md](sp-insight-request.md)(보내는 것은 사용자 · Q17 과 함께 — 그 팀이 받겠다고 할 때만, 11-02 결정)
+- [ ] (d) P8 큰 결과 서버 집계 — 묻는 꼴은 B `result_ask` · D 로 있다. 결정적 집계(손잡이 원문 거르기 · 세기)는 B 를 다시 켠 뒤 Q13 의 큰 결과 꼴을 보고 정한다
+- [ ] 리스크 심사 루틴 — 토큰 몫은 TS-5(리스크 잡 GLM 서버 러너)로 풀림. 루틴의 '확인된 읽기만' 울타리를 열지는 사용자 결정(짓지 않음)
+- [ ] (e) §4.5 Claude Code 를 GLM 으로 — 사용자 PC 의 선택 · 도구 사용 품질을 따로 잰다
+- [ ] 관문 켜기(cae00 · 사람) — `LLM_GATE=shadow` → `/health` `llm_gate` 의 역할별 peak · would_wait → `LLM_GATE_LIMITS`(offload · card_review 먼저) → on.
+      shadow 를 기본으로 할지는 사용자 결정(MM-16 꼴 — TS-18)
 
 ## 2판 — 서버 Qwen · GLM 에 일 맡기기(TS-6 · [offload-v2.md](offload-v2.md))
 - [x] 계약 문서(A ~ E · 스위치 · 리포 사이 창구)
