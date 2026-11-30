@@ -30,11 +30,12 @@
   - WDA(7e) — 로컬 적용 · 채널 0 · 원장은 meeting_id 로 디스크 · push 는 87 의 5차 동결 해제 뒤 · 아홉 항목 답 받음(R3 은 서버 지침으로 갈음 — 안 함)
 - [x] 세션 없는 셋(MM-4) — ThermalShock `7cd9297` · 웹 리서치 `29d67f0`(stateless + 실제 전송 시험, 전체 65 · 47 통과) · PaperIngest 는 이미 stateless. 허브가 SIF 를 지음(안에 고침 확인)
   - [x] Drive 올리기 — 11-29 drive-drift 일치(열충격 `925c6b2` 판 · 웹 리서치 · PaperIngest — 「각자 니가 올려」 지시 뒤 이 세션이 올림)
-- [ ] SDK 2.x 2단계 — 게이트웨이 · 에이전트 서버 venv 3.11+ · AI 데이터 허브 · 리스크 앱 · 자동 파이프라인 judge(2.x 예외 가림)
+- [x] SDK 2.x 2단계 — 게이트웨이 · 에이전트 서버 venv 3.11+ · AI 데이터 허브 · 리스크 앱 · 자동 파이프라인 judge(2.x 예외 가림) — 포털 몫 끝(에이전트 서버만 어댑터 때문에 못 옮김, MM-13 · MM-14)
   - [x] 게이트웨이 — master `3900e1c`(MM-12)
   - [x] 자동 파이프라인 · 절차 판정기 — 이미 「Error executing tool <이름>: 」 머리를 떼고 앱 JSON 을 읽는다(`backend/app/autopipe/gateway.py` · `procedures/judge.py` — DocForge 0.5.0 · StepForge 11-27 때)
   - [x] ~~에이전트 서버~~ — 못 옮긴다(11-29, MM-13): `langchain-mcp-adapters` 최신 0.3.2 도 `mcp<2.0.0` 을 요구한다. 심의 MCP 는 이미 stateless 이고 사람은 게이트웨이(2.x)로만 닿아 사람 쪽 영향은 없다 — 어댑터가 2.x 를 받으면 다시 본다
-  - [ ] AI 데이터 허브 · 리스크 앱 · 세션 없는 셋(열충격 · 웹 리서치 · PaperIngest) — 리포마다 가지 `wt1129/sdk2`(11-29 맡김)
+  - [x] AI 데이터 허브 · 리스크 앱 · 세션 없는 셋(열충격 · 웹 리서치 · PaperIngest) — 11-30 main(AI 데이터 허브 `9fa1294` · 리스크 앱 `b22a4a7` · 열충격 `2071cef` · 웹 리서치 `db8e2e3` · PaperIngest `ae63c41`) · 허브 SIF 넷 Drive(되돌리기 `dist-20261130-000828Z` · `-000952Z` · `-001057Z` · `-003357Z`) · dev 게이트웨이 재기동 뒤 다섯 + StepForge 가 2026-07-28 세대 · 실호출 스모크 통과(MM-14)
+  - [ ] cae00 — 8차에 받기 · 게이트웨이 /health mcp.backend_eras · AI 데이터 허브 기동 pip(받은 편지함 2026-11-30)
 - [x] 앱 세션에 2단계 청(contract.md P2 · P3) — 11-27 계약과 함께 보냄(M2 첫 줄 — 「최대한 많이」 지시로 2단계도 그때)
 
 ## M2 정밀한 계약

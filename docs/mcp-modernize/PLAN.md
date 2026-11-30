@@ -70,7 +70,7 @@ M0 · M1 1단계 · M2 게이트웨이 일괄은 나란히 간다. M3 은 M0 의
 |---|---|---|
 | HWAXMcpGateway | 포털(이 세션) | 세션 떼기 · dual-era · 판정 한 곳 · 목적 표 · 검색 · 보기 · prompts · Skills · Events · 카드 · 감사 사유 |
 | HWAXAgentServer | 포털 | 심의 MCP stateless · 웹 챗 목적 예산 · 좌석 후보 그림자 · venv 3.11+ |
-| AIDataHub · HWAXRisk | 포털 | stateless(이미) · SDK 2.x · 인자 설명 · 표지 |
+| AIDataHub · HWAXRisk | 포털 | stateless(AIDataHub 는 이미 — **리스크 앱은 1.x 판이 initialize 마다 세션 번호를 냈다**, 11-30 SDK 2.x 로 바로잡음 MM-14) · SDK 2.x · 인자 설명 · 표지 |
 | HWAXPortal | 포털 | PC 킷 목적 고르기 · 보기 화면 · 자동 파이프라인 judge(2.x 예외 가림) · 받은 편지함 |
 | StepForge · KooRemapper(DynaForge) · ReportArchive · SignalForge · MXWhitePaper · MaterialTwinWeb · LaminateAnalyzerMCP · WebDesignAgents · DocForge · SmartTwinExplorer · KooSlurm(SmartTwin MCP) · HEAXHub | 그 세션 | contract.md 의 아홉 항목 · stateless 1단계 · SDK 2.x · 이벤트를 내는 앱은 이벤트 |
 | ThermalShockMCP · WebResearchMCP · PaperIngest | 열린 세션 없음 | 사용자 결정(context-notes MM-4) |
