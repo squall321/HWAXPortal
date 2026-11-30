@@ -34,7 +34,7 @@
   - [x] 게이트웨이 — master `3900e1c`(MM-12)
   - [x] 자동 파이프라인 · 절차 판정기 — 이미 「Error executing tool <이름>: 」 머리를 떼고 앱 JSON 을 읽는다(`backend/app/autopipe/gateway.py` · `procedures/judge.py` — DocForge 0.5.0 · StepForge 11-27 때)
   - [x] ~~에이전트 서버~~ — 못 옮긴다(11-29, MM-13): `langchain-mcp-adapters` 최신 0.3.2 도 `mcp<2.0.0` 을 요구한다. 심의 MCP 는 이미 stateless 이고 사람은 게이트웨이(2.x)로만 닿아 사람 쪽 영향은 없다 — 어댑터가 2.x 를 받으면 다시 본다
-  - [x] AI 데이터 허브 · 리스크 앱 · 세션 없는 셋(열충격 · 웹 리서치 · PaperIngest) — 11-30 main(AI 데이터 허브 `9fa1294` · 리스크 앱 `b22a4a7` · 열충격 `2071cef` · 웹 리서치 `db8e2e3` · PaperIngest `ae63c41`) · 허브 SIF 넷 Drive(되돌리기 `dist-20261130-000828Z` · `-000952Z` · `-001057Z` · `-003357Z`) · dev 게이트웨이 재기동 뒤 다섯 + StepForge 가 2026-07-28 세대 · 실호출 스모크 통과(MM-14)
+  - [x] AI 데이터 허브 · 리스크 앱 · 세션 없는 셋(열충격 · 웹 리서치 · PaperIngest) — 11-30 main(AI 데이터 허브 `9fa1294` · 리스크 앱 `b22a4a7` · 열충격 `2071cef` · 웹 리서치 `db8e2e3` · PaperIngest `ae63c41`) · 허브 SIF 넷 Drive(되돌리기 `dist-20261130-000828Z` · `-000952Z` · `-001057Z` · 리스크 앱은 S7 병합 `4da60b9` 로 다시 지어 `-013023Z`) · dev 게이트웨이 재기동 뒤 다섯 + StepForge 가 2026-07-28 세대 · 실호출 스모크 통과(MM-14)
   - [ ] cae00 — 8차에 받기 · 게이트웨이 /health mcp.backend_eras · AI 데이터 허브 기동 pip(받은 편지함 2026-11-30)
 - [x] 앱 세션에 2단계 청(contract.md P2 · P3) — 11-27 계약과 함께 보냄(M2 첫 줄 — 「최대한 많이」 지시로 2단계도 그때)
 
