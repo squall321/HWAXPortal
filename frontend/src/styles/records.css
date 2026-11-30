@@ -50,3 +50,23 @@
   opacity: 0.8;
   margin: 0.5rem 0 0;
 }
+
+/* 관리 › 상호작용 기록의 활용 탭(docs/interaction-data M6) — 요청서 초안 · 지식 후보 입력 */
+.ix-draft {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+.ix-form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 48rem;
+}
+.ix-field {
+  display: grid;
+  gap: 0.25rem;
+}
+.ix-field input,
+.ix-field textarea {
+  width: 100%;
+}
