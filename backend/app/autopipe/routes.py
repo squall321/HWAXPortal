@@ -231,6 +231,18 @@ def run_report(run_id: str, request: Request, step: str = Query(..., max_length=
     return PlainTextResponse(hit["report_md"], media_type="text/markdown; charset=utf-8")
 
 
+@router.get("/runs/{run_id}/handoff")
+def run_handoff(run_id: str, request: Request, principal: Principal = Depends(_me)) -> dict:
+    """심의로 넘기면 무엇이 실리나(AP-32) — 근거 수 · 판정 셈 · 넘기기를 권하는지(실패 · 경계). 근거 본문은 내지 않는다 — 심의를 열 때
+    챗 중계가 원장에서 짓는다(delib_opts.auto_run). 꺼진 박스에서도 읽힌다(이미 끝난 실행의 기록이다)."""
+    from app.autopipe import handoff as H
+    st = _store(request)
+    run = st.get_run(run_id)
+    if run is None:
+        raise AuthError("실행을 찾을 수 없습니다", status_code=404)
+    return H.summary(st, run)
+
+
 @router.post("/runs/{run_id}/approve")
 def approve(run_id: str, request: Request, principal: Principal = Depends(_me), _csrf: None = Depends(require_csrf),
             settings: Settings = Depends(get_settings)) -> dict:

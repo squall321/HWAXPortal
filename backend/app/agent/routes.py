@@ -317,6 +317,10 @@ class DelibOpts(BaseModel):
     # evidence 앞에 싣고(_attach_procedure_run — 40건 · 결과 150,000자 · 인자 1,200자) 이 칸은 비운다. 엔진에는 가지 않는다. 리스크 심사 계열
     # 의장과 함께 오면 422 다(사용자 결정 11-22 — 리스크 심사의 입구는 리스크 앱 하나다).
     procedure_run: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")] | None = None
+    # 자동 파이프라인 실행 → 심의 다리(docs/auto-pipeline AP-32 · 사용자 결정 11-30 「사람이 눌러 시작」) — 실패 · 경계 판정이 난 실행 화면의
+    # '심의로 넘기기' 가 실행 id 만 싣는다. 근거(해석 결과 봉투 · 보고서)는 중계가 자동 파이프라인 원장에서 지어 evidence 앞에 싣고
+    # (_attach_auto_run — 40건 · 결과 150,000자) 이 칸은 비운다. 심의는 누른 사람의 이름으로 열린다. 리스크 심사 계열이면 422 다.
+    auto_run: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")] | None = None
 
     @field_validator("as_of")
     @classmethod
@@ -1237,6 +1241,38 @@ async def _attach_procedure_run(request: Request, body: "ChatRequest", principal
                         f"(절차 실행의 단계 기록이 {len(got['evidence'])}건입니다)", status_code=422)
     do.evidence = merged
     do.procedure_run = None
+
+
+async def _attach_auto_run(request: Request, body: "ChatRequest", principal: Principal) -> None:
+    """자동 파이프라인 실행 → 심의 다리(docs/auto-pipeline AP-32). 끝난 해석 단계의 결과 봉투와 보고서를 `[{source, tool, args, result}]` 로 바꿔
+    사전 근거 앞에 싣는다. 실행은 서비스 신원이 낸 것이라 주인이 없다 — 자동 파이프라인 권한(feat:auto-pipeline)이 있는 사람이면 넘길 수 있고
+    (실행 화면을 보는 권한과 같다), 심의는 그 사람의 이름 · GLM 몫으로 열린다. 리스크 심사 계열 · 심의가 아닌 발화는 절차 다리와 같은 까닭으로
+    거절한다. 거절은 에이전트 서버를 부르기 전이고 대화에 아무것도 남기지 않는다."""
+    from app.autopipe import FEAT as AUTO_FEAT
+    from app.autopipe import handoff as _auto_handoff
+    do = body.delib_opts
+    ensure(principal, AUTO_FEAT)
+    if _insight_cards.risk_family(do.chair_template, do.started_by):
+        raise AuthError("자동 파이프라인 실행은 리스크 심사로 넘기지 않습니다 — 리스크 심사의 입구는 리스크 앱(/risk) 하나입니다. 다른 심의 유형을 "
+                        "고르세요", status_code=422)
+    if not _is_delib_message(body.message):
+        raise AuthError("자동 파이프라인 실행의 근거는 심의를 여는 발화에만 싣습니다(/심의 …) — 일반 챗 턴은 이 근거를 읽지 않습니다", status_code=422)
+    store = getattr(request.app.state, "autopipe_store", None)
+    if store is None:
+        raise AuthError("자동 파이프라인 원장이 열리지 않았습니다", status_code=503)
+    run = await asyncio.to_thread(store.get_run, do.auto_run)
+    if run is None:
+        raise AuthError("실행을 찾을 수 없습니다", status_code=404)
+    got = await asyncio.to_thread(_auto_handoff.evidence, store, run)
+    if not got:
+        raise AuthError("이 실행에는 아직 끝난 해석 단계가 없어 근거로 실을 것이 없습니다", status_code=422)
+    merged = got + list(do.evidence or [])
+    cap = DelibOpts.model_fields["evidence"].metadata[0].max_length
+    if len(merged) > cap:
+        raise AuthError(f"근거가 {len(merged)}건이라 상한({cap}건)을 넘습니다 — 함께 실은 근거를 줄여 보내세요"
+                        f"(자동 파이프라인 실행의 근거가 {len(got)}건입니다)", status_code=422)
+    do.evidence = merged
+    do.auto_run = None
 
 
 def _relay_ui_host(request: Request, body: "ChatRequest", principal: Principal, settings: Settings) -> bool:
@@ -3431,6 +3467,9 @@ async def chat(
     # 절차 실행 → 심의 다리 — 그 사람의 실행 원장에서 근거를 지어 싣는다. 거절(리스크 심사 · 남의 실행 · 도는 실행)은 퍼밋을 잡기 전이다.
     if body.delib_opts is not None and body.delib_opts.procedure_run:
         await _attach_procedure_run(request, body, principal)
+    # 자동 파이프라인 실행 → 심의 다리(AP-32) — 같은 자리 · 같은 차례(퍼밋을 잡기 전 거절)
+    if body.delib_opts is not None and body.delib_opts.auto_run:
+        await _attach_auto_run(request, body, principal)
     relay_ui = _relay_ui_host(request, body, principal, settings)    # 패널 표지를 실을까(HA-20) — 서버 사본의 포인터도 이 턴만 모은다
     sem = _sem(request)
     audit = _audit(request)

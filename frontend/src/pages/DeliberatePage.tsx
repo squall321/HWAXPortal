@@ -109,6 +109,28 @@ function ProcedureRunChip({ run, onDrop }: { run: ProcedureRunRef; onDrop: () =>
   );
 }
 
+/** 자동 파이프라인 실행 상세의 '심의로 넘기기' 가 넘긴 것(docs/auto-pipeline AP-32) — 실행 id 와 보이기용 수뿐이다. 결과 봉투 · 보고서는 심의를
+ *  여는 요청에 실행 id(delib_opts.auto_run)만 실으면 포털이 자동 파이프라인 원장에서 근거로 싣는다. 심의는 누른 사람의 이름으로 열린다. */
+type AutoRunRef = { run_id: string; title: string; count: number; dropped: number; fail: number; marginal: number };
+
+function autoRunOf(state: unknown): AutoRunRef | null {
+  const r = (state as { autoRun?: Partial<AutoRunRef> } | null)?.autoRun;
+  return r && typeof r.run_id === 'string' && /^[0-9a-f]{32}$/.test(r.run_id)
+    ? { title: '', count: 0, dropped: 0, fail: 0, marginal: 0, ...r, run_id: r.run_id } : null;
+}
+
+function AutoRunChip({ run, onDrop }: { run: AutoRunRef; onDrop: () => void }) {
+  const marks = [run.fail ? `판정 실패 ${run.fail}` : '', run.marginal ? `판정 경계 ${run.marginal}` : '',
+    run.dropped ? `상한을 넘겨 뺀 근거 ${run.dropped}` : ''].filter(Boolean);
+  return (
+    <p className="cx-hero-hint" data-testid="auto-run-chip">
+      자동 파이프라인 실행 «{run.title}» 의 해석 결과 · 보고서 {run.count}건을 근거로 싣습니다{marks.length ? ` — ${marks.join(' · ')}` : ''}. 화두를
+      적고 심의 유형을 고르세요(심의는 내 이름으로 열립니다).{' '}
+      <button type="button" className="cx-chip" onClick={onDrop}>떼기</button>
+    </p>
+  );
+}
+
 export default function DeliberatePage() {
   const { messages, activeId, activeConversation, setInput, newConversation, sendMessage, streaming, delibOpts, openServerConversation } = useChat();
   const location = useLocation();
@@ -122,8 +144,10 @@ export default function DeliberatePage() {
   }, [location.state, openServerConversation, navigate]);
   // 넘겨받은 절차 실행 — 다음 심의 시작에 한 번 실리고 떼어진다. 새 심의로 연다(열려 있던 대화의 뒤 발화는 심의를 열지 않는다).
   const [procRun, setProcRun] = useState<ProcedureRunRef | null>(() => procedureRunOf(location.state));
+  // 넘겨받은 자동 파이프라인 실행(AP-32) — 절차 실행과 같이 다음 심의 시작에 한 번 실리고 떼어진다
+  const [autoRun, setAutoRun] = useState<AutoRunRef | null>(() => autoRunOf(location.state));
   useEffect(() => {
-    if (!procedureRunOf(location.state)) return;
+    if (!procedureRunOf(location.state) && !autoRunOf(location.state)) return;
     newConversation();
     // 주소의 상태를 비운다 — 새로고침 · 뒤로 가기가 같은 실행을 다시 붙이지 않게
     navigate('.', { replace: true, state: null });
@@ -170,9 +194,13 @@ export default function DeliberatePage() {
     setSubject(EMPTY_SUBJECT);
     const fromRun = procRun;
     setProcRun(null);
+    const fromAuto = autoRun;
+    setAutoRun(null);
     sendMessage(route.trigger + topic, {
       // 절차 실행의 단계 기록 — 실행 id 만 싣는다. 근거는 포털이 원장에서 짓는다(리스크 심사 계열 유형이면 서버가 거절한다).
       ...(fromRun ? { procedure_run: fromRun.run_id } : {}),
+      // 자동 파이프라인 실행의 결과 봉투 · 보고서 — 실행 id 만 싣는다(AP-32, 리스크 심사 계열이면 서버가 거절한다)
+      ...(fromAuto ? { auto_run: fromAuto.run_id } : {}),
       personas: personas.map((p) => ({ key: p.key, role: p.role })),
       // 심의 주제 — 서버가 같은 풀이로 다시 확인한다(브라우저 값은 근거가 아니다). 고르지 않았으면 싣지 않는다.
       ...(subjectOpt ? { subject: subjectOpt } : {}),
@@ -186,7 +214,7 @@ export default function DeliberatePage() {
       ...(extra?.human_note ? { human_note: extra.human_note } : {}),
       ...(extra?.voc ? { voc: extra.voc } : {}),
     });
-  }, [picking, sendMessage, job, mods, subject, procRun]);
+  }, [picking, sendMessage, job, mods, subject, procRun, autoRun]);
 
   const cancelPicking = useCallback(() => {
     const topic = picking?.topic ?? '';
@@ -254,6 +282,7 @@ export default function DeliberatePage() {
             {picking ? (
               <div className="cx-hero-inner">
                 {procRun && <ProcedureRunChip run={procRun} onDrop={() => setProcRun(null)} />}
+                {autoRun && <AutoRunChip run={autoRun} onDrop={() => setAutoRun(null)} />}
                 <SubjectPicker candidates={subjectCands} value={subject} onChange={setSubject} />
                 <ExpertPicker
                   // 되묻기로 화두가 바뀌면 다시 마운트 — 새 추천으로 좌석을 다시 시딩한다.
@@ -329,6 +358,7 @@ export default function DeliberatePage() {
                   </button>
                 ))}
                 {procRun && <ProcedureRunChip run={procRun} onDrop={() => setProcRun(null)} />}
+                {autoRun && <AutoRunChip run={autoRun} onDrop={() => setAutoRun(null)} />}
                 <Composer
                   ref={composerRef}
                   dropAnywhere
