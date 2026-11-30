@@ -169,3 +169,36 @@ def test_update_all_5_는_ste_위임_드리프트를_재프로비저닝한다(tm
     assert r.returncode == 0, r.stderr
     assert ("MISSING=[ste]" in r.stdout) is expect, r.stdout
     assert "right" not in r.stdout and "old" not in r.stdout.replace("MISSING", ""), "시크릿을 찍지 않는다"
+
+
+# ── upload — 사람 PAT 로 artifact_to_ste_upload 를 한 번(docs/ste-stepforge-1117 BG-3) ─────────────────
+def test_upload_판정_옮겼고_원본과_같으면_0():
+    out = {"ok": True, "upload_id": "u1", "bytes": 129_700_003, "sha256": "ab" * 32, "ste_verified": True}
+    rc, line = chk.judge_upload(out, "AB" * 32)
+    assert rc == 0 and "129,700,003 B" in line and "원본 파일과 같다" in line and "ste 가 디스크에 쓴" in line
+
+
+def test_upload_판정_원본과_다르거나_실패면_1():
+    out = {"ok": True, "upload_id": "u1", "bytes": 3, "sha256": "ab" * 32}
+    rc, line = chk.judge_upload(out, "cd" * 32)
+    assert rc == 1 and "원본 파일과 sha256 이 다르다" in line
+    rc, line = chk.judge_upload(out)
+    assert rc == 0 and "전송 구간은 보지 못했다" in line, "옛 ste(sha256 칸 없음)는 그렇다고 적는다"
+    rc, line = chk.judge_upload({"ok": False, "error": "StepForge 조각(offset 0) — …", "upload_id_broken": "u9"})
+    assert rc == 1 and "u9 는 쓰지 않는다" in line
+    rc, line = chk.judge_upload({"ok": False, "error": "끊었다", "upload_id_reusable": "u8"})
+    assert rc == 1 and "u8" in line and "다시 불러도 된다" in line
+
+
+def test_upload_은_PAT_가_없으면_붙지_않고_2(tmp_path):
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path)}
+    r = subprocess.run(["python3", str(SCRIPT), "upload", "--project", "P", "--kind", "cavity_step"], env=env,
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 2 and "HWAX_GATEWAY_PAT" in r.stdout, (r.stdout, r.stderr)
+
+
+def test_upload_원본_sha256_은_흘려_잰다(tmp_path):
+    import hashlib
+    f = tmp_path / "cavity.step"
+    f.write_bytes(b"ISO-10303-21;" * 200_000)
+    assert chk.file_sha256(str(f)) == hashlib.sha256(f.read_bytes()).hexdigest()
