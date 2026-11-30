@@ -17,7 +17,7 @@ update-all 끝 요약 「있는데 안 켠 것」 에 둘이 ○ 로 뜬다(켜�
 - 자리는 데이터 레지스트리로(대화 저장소 `conversations.sqlite` 와 같은 꼴), WAL. 백업은 `backup-local.sh` 의 portal 대상에 더한다. Drive · 조각 동기화에 싣지 않는다.
 - 표
   - `events` — 한 줄 = 한 사건. 칸 `id`(ULID) · `ts`(초) · `surface`(`web_chat` · `web_delib` · `think` · `routine` · `procedure` · `mcp_call` · `tool_search` ·
-    `shared_claude` — M4 에 `delib_job` · `risk`) · `actor`(이메일, 소문자) · `affiliation` · `client`(브라우저 · Claude Code · Claude Desktop · 앱 이름 · 판) · `conv_id` ·
+    `shared_claude` · `risk` — S7 리스크 앱, §10) · `actor`(이메일, 소문자) · `affiliation` · `client`(브라우저 · Claude Code · Claude Desktop · 앱 이름 · 판) · `conv_id` ·
     `turn_id` · `corr`(게이트웨이 연결 ID) · `rid` · `via`(게이트웨이 낱말 그대로 — `pat` · `chat` · `procedure` · `mcp-app` · `gw-token` · `service`, 게이트웨이 밖 원천은 비움 · §9) · `app`(백엔드 키) · `tool` · `model` ·
     `status`(`ok` · `error`) · `ms` · `tokens_in` · `tokens_out` · `input`(글) · `output`(글 — 한 줄 상한 1 MB, 넘으면 앞부분) · `output_chars`(원문 크기) ·
     `output_sha256` · `meta`(JSON) · `source`(옮겨 온 저장소 이름) · `source_ref`(그 저장소의 id — `UNIQUE(source, source_ref)` 로 한 번만).
@@ -113,3 +113,52 @@ update-all 끝 요약 「있는데 안 켠 것」 에 둘이 ○ 로 뜬다(켜�
   꺼졌을 때 404 를 내도록 바꾸지 않는다.
 - **도구 검색 질의** — 게이트웨이 `/search-log` 를 그대로 쓴다. 30일 되돌아보기는 최근 1000줄까지만 된다 — `since` · 쪽 넘김 · 호출자 칸은 게이트웨이에 청할 것으로
   남긴다(지금 없어도 앞으로 쌓이는 것은 빠지지 않는다).
+
+## 10. 원천 S7 — 리스크 앱 읽기 창구(리스크 앱 `wt1130/ix-read` · 포털 `wt1130/ix-read`, 11-30 — 결정 IX-21 ~ IX-23)
+
+사용자 결정(11-30) — **지금 짓고 꺼 둔다.** 켜기는 회사 규정 확인 뒤 `INTERACTIONS_ENABLED` 를 켤 때 함께다(켜는 차례는 context-notes 끝 절).
+
+- **창구** — 리스크 앱 `GET /api/internal/interactions?since=<epoch 초>&after=<열쇠>&limit=<1 ~ 50, 기본 20>`(HWAXRisk `app/interactions_feed.py`). 허브로는
+  `<routes.env apps>/hwax_risk/api/internal/interactions`(허브 Caddy 가 접두를 떼고 넘긴다 — 앱은 `--root-path` 로 뜬다).
+- **문** — 비밀은 리스크 앱 secrets.env 의 `HWAXRISK_INTERACTIONS_SECRET`(파일에서만 · 0600) = 포털 `INTERACTIONS_RISK_SECRET`. 머리
+  **`X-Hwax-Interactions-Secret`** 로 보낸다(`Authorization` 은 허브 Caddy 관문의 몫 — §10 끝). 비면 **503** `interactions_off`(아무것도 내지 않는다) ·
+  틀리면 **401** `interactions_secret_mismatch`(hmac.compare_digest) · 사람 신원 머리(`x-heax-sso-assertion` · `x-hwax-delegate-email` · `x-hwax-user`)나
+  허브 세션 쿠키(`heax_access_token`)가 실리면 **403** `service_only`. 답의 오류 본문은 리스크 앱 꼴 `{error: {code, message}}`. 관문이 싣는
+  `X-Heax-User-Email` 은 사람 표지로 세지 않는다(서비스 토큰으로 지나도 실린다).
+- **답** — `{contract: "risk-interactions/1", items, next_since, next_after, complete}`. items 는 (at, key) 오름차순. 커서는 since 보다 늦거나 같은 시각에서
+  열쇠가 after 보다 큰 것(after 가 비면 since 이상 — 경계는 다시 올 수 있고 포털 UNIQUE 가 거른다). 끝난 지 120초(SETTLE_S)가 지난 것만 낸다. 한 쪽은
+  800만 자에서 끊는다(적어도 한 항목 · complete false). 폐기(purged)한 과제의 대상은 내지 않는다.
+- **항목 `job`**(끝난 잡 — completed · failed · cancelled, at = 잡 행 updated_at) — `kind` · `key`(`job:<id>`) · `at` · `job_id` · `mode`(panels · reviews ·
+  issues · synth) · `tier` · `state` · `state_by` · `error`(2천 자) · `created_at` · `finished_at` · `requester`(params.requester, 없으면 owner) · `owner` ·
+  `credential`(kind 만) · `credential_email` · `llm`(glm · claude) · `consent_source` · `consent_external_by` · `modifiers` · `memo`(긴 글 꼴) ·
+  `exclude_evidence_n` · `scope` · `panels_done` · `panels_total` · `chain`{root_job_id, prev_job_id, stage, round} · `target`{target_key, kind, ref_id,
+  base_project_id, flow, level, level_label, close_level, verdict_candidate, verdict_final, verdict_note, verdict_by, verdict_at — 읽는 때의 값} ·
+  `project`{project_id, code, name, stage, sp_task, classification, lifecycle, mcp_visibility, corpus_excluded, excluded_reason, owner} ·
+  `panels`[{panel_id, panel_no, kind, issue_id, tier, status, engine, tool_mode, **conv_id**, rounds, model, llm_calls, started_at, ended_at, error,
+  decision(긴 글 꼴 — **conv_id 가 없을 때만**)}] · `panels_by`(`window` — 패널 행에 잡 id 가 없어 창으로 고른다) · `issues`[{issue_id,
+  anchor_cluster_key, unit_id, types, p_class, priority, rank, state, state_reason, outcome, panel_id, attempts, severity_after, judgement_after,
+  grade_after, contest_note}](쟁점 잡) · `cells`{total, by_state, n_fail, n_warning, n_ok, n_na, n_undetermined, llm_calls, tokens_in, tokens_out}(카드
+  대조 잡) · `experts`[{agent_key, domain, state, findings_n, coverage_status, card_basis, model, finalized_at, summary}] · `summaries`[{summary_id,
+  scope_kind, scope_key, state, state_reason, model, attempts, finished_at}](종합 잡 — 서술 글은 report 항목에) · `findings`[{finding_id, panel_id,
+  source_kind, source_id, agent_key, unit_id, origin, direction, domain, mechanism, mechanism_detail, change_kind, subject_key, severity, judgement,
+  evidence_grade, precedent, requirement_ref, status, cluster_key}](500개까지) · `findings_total` · `trimmed`.
+- **항목 `report`**(종합 보고서 판, at = created_at) — `kind` · `key`(`report:<uid>`) · `at` · `report_uid` · `version_no` · `trigger` · `flow` · `level` ·
+  `level_label` · `narrative_state` · `title` · `counts` · `pages_n` · `owner` · `target` · `project` · `text`(긴 글 꼴 — `synth.render_report_md` 마크다운,
+  100만 자) · `unreadable`.
+- **긴 글 꼴** — `{text, chars, sha256, truncated}`. chars · sha256 은 자르기 전 전체 글의 값(메모 10만 · 결정문 2만 · 보고서 100만 자).
+- **S1 과 겹치지 않게** — 웹 패널은 포털 대화(kind deliberation)를 만들어 그 대화로 돈다. 발언 · 결정문은 포털 대화 저장소에 있고 수집기 S1 이 옮긴다
+  (surface web_delib). 그래서 패널은 `conv_id` 표지만 싣는다. 좌석 도구 호출 원문(rr_panel_calls)은 싣지 않는다(포털 대화 meta · 게이트웨이 S3).
+  리스크 앱이 띄운 엔진 잡(started_by=app)은 에이전트 서버 S5 길에서 빠지므로 이 원천이 그 잡의 결과(쟁점 · 항목 · 보고서)를 맡는다.
+- **포털이 옮기는 꼴**(`collector.risk_event`) — 둘 다 `surface risk` · `source risk` · `source_ref` = 항목 key · `app hwax_risk` · `via` 비움(§9).
+  job — `actor` = requester · `input` = 메모 글 · `output` = {panels, panels_by, issues, cells, experts, summaries, findings, findings_total, trimmed} JSON ·
+  `model` = llm · `status` completed→ok · failed→error · cancelled→비움 · `ms` = 끝남 − 만듦 · `meta` = 나머지 머리(+ `risk_kind job` · 메모 크기 · sha256).
+  report — `actor` = owner · `input` = 제목 · `output` = 마크다운 · 리스크 앱이 잘라 보냈으면 `output_chars` · `output_sha256` 은 그쪽 값 · `meta` = 판 머리
+  (+ `risk_kind report`). 커서는 `ingest_cursors` 의 risk = `{"since": …, "after": …}`.
+- **포털 설정**(backend/.env) — `INTERACTIONS_RISK_SECRET`(비면 원천 off — 부르지 않고 실패로 세지 않는다) · `INTERACTIONS_RISK_URL`(비면 routes.env 의
+  apps + `/hwax_risk` — 루프백 포트에 직결하지 않는다) · **`INTERACTIONS_RISK_HUB_TOKEN`**(허브 Caddy 길의 관문 자격 — 아래).
+- **허브 관문 — 설정이 셋인 까닭** — 허브 Caddy 의 `/apps/<앱>` 길은 forward_auth 로 허브 authz 를 먼저 거친다. authz 는 쿠키 · 허브 PAT · 포털 PAT(그
+  이메일의 허브 계정)만 받고, 모르는 Bearer 는 401, 토큰이 없으면 beta 앱(hwax_risk)은 401 이다. 수집기는 사람이 아니라 포털 PAT 를 찍을 이메일이 없다.
+  그래서 게이트웨이가 허브 앱을 부르는 길(`heax_registry.token` — 허브 서비스 계정의 토큰)과 같이 허브 토큰을 Authorization 에 싣고, 앱 몫의 비밀은 따로
+  머리로 보낸다(리스크 앱 `/api/auth/sso` 의 `X-Heax-Gateway-Secret` 과 같은 꼴). 주소를 직접 준 길에서는 허브 토큰 없이 부른다.
+- **포털 상태** — 원천 risk 의 상태 낱말에 `off` 가 더해졌다(설정이 비었다 — 멈춤 · 실패로 세지 않는다). 404 · 405 · 503(창구 없음 · 꺼짐) · 502 · 504 ·
+  연결 거부는 기다림, 401 · 403 은 본문 `error.code` 로 리스크 앱(비밀 · 사람 머리)인지 허브 관문(토큰 · 권한)인지 갈라 까닭을 말한다.
