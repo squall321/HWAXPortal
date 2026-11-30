@@ -33,13 +33,13 @@
 | 개발실 체크리스트 — 중계 MCP(운영 쪽) · 원 서버(PCB 체크리스트 담당) | [devlab-checklist.md](devlab-checklist.md) | 1125 3-3 · `../../request-1111/request.md` HG-30 | | |
 | PLM 검색 에이전트 담당 | [plm-search-agent.md](plm-search-agent.md) | 1125 3-9 · 4절 PL-03 · PL-10(보류) | | |
 | PLM 결함 검색(주인 모름) | [plm-defect.md](plm-defect.md) — 주인 확인부터 | `../../mxwp-wiki/` W8 | | |
+| Report Archive 개발 담당 | [report-archive.md](report-archive.md) — 12-01 더함(11-27 에 dev 의 RA 세션에 직접 청한 것을 바로잡음 — context-notes MM-15) | 1125 3-1(27건) · 참고 구현 dev 로컬 21커밋 | | |
 
 ## 요청서를 두지 않은 것
 
 | 무엇 | 까닭 |
 |---|---|
 | SmartTwin MCP(stcx 356대) | 사내 쪽 서비스지만 코드가 dev 의 KooSlurm 세션에 있다 — 1단계를 그 세션에 이미 청했다(checklist M1). 계약 · 표지(SM-02)도 그 세션 몫 |
-| 리포트 아카이브 | dev 에도 붙어 있고 RA 세션이 맡는다(1단계 로컬 커밋 · 아홉 항목 답 받음 — checklist M1) |
 | knox-bridge · smart-twin-cluster | 주인 · 도구 수 · 쓰임을 모른다. MQ-1 카드의 앱 줄이 오면 다시 본다 |
 | 35번째 백엔드 | 무엇인지 모른다(audit/onprem 1-2). MQ-1 카드로 이름이 나오면 다시 본다 |
 

@@ -27,6 +27,7 @@
 - [x] 심의 MCP(에이전트 서버) — 이미 stateless
 - [x] 앱 세션에 1단계 청(11-27) — DynaForge · RA · SignalForge · MaterialTwin · Laminate · WDA · SmartTwin MCP
   - RA(f6) — `b929a66` 로컬 커밋 · 채널 0 확인 · 배포는 RA 사용자 승인 뒤 · 아홉 항목 답 받음
+    - **바로잡음 12-01(사용자 지적)** — RA 는 dev 세션에 청할 리포가 아니었다. 같은 내용을 개발 담당 요청서 [requests/report-archive.md](requests/report-archive.md) 로 — 건네는 것은 사용자, dev 로컬 21커밋은 참고 구현으로 둠(MM-15)
   - WDA(7e) — 로컬 적용 · 채널 0 · 원장은 meeting_id 로 디스크 · push 는 87 의 5차 동결 해제 뒤 · 아홉 항목 답 받음(R3 은 서버 지침으로 갈음 — 안 함)
 - [x] 세션 없는 셋(MM-4) — ThermalShock `7cd9297` · 웹 리서치 `29d67f0`(stateless + 실제 전송 시험, 전체 65 · 47 통과) · PaperIngest 는 이미 stateless. 허브가 SIF 를 지음(안에 고침 확인)
   - [x] Drive 올리기 — 11-29 drive-drift 일치(열충격 `925c6b2` 판 · 웹 리서치 · PaperIngest — 「각자 니가 올려」 지시 뒤 이 세션이 올림)
