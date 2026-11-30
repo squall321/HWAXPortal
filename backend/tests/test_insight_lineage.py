@@ -64,7 +64,10 @@ def test_부르는_도구와_읽는_칸이_형제_리포에_있다():
     if sf.exists():
         src = sf.read_text(encoding="utf-8")
         assert L.STEPFORGE_META == "heaxstep_forge_get_project_meta" and re.search(r"^async def get_project_meta\(project_id: str\)", src, re.M)
-        assert L.STEPFORGE_OBJECT == "heaxstep_forge_onto_object" and re.search(r"^async def onto_object\(focus: str, .*history: bool = True", src, re.M)
+        # 시그니처는 한 줄(옛 판)이어도 인자마다 Annotated[…, Field(설명)] 로 여러 줄(MCP 계약 C2 뒤 — StepForge 6be8e925)이어도 읽는다
+        sig = re.search(r"^async def onto_object\(([\s\S]*?)\) -> dict:", src, re.M)
+        assert L.STEPFORGE_OBJECT == "heaxstep_forge_onto_object" and sig and re.match(r"focus: (?:str|Annotated\[str\b)", sig.group(1)) \
+            and re.search(r"\bhistory: (?:bool|Annotated\[bool\b)[^\n]*= True", sig.group(1))
         assert '"next": [{"project_id": k["project_id"]' in src and '"content_fp": row["content_fp"]' in src
         graph = (_STEPFORGE / "core" / "onto_graph.py").read_text(encoding="utf-8")
         assert 'card["keys"] = {"previous_keys": prev, "merged_from": losers' in graph

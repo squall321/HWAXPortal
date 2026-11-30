@@ -8,6 +8,7 @@ import { NavLink, Route, Routes, useNavigate, useParams, useSearchParams } from 
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { Spinner } from '../../components/common/Spinner';
 import { TextBlock } from '../../components/chat/renderers/TextBlock';
+import { useCan } from '../../auth/useCan';
 import {
   addRuleVersion,
   approveRun,
@@ -17,6 +18,7 @@ import {
   getHealth,
   getRule,
   getRun,
+  getRunHandoff,
   getRunReport,
   listRules,
   listSubjects,
@@ -742,6 +744,8 @@ function RunView() {
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const nav = useNavigate();
+  const can = useCan();
 
   const load = useCallback(() => getRun(id).then(setD), [id]);
   useEffect(() => {
@@ -768,6 +772,23 @@ function RunView() {
     } catch (e) {
       setErr((e as Error).message);
     } finally {
+      setBusy(false);
+    }
+  };
+
+  // 판정이 기준을 넘은 해석(실패 · 경계)이 있으면 「심의로 넘기기」(AP-32) — 서버 요약(escalate)과 같은 판정이다
+  const escalate = steps.some((s) => s.kind === 'analysis' && (s.verdict === 'fail' || s.verdict === 'marginal'));
+  const toDeliberation = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const h = await getRunHandoff(run.id);
+      nav('/deliberate', { state: { autoRun: {
+        run_id: h.run_id, title: h.title, count: h.evidence_count, dropped: h.dropped,
+        fail: h.verdicts.fail ?? 0, marginal: h.verdicts.marginal ?? 0,
+      } } });
+    } catch (e) {
+      setErr((e as Error).message);
       setBusy(false);
     }
   };
@@ -857,6 +878,15 @@ function RunView() {
           {canRecheck && (
             <button type="button" className="btn-secondary pr-btn-sm" disabled={busy} onClick={recheck}>
               막힌 단계 다시 확인
+            </button>
+          )}
+          {escalate && can('feat:deliberation') && (
+            // 판정이 기준을 넘은 실행 → 심의(AP-32 · 사용자 결정 11-30 「사람이 눌러 시작」). 실행 id 만 넘긴다 — 결과 봉투 · 보고서는 심의를
+            // 열 때 서버가 근거로 싣고, 심의는 누른 사람의 이름 · GLM 몫으로 열린다. 화두와 심의 유형은 심의 화면에서 사람이 고른다.
+            <button type="button" className="btn-secondary pr-btn-sm" disabled={busy}
+                    title="이 실행의 해석 결과 봉투와 보고서를 근거로 심의를 엽니다 — 화두와 유형은 심의 화면에서 고릅니다"
+                    onClick={() => void toDeliberation()}>
+              심의로 넘기기
             </button>
           )}
           {!RUN_ENDED.has(run.state) && (

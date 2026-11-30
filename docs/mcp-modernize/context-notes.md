@@ -177,3 +177,28 @@ cae00 은 표지 없음 83.5% 라 훨씬 많다). 이름으로 여는 것은 안
   읽는다(DocForge 0.5.0 · StepForge 11-27 때 넣음). 계획의 「자동 파이프라인 judge(2.x 예외 가림)」 은 할 일이 남지 않았다.
 - **SDK 1.x · 2.x 의 camelCase 키워드** — 2.x 의 `ToolAnnotations(readOnlyHint=True)` · `Tool(inputSchema=…)` 는 별칭으로 받아진다(게이트웨이 `.venv` 에서 확인).
   조용히 사라지는 것은 읽기 쪽 `getattr(x, "inputSchema")` 이다(MM-12).
+
+## MM-14 SDK 2.x 2단계 — 포털 몫 다섯을 옮기며 본 것(2026-11-30)
+
+- **옮긴 것** — AI 데이터 허브(`9fa1294`) · 리스크 앱(`b22a4a7`) · 열충격(`a5a2494` · `2071cef`) · 웹 리서치(`a877643` · `db8e2e3`) · PaperIngest(`5da231e` · `ae63c41`).
+  DocForge 가 지나간 길(`d427b1f` — `MCPServer` · 전송 인자는 `streamable_http_app()` 한 곳)을 따랐다. 리포마다 1.x 판과 tools/list 를 떠 견줘 바이트(리스크 앱은
+  칸) 차이 0 을 보고, 1.x 클라이언트(에이전트 서버 venv 1.28) · 2.x 클라이언트(auto · legacy)로 끝에서 끝을 봤다.
+- **dev 게이트웨이를 다시 띄우자 다섯 + StepForge 가 2026-07-28 세대로 붙었다** — 허브 Caddy 길(`:4180/apps/<앱>/mcp`)도 새 세대 요청을 그대로 넘긴다. 앱만
+  다시 띄웠을 때는 게이트웨이의 상주 세션이 옛 세대로 남아 있었다(앱이 두 세대를 받으니 끊기지 않고, 상주 세션은 실패해야 다시 붙는다). cae00 은 8차에
+  게이트웨이가 다시 뜨면서 저절로 맞춘다.
+- **함정 넷**
+  1. **동기 도구가 겹쳐 돈다** — 1.x FastMCP 는 동기 도구를 이벤트 루프 위에서 불러 저절로 한 번에 하나였다. 2.x 는 작업 스레드로 밀어 겹쳐 돌린다. 그 차례에
+     기댄 쓰기는 잠금으로 지킨다 — 열충격 `_SERIAL`(도구 본문 전부) · PaperIngest `WRITE_SERIAL`(쓰는 도구 + REST `/api/v1/ingest` · `/papers` — REST 도 같은
+     잠금을 쓰지 않으면 MCP 인입과 겹친다). 리스크 앱은 원장이 이미 REST 스레드풀과 함께 쓰여 새 경합이 아니다.
+  2. **받는 본문 상한 4 MiB(413)** — 2.x 기본값이다. 게이트웨이는 128 MiB(`GATEWAY_MAX_REQUEST_BODY`)를 받으므로 게이트웨이를 지난 큰 호출이 앱에서 막힌다.
+     AI 데이터 허브(1.27 — 상한 없었다) · 세션 없는 셋은 손잡이 기본 128 MiB(`AIDH_MCP_MAX_REQUEST_BODY` · `MCP_MAX_REQUEST_BODY`)로 연다. 리스크 앱은 1.29
+     에도 4 MiB 였다(실측) — 행동이 바뀌지 않아 그대로 둔다.
+  3. **ToolError 가 아닌 예외의 글을 가린다** — 「Error executing tool <이름>」 만 남는다. 설명이 약속한 오류(AI 데이터 허브 ValueError · TimeoutError ·
+     PaperIngest 파이프라인 없음 등)는 ToolError 로 바꿔 1.x 와 같은 글을 낸다. 그 밖의 뜻밖의 오류는 2.x 대로 가리고 앱 기록에만 남는다.
+  4. **포털 스크립트의 MCP 클라이언트는 1.x API 다** — `mcp-smoke.py` · `card-entity-*` · `cad-figure-check.py` · `ra-register-format.py` · `ste-gateway-check.py`
+     가 `streamablehttp_client` 를 쓴다. update-all · 상태판은 이것을 에이전트 서버 venv(1.x — 어댑터 때문에 계속 1.x)로 부르니 깨지지 않는다. 게이트웨이 venv
+     (2.x)로 부르면 import 에서 멈춘다. 에이전트 서버 venv 가 2.x 로 오르는 날 함께 고친다.
+- **리스크 앱은 세션을 쥐고 있었다** — 계획서 표는 「stateless(이미)」 라 적었지만 1.x 판이 initialize 마다 세션 번호를 냈다(리스크 앱 S2-1). 이번에 stateless 로
+  바뀌었다. 표를 바로잡았다.
+- **dev 시험 venv** — 열충격 · 웹 리서치 본 체크아웃 venv 는 2.x 로 올렸다. 리스크 앱 `backend/.venv` 는 S7 가지(같은 리포)가 끝날 때까지 1.29 그대로 두고
+  그 뒤 `pip install -e ".[test]"` 로 다시 짓는다.

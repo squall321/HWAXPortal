@@ -111,6 +111,7 @@
 | `POST /runs/{id}/recheck`(CSRF) `{step?}` | 막힌 해석 단계를 같은 입력으로 다시 확인(AP-24) — `step` 을 비우면 막힌 단계 전부. 그것을 기다린 뒤 단계(건너뜀 · 대기 · 그것 없이 쓴 보고서)도 대기로 되돌리고 실행을 다시 연다. 답 `{run_id, rechecked[], reset[], stage, approved}`. 대체 · 취소 · 막힘 없이 끝난 실행 · 뒤 실행이 있는 옛 실행 · 입력이 바뀐 실행은 409(까닭 글) |
 | `POST /rules/{id}/run`(CSRF) `{project, revision}` | 감지한 과제 · 차수 하나에 지금 돌린다(AP-25) — 켠 시각 · 조용함 · 「어느 판이든 같은 지문이면 다시 안 돈다」를 넘고, 제외 목록 · ready_when · 단계(stage) · 한도는 그대로. 꺼진 규칙도 된다. 답 `{run}`. 같은 과제에 도는(승인 대기 포함) 실행이 있거나 같은 판 · 같은 입력이 이미 돌았으면 409 |
 | `GET /runs/{id}/report?step=` | 그 report 단계의 마크다운 |
+| `GET /runs/{id}/handoff` | 심의로 넘기면 실릴 것 — `{run_id, title, state, evidence_count, dropped, verdicts, escalate}`(근거 본문 없음). 심의는 챗 중계의 `delib_opts.auto_run`(실행 id)으로 열고 근거는 서버가 원장에서 싣는다(AP-32) |
 | `POST /tick`(CSRF) | 한 박자 바로(관리 · 시험용 — 꺼져 있으면 409 · 멈춤 중이면 `{skipped: "paused"}`) |
 
 사람 창구가 아닌 것 하나 — `POST /internal/autopipe/quiesce` `{ttl_s=900, wait_s=300, by}`(공유 시크릿 `GATEWAY_SHARED_TOKEN` — 게이트웨이 내부 조회와

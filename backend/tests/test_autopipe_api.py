@@ -99,7 +99,7 @@ def test_권한은_grant_only_라_전권_소속과_관리자에게도_닫혀_있
 def test_창구는_모두_권한을_본다(env):
     c, _ = env
     routes = _routes()
-    assert len(routes) == 17, routes
+    assert len(routes) == 18, routes   # 18번째 — 심의로 넘기기 요약 GET /runs/{id}/handoff(AP-32)
     for who in ("boss@example.com", "caeg@example.com"):
         h = _login(c, who)
         for method, path in routes:

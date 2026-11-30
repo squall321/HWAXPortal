@@ -375,6 +375,22 @@ export async function runRuleNow(ruleId: string, project: string, revision: stri
 }
 
 /** report 단계의 마크다운 — JSON({markdown}) 이든 글(text/markdown)이든 받는다. */
+/** 심의로 넘기면 실릴 것(AP-32) — 근거 본문은 오지 않는다. 심의는 챗 중계의 delib_opts.auto_run(실행 id)으로 열고 서버가 원장에서 싣는다. */
+export type RunHandoff = {
+  run_id: string;
+  title: string;
+  state: string;
+  evidence_count: number;
+  dropped: number;
+  verdicts: Record<string, number>;
+  /** 실패 · 경계 판정이 있다 — 화면이 「심의로 넘기기」 를 보인다 */
+  escalate: boolean;
+};
+
+export async function getRunHandoff(id: string): Promise<RunHandoff> {
+  return json<RunHandoff>(await apiFetch(`${runPath(id)}/handoff`), '심의로 넘길 근거');
+}
+
 export async function getRunReport(id: string, step: string): Promise<string> {
   const res = await apiFetch(`${runPath(id)}/report?${new URLSearchParams({ step })}`);
   if (!res.ok || !(res.headers.get('Content-Type') ?? '').includes('json')) {

@@ -28,7 +28,7 @@
 - [ ] ODB 허브 요청서 — 사용자가 건넴(AP-D9) · OH-AP2 에 metrics 이름 · 단위 표를 옮김(11-29)
 - [x] cae00 물음 `cae00-questions.md` AQ-1 ~ AQ-9(11-27)
 - [x] 87 에 넘김(11-27) → [x] cae00 답(11-28 — 사실만) → [x] 사용자 결정 AP-D6 ~ D9(11-29, 모두 권장안) → [ ] 받은 편지함 2026-11-29 에 실음
-- [x] StepForge `ready.current` — 가지 `feat-mcp-modern` `58512db0`(11-29 — draft · superseded · 개정 안 정함 · 지움은 false, 상태가 바뀌면 커서 뒤에 다시 나옴 · 지울 때도) → 규칙 틀 `ready_when` 에 `step_forge.current` 를 더함(AP-D8). `auto_changes` 자체가 아직 cae00 에 없어 먼저 넣어도 더 막히는 것이 없다. 알아 둘 것 — 새 판을 current 로 정해도 앞 판이 저절로 superseded 가 되지 않아 한 과제에 current 가 둘일 수 있다(사람이 정한다)
+- [x] StepForge `ready.current` — main `777aaf30`(코드 `6be8e925`) · Drive `dist-20261130-001553Z`(11-30 D-711 · D-712 착지 — 앞서 가지 `58512db0`)(11-29 — draft · superseded · 개정 안 정함 · 지움은 false, 상태가 바뀌면 커서 뒤에 다시 나옴 · 지울 때도) → 규칙 틀 `ready_when` 에 `step_forge.current` 를 더함(AP-D8). `auto_changes` 자체가 아직 cae00 에 없어 먼저 넣어도 더 막히는 것이 없다. 알아 둘 것 — 새 판을 current 로 정해도 앞 판이 저절로 superseded 가 되지 않아 한 과제에 current 가 둘일 수 있다(사람이 정한다)
 
 ## M1 포털 뼈대(dev)
 
@@ -62,4 +62,4 @@
 - [x] 지금 돌리기(11-27, AP-25) — `POST /rules/{id}/run` · 감지 목록에서 규칙을 고르고 줄마다 「지금 돌리기」(확인 뒤) — 켜기 전에 본 과제 · 차수에도
 - [x] `ra-register-format.py --auto-pipeline`(11-27, AP-27) — 형식 등록과 박스 파일 `auto_pipeline` 줄(formats 셋 · board · token_file)을 한 번에
 - [x] 과제 인사이트 보기 — 과제 보기 차수 칸에 실행(규칙 · 상태 · 단계 · 보고서 RA 게시) · 과제 목록에 `자동 N`, 권한 feat:auto-pipeline 가진 사람에게만(11-30, AP-31)
-- [ ] 심의 · 리스크 심사 단계(판정 넘침) — 서비스 신원이 심의를 여는 길이 없고 심의 주인 · GLM 몫이 사람의 결정이라 묻는다(AP-31)
+- [x] 판정 넘침 → 심의 — 사용자 결정 11-30 「사람이 눌러 시작」: 실패 · 경계 실행 화면의 「심의로 넘기기」 · 챗 중계 `delib_opts.auto_run` · 요약 창구 `GET /runs/{id}/handoff`(AP-32). 리스크 심사로는 넘기지 않는다

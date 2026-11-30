@@ -982,7 +982,8 @@ export function ChatProvider({
       };
       const botId = newId();
       if (routineReq) routineSentRef.current.set(userMsg.id, routineReq);
-      if (extraDelibOpts?.procedure_run) procedureSentRef.current.set(userMsg.id, extraDelibOpts);
+      // 자동 파이프라인 실행(auto_run — AP-32)도 같은 까닭으로 기억한다 — 글만 다시 보내면 해석 근거 없는 심의가 아무 말 없이 돈다
+      if (extraDelibOpts?.procedure_run || extraDelibOpts?.auto_run) procedureSentRef.current.set(userMsg.id, extraDelibOpts);
       // 이 답이 누구 것인지는 **보낼 때** 찍는다 — 나중에 전문가를 바꿔도 과거 답의 주인이
       // 바뀌지 않고, 새로고침해도 남는다(대화 상태만 보면 둘 다 깨진다).
       // 루틴 턴의 답은 지정 전문가의 것이 아니다 — 루틴 가지가 먼저라 그 발화에 전문가가 쓰이지 않는다.
