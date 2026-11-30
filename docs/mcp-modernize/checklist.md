@@ -49,7 +49,7 @@
 - [x] 게이트웨이 M2 — master `30acbf8`(dev 실확인 11-27: 표지 272 → 550 · snake 0 · would_close 139 · 들여쓰기 570 도구 · 인자 채움 93 · 감사 사유) — 판정 합치기는 그림자 기본(MM-8)
 - [x] 판정기(포털 procedures.judge)가 isError 의 앱 계약 JSON 을 사람 글로(`ac13ae0a` — DocForge 청)
 - [ ] 읽기/쓰기 한 판정 — 부류를 `/tools-map` 에, 쓰는 쪽 일곱 벌을 그 부류 위로(모순 0 · 모름 0)
-- [ ] SmartTwin `_register_direct` 가 카탈로그 스키마를 살리기(c8)
+- [x] SmartTwin `_register_direct` 가 카탈로그 스키마를 살리기(c8) — KooSlurm `69903e67`(main `058c601c` 에 듦, c8 확인 12-01)
 - [x] 포털 몫 계약 — AI 데이터 허브 `7ed5dd0`(인자 설명 · 표지 0 → 100%) · 리스크 앱 `9f2086f` + 바깥 도구 인자 꼴 고침 `f534ab1` · 심의 MCP `234d016`(표지 · 설명 7,757 → 1,496자) · ThermalShock `99905fb` · 웹 리서치 `dafd506` · PaperIngest `210dc1d`(+ 보안 `4f25168`) · HE팀 운영자 목록 밖 쓰기 셋 `93d59a3b`
 
 ## M3 목적 단위

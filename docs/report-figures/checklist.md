@@ -67,7 +67,7 @@
   - [x] 포털 그림 칸 — outline 이 판을 주면 `expected_revision` 으로 싣고 어긋나면 세 번까지 다시 읽어 다시 붙임 · 같은 칸이 생겼으면 붙이지 않음(11-22, RF-41)
   - [x] 게이트웨이 — 같은 보고서의 RA 본문 쓰기 다섯(`update_report_draft` · `append_rows` · `patch_cells` · `remove_rows` · `restore_version` — 별칭 · invoke_tool 길 포함)과
     `figure_to_report` 를 보고서 번호마다 한 줄로(11-24, RF-42) — 재현 시험 세 갈래가 고치기 전 판에서 그림 칸을 잃음 · 열쇠 표 시험 · 사본 변이 여섯 붉음 · 게이트웨이 전체 1222 통과(가지 `wt1124/fig-race` `74854f9`)
-  - [ ] 반영 — 게이트웨이 가지 병합 · push · 재기동(5차 동결 뒤 — 이번에는 올리지 않음)
+  - [x] 반영 — 게이트웨이 가지 병합 · push · 재기동(5차 동결 뒤 — 이번에는 올리지 않음) — 게이트웨이 master `a3f3b00`(병합 `wt1124/fig-race`) 에 들어 있음(12-01 대조)
   - [ ] RA 몫(사용자를 거쳐 RA 담당에게 — 요청서 `../leftovers-1121/ra-request-1122.md` 1 ~ 3, 11-22) — v0.186.3 의 ai-draft 는 판을 버리고 outline 은 판을 주지 않아 위 길이 쉰다. outline `revision` · AiDraftUpdate
     `expected_revision` · ai-draft 쓰기의 행 잠금(`FOR UPDATE` 또는 판 조건 UPDATE) — F3 은 이 셋째로만 닫힌다(RF-41). 11-24 부터는 게이트웨이를 지나지 않는 쓰기(RA 화면 · 다른 길의 RA MCP)와의
     경합만 남고, 셋째는 ai-draft/rows · versions restore 에도 같은 꼴이라 함께 청할 몫이다(RF-42)
