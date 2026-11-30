@@ -165,7 +165,7 @@
 - 작은 응답은 건드리지 않는다. 견본이 오면 칸 모양에 맞춰 다시 본다.
 - 같은 도구 네 번째 호출부터 결과 꼬리에 '앞 결과를 써라' 를 붙인다. 한 턴에 objects_summary 7번 · failuretrace_objects_summary 10번(각 약 10만 자)이 불렸다.
 
-**C-23 W-2 손잡이는 짓되 기본값은 그대로다(결정 D-3, 에이전트 4514199).**
+**C-23 W-2 손잡이는 짓되 기본값은 그대로다(결정 D-3, 에이전트 4514199).** — **12-01 사용자 결정으로 기본에서 물러남**: 웹 챗 목적 예산이 기본 on 이 되어 무캡 길의 예산이 「창의 45%」 가 아니라 목적 예산(CHAT_PURPOSE_BUDGET > CHAT_TOOL_SCHEMA_BUDGET > 40,000)이다(에이전트 `2f9d578`). D-3 의 규칙은 `CHAT_TOOL_PURPOSE=shadow` · `off` 박스에 그대로 남는다 — docs/mcp-modernize MM-16.
 - `CHAT_TOOL_SCHEMA_BUDGET` 가 비거나 0 이면 종전대로 챗 창의 45% 다. 손잡이는 캡 없는 길(TOOL_MAX=0 — cae00)에만 있다. 캡 길은 종전 `TOOL_SCHEMA_BUDGET` 이다.
 - env 킷에는 주석으로만 적는다(b16eebc). 심으면 그 박스가 그 값에 묶여 코드 기본값을 바꿔도 안 먹는다(10-28 DELIB_TIMEOUT_S 와 같은 까닭).
 
