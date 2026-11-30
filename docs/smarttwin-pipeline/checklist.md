@@ -19,7 +19,7 @@
       · 11-23 pyKooCAE 가 굽기 스크립트를 고침(판 해시 · `release.json` 은 Pre · Post 둘 다 그쪽이 쓴다 · 메일 sha256 · 날짜 KST, v141 · v53 산출물로 예행 — Drive 안 건드림). 남은 것 — 첫 실제 굽기(v142 · v54)를 Drive 에서 확인.
       · 11-23 Post v54 첫 실제 적용 — Drive 에서 대조 끝(판 파일 셋 · 판 해시 세 줄 · `release.json` v54 · 별칭 둘이 판 파일과 같은 바이트). 이제 별칭이 v54 라 v53 SIF 는 Drive 에 판 이름으로 남지 않는다(v53 은 tar 만 — 규칙 앞 판). Pre v142 는 아직 다른 이미지(SmartTwinSolutions · VNC)의 굽기 셋은 아직 고정 이름 — 이 규칙 밖
 - [x] 4 포털 절차 씨앗 「결과 귀환 확인」(읽기만) — `docs/procedures/fixtures/drop-return-check.yaml`(포털 `1bb54c55` · 실제 응답 꼴에 맞춘 고침 `951fe9c6`, main `67fccb15` — 11-22). 씨앗 이름은 R2d 다(R2c 는 이미 축 태그 붙이기 `report-add-tags.yaml`). 예약 잡 → 잡 키 `stcx:<Slurm 잡 ID>` 로 찾은 리포트 → 종류 · 후처리 판. 실박스 확인은 8(dev E2E) · cae00
-- [ ] 6 귀환 매니페스트 이미지 출처(3 · 5 뒤)
+- [x] 6 귀환 매니페스트 이미지 출처(3 · 5 뒤) — KooSlurm `19eecafe` · `73475f2d`(images{} — manifest_node 의 pre · post SIF sha256 · 판 · report_node, 11-25, 12-01 대조)
 - [ ] 8 해석기 없는 dev E2E — 준비 끝(KooSlurm `70774ded` · DynaForge dev 값 · e2etest), ① node001 배포까지 하고 멈춤(메모리 30 GB 밑 — 사용자 결정, SP-3).
       다음에 ② 부터 — 메모리 확보 뒤 사용자에게 다시 묻는다
       · 11-22 다시 물음 — 남은 메모리 27 GB(30 GB 규칙 아래 · 큰 몫은 사용자의 VS Code · Chrome · Ollama), 사용자가 **미룸**을 골랐다(`docs/leftovers-1121` L21-5 ③ 의 VM 줄). 사용자가 메모리를 비우고 '낙하 E2E 진행' 이라 하면 ② 부터

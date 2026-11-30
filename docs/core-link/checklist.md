@@ -18,8 +18,8 @@
 - [x] SignalForge 세션 — 대응표 둘(design §9) — 거울이 part · failure_mode 를 거른다 · 코어 어휘는 dev 에 없어 받은 편지함 Q6
 - [x] 세 세션에 보류 알림 — main 은 cae00 update-all 뒤
 - [x] StepForge 가 알릴 서비스용 REST 경로 받기 → 게이트웨이 `write_paths` 다섯(80df26f) · 운영 허용 목록 예시(server-setup 3절) — CK-14
-- [ ] StepForge 착지 알림 — SRC-03 새 도구 이름 · 표지 · 응답 꼴 → 게이트웨이 쓰기 목록 · 운영자 목록 · 허용 목록 예시, 거울이 `part` 를 받는 길(기본값/박스 설정)
-- [ ] 다른 세션 진행(11-10) — StepForge `cl-*` 가지에서 짓는 중 · KooRemapper `corelink-src08-11`(계획 ed38722) · SignalForge `core-link-q2` 틀 끝(3커밋)
+- [ ] StepForge 착지 알림 — SRC-03 새 도구 이름 · 표지 · 응답 꼴 → 게이트웨이 쓰기 목록 · 운영자 목록 · 허용 목록 예시, 거울이 `part` 를 받는 길(기본값/박스 설정) — 12-01 대조: `link_plm_tasks` 는 운영자 writes(포털 `5d22517e`) · 게이트웨이 쓰기 낱말 link(`3445a4b`), 남은 것 거울이 `part` 를 받는 길(23행 Q6 답 뒤)
+- [x] 다른 세션 진행(11-10) — StepForge `cl-*` 가지에서 짓는 중 · KooRemapper `corelink-src08-11`(계획 ed38722) · SignalForge `core-link-q2` 틀 끝(3커밋) — 셋 다 main: StepForge `c454b498`(SRC-03 ~ 06) · KooRemapper corelink-int `75c2cbb5`(SRC-09 ~ 11) · corelink-src08-11 `ba34e8b` · SignalForge `47226ac`(12-01 대조)
 - [ ] 받은 편지함 Q6 답(코어 part · failure_mode · analysis_method — 종류인지 인스턴스인지, 사용자도 모름 11-10) → StepForge SRC-02 · SignalForge 초안
 - [ ] 받은 편지함 Q7 답(운영 사본이 새 판을 받는 길)
 

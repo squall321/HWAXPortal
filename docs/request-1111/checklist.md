@@ -15,11 +15,11 @@
 - [x] StepForge 착지 — Drive `dist-20261111-164231Z` · 드리프트 ✓ · 단언 길 대조 · 게이트웨이 안내 문구 고침 `4c56486`(R11-7)
 - [x] StepForge SIF 다시 올림 — `94eaa05b` · Drive `dist-20261111-204655Z` · 파일 sha256 `319eab5c…` · 열쇠 `ac1b702c…`, 드리프트 ✓(R11-9)
 - [x] Laminate 0.29.0 — 푸시 `e1ffe34` · dev 교체 · Drive `dist-20261111-211455Z`(사용자 승인) · 운영자 대조의 Laminate 알림 0(R11-11)
-- [ ] 넘긴 것의 답 — KR-24 받음(R11-6, 고침은 다음 dist) · ST-13 받음(R11-7) · ST-14 받음(R11-9 — 정본 StepForge `docs/OPS-ROLLBACK.md` `94eaa05b`) · HH-17 받음(R11-10 — DocForge 0.3.2, 배치는 그쪽 사용자 승인) · PA-21 (가) 확정(R11-12 — 사용자 결정 11-12)
+- [x] 넘긴 것의 답 — KR-24 받음(R11-6, 고침은 다음 dist) · ST-13 받음(R11-7) · ST-14 받음(R11-9 — 정본 StepForge `docs/OPS-ROLLBACK.md` `94eaa05b`) · HH-17 받음(R11-10 — DocForge 0.3.2, 배치는 그쪽 사용자 승인) · PA-21 (가) 확정(R11-12 — 사용자 결정 11-12) — KR-24 고침도 KooRemapper main 에 들어감(`ba34e8b`, 12-01 대조)
 - [x] ste 묶음(PA-21 (가)) — main `1e53260` · Drive 스테이징 ✓ · 브리지 SIF `43a5970992bc…` 다시 올림 · sha 목록 받음(R11-12)
 - [x] DocForge 0.3.2 — release `bfa1977` · Drive `dist-20261112-014734Z` · 드리프트 ✓(R11-13)
 - [x] 다음 받은 편지함 글 — `../cae00-inbox/2026-11-12.md`(update-all 해도 된다 · Q1 ~ Q13 · 11-11 요청의 답, R11-13)
-- [ ] cae00 결과 보고 받기 → 판 고정 해제를 세션들에 알림(StepForge · Laminate · KooRemapper · SignalForge · ste · KooSolverContainer · DocForge)
+- [x] cae00 결과 보고 받기 → 판 고정 해제를 세션들에 알림(StepForge · Laminate · KooRemapper · SignalForge · ste · KooSolverContainer · DocForge) — 뒤 라운드가 대신함(포털 `712872d3` 5차 동결 해제 · `3ba68b94` 8차 판 고정 풂 — 이 라운드의 고정은 남아 있지 않다, 12-01 대조)
 - [ ] 다음 받은 편지함 글에 실을 것(쌓는 중)
   - KooRemapper 코어와 잇기(SRC-08 ~ 11 · KR-24 고침) 착지
   - KooSlurm 이미지 점검 붙여넣기(`cluster/utils/image_version_check.sh` — 보류 풀린 뒤 경로) · 노드 배포 안전(-de)
