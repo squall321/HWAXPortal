@@ -354,3 +354,35 @@ def test_10_30_칸_하나의_꼴이_달라도_그_줄만_말하고_뒤의_어휘
         assert "· 다른 허브 id 막이: 켬 · 막은 호출 3" in out, (field, out)
         if name:
             assert f"· ⚠ {name}: 에이전트 서버 /health 칸의 꼴이 이 구획과 다르다(" in out, (field, out)
+
+
+def test_MM16_MCP_세대_한_판정_목적_예산_세_줄을_찍는다():
+    """받은 편지함이 손으로 묻던 세 수를 끝 요약이 찍는다(docs/mcp-modernize MM-16 — 사용자 12-01 「업데이트 때 다 체크해 볼 토큰이 많지 않다」).
+    칸 꼴은 dev 12-01 게이트웨이 · 에이전트 서버 /health 그대로다. 세대가 빈 백엔드는 '모름' 으로 이름과 함께, 1.x 앱은 legacy 로 이름과 함께."""
+    gh = {"mcp": {"sdk": "2.3.0", "backend_eras": {"ai-data-hub": "2026-07-28", "heax-hwax_risk": "2026-07-28",
+                                                    "mx-white-paper": "legacy", "ste": None}},
+          "contract": {"tool_class_unified": "shadow", "would_close": {"total": 54, "by_app": {"reportarchive": 47, "ste": 7}}}}
+    ah = {"purpose": {"table": {"present": True, "count": 72},
+                      "chat": {"mode": "shadow", "turns": 12, "matched": 9, "entry_missing_now": 2, "entry_missing_purpose": 0,
+                               "avg_tokens_now": 88473, "avg_tokens_purpose": 39812},
+                      "seat": {"mode": "shadow", "rounds": 3, "matched": 2}, "offload": {"mode": "shadow", "runs": 0, "matched": 0},
+                      "routine": {"mode": "off", "runs": 0, "matched": 0}}}
+    out = _run(ah, gh)
+    assert ("· MCP: 게이트웨이 SDK 2.3.0 · 백엔드 세대 2026-07-28 2 · legacy 1 · 모름 1 — legacy(1.x 앱이면 맞다): mx-white-paper"
+            " — 모름(못 붙음 — 아래 헬스게이트를 본다): ste") in out, out
+    assert "· 읽기/쓰기 한 판정: shadow · 엄격이었으면 닫혔을 도구 54(reportarchive 47 · ste 7)" in out, out
+    assert ("· 목적 예산: 목적 표 목적 72 · 챗 shadow · 턴 12 · 목적 맞음 9 · 입구 놓침 지금 2 / 목적 예산 0 · 평균 토큰 지금 88,473 → 목적 예산 39,812"
+            " · 좌석 shadow(3 · 맞음 2) · 위임 shadow(0 · 맞음 0) · 루틴 off(0 · 맞음 0)") in out, out
+    # on 이면 종전 묶음 쪽 칸이 null 이다(에이전트 서버 ae97142) — '-' 로 찍는다
+    ah["purpose"]["chat"].update(mode="on", entry_missing_now=None, avg_tokens_now=None)
+    assert "챗 on · 턴 12 · 목적 맞음 9 · 입구 놓침 지금 - / 목적 예산 0 · 평균 토큰 지금 - → 목적 예산 39,812" in _run(ah, gh)
+
+
+def test_MM16_옛_판은_세_줄을_말하지_않고_꼴이_다르면_그_줄만_건너뛴다():
+    out = _run({}, {})
+    assert "MCP:" not in out and "한 판정:" not in out and "목적 예산:" not in out, out
+    out = _run({"purpose": {"chat": [1]}}, {"mcp": {"backend_eras": [1]}, "contract": {"would_close": 5},
+                                             "search_tuning": {"fingerprint": "abc", "base": "abc"}})
+    for name in ("MCP 세대", "읽기/쓰기 한 판정", "목적 예산"):
+        assert "⚠ %s: /health 칸의 꼴이 이 구획과 다르다" % name in out, out
+    assert "검색 손잡이: 지문 abc" in out, "앞 줄들은 그대로 찍힌다"

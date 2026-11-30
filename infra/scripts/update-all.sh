@@ -4127,6 +4127,53 @@ try:
         for who, v in (("게이트웨이", gv), ("에이전트", av)):
             if (v.get("overlay") or {}).get("error"):
                 print("  · ⚠ 코어 어휘표 덧씌우기(%s): %s" % (who, str(v["overlay"]["error"])[:160]))
+
+    # ── MCP 현대화 확인 세 줄(docs/mcp-modernize MM-16) — 받은 편지함이 손으로 묻던 세대 · 판정 · 목적 예산 수를 여기서 찍는다. cae00 은 이 세 줄을
+    # 붙여 보내면 된다(사용자 12-01 「업데이트 때 다 체크해 볼 토큰이 많지 않다」). 옛 판은 칸이 없어 말하지 않고, 칸 하나의 꼴이 달라도 그 줄만 건너뛴다.
+    def _hline(name, fn, v):
+        if not isinstance(v, dict):
+            return
+        try:
+            fn(v)
+        except Exception as e:
+            print("  · ⚠ %s: /health 칸의 꼴이 이 구획과 다르다(%s) — 이 줄만 건너뛴다" % (name, type(e).__name__))
+
+    def _mcp(m):
+        by = {}
+        for b, e in sorted((m.get("backend_eras") or {}).items()):
+            by.setdefault(str(e) if e else "모름", []).append(b)   # 아직 못 붙은 백엔드는 세대가 비어 온다
+
+        def _names(k):
+            bs = by.get(k) or []
+            return ", ".join(bs[:12]) + (" …" if len(bs) > 12 else "")
+        print("  · MCP: 게이트웨이 SDK %s · 백엔드 세대 %s%s%s" % (
+            m.get("sdk") or "?", " · ".join("%s %d" % (e, len(bs)) for e, bs in sorted(by.items())) or "없음",
+            (" — legacy(1.x 앱이면 맞다): " + _names("legacy")) if by.get("legacy") else "",
+            (" — 모름(못 붙음 — 아래 헬스게이트를 본다): " + _names("모름")) if by.get("모름") else ""))
+
+    def _tool_class(c):
+        wc = c.get("would_close") or {}
+        apps = sorted((wc.get("by_app") or {}).items(), key=lambda kv: -kv[1])
+        print("  · 읽기/쓰기 한 판정: %s · 엄격이었으면 닫혔을 도구 %s%s" % (
+            c.get("tool_class_unified") or "?", wc.get("total", "?"),
+            ("(" + " · ".join("%s %s" % kv for kv in apps[:6]) + (" …" if len(apps) > 6 else "") + ")") if apps else ""))
+
+    def _purpose(p):
+        t, c = p.get("table") or {}, p.get("chat") or {}
+        def _n(v):
+            return "-" if v is None else format(v, ",") if isinstance(v, int) else str(v)
+        line = "목적 표 %s · 챗 %s · 턴 %s · 목적 맞음 %s · 입구 놓침 지금 %s / 목적 예산 %s · 평균 토큰 지금 %s → 목적 예산 %s" % (
+            ("목적 %s" % t.get("count")) if t.get("present") else "없음(첫 챗 턴 전이거나 옛 게이트웨이)",
+            c.get("mode") or "?", _n(c.get("turns")), _n(c.get("matched")), _n(c.get("entry_missing_now")),
+            _n(c.get("entry_missing_purpose")), _n(c.get("avg_tokens_now")), _n(c.get("avg_tokens_purpose")))
+        rest = [("좌석", p.get("seat"), "rounds"), ("위임", p.get("offload"), "runs"), ("루틴", p.get("routine"), "runs")]
+        line += " · " + " · ".join("%s %s(%s · 맞음 %s)" % (k, (v or {}).get("mode") or "?", _n((v or {}).get(n)), _n((v or {}).get("matched")))
+                                   for k, v, n in rest)
+        print("  · 목적 예산: " + line)
+
+    _hline("MCP 세대", _mcp, gh.get("mcp"))
+    _hline("읽기/쓰기 한 판정", _tool_class, gh.get("contract"))
+    _hline("목적 예산", _purpose, ah.get("purpose"))
 except Exception:
     pass
 PY
