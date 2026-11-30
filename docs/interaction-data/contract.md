@@ -1,4 +1,4 @@
-# 상호작용 데이터 — 리포 사이 계약(M0 · M1 ~ M3)
+# 상호작용 데이터 — 리포 사이 계약(M0 · M1 ~ M7)
 
 > 계획 [PLAN.md](PLAN.md) · 결정 [context-notes.md](context-notes.md)(IX-1 ~ IX-10). 이 문서가 정본이다 — 포털 · 게이트웨이 작업자가 같이 읽는다. 바꿔야 하면 바꾸지 말고
 > '계약 변경 제안' 으로 알린다.
@@ -162,3 +162,30 @@ update-all 끝 요약 「있는데 안 켠 것」 에 둘이 ○ 로 뜬다(켜�
   머리로 보낸다(리스크 앱 `/api/auth/sso` 의 `X-Heax-Gateway-Secret` 과 같은 꼴). 주소를 직접 준 길에서는 허브 토큰 없이 부른다.
 - **포털 상태** — 원천 risk 의 상태 낱말에 `off` 가 더해졌다(설정이 비었다 — 멈춤 · 실패로 세지 않는다). 404 · 405 · 503(창구 없음 · 꺼짐) · 502 · 504 ·
   연결 거부는 기다림, 401 · 403 은 본문 `error.code` 로 리스크 앱(비밀 · 사람 머리)인지 허브 관문(토큰 · 권한)인지 갈라 까닭을 말한다.
+
+## 11. 짓고 나서 정한 꼴 — 폐기 전하기 · 가공층 · 활용(리스크 앱 · 포털 `wt1201/ix-m5`, 12-01 — 결정 IX-24 ~ IX-29)
+
+- **리스크 앱 창구에 더한 칸**(§10 의 답 — 계약 낱말 `risk-interactions/1` 그대로, 칸을 더했을 뿐) — 인자 `purged_since`(epoch 초 · 0 이상) ·
+  `purged_after`(과제 id · 200자 안), 답 `purged`[{project_id, purged_at, target_keys(5,000까지), target_keys_truncated}] · `next_purged_since` ·
+  `next_purged_after` · `purged_complete`. (폐기 시각, 과제 id) 오름차순 · 폐기한 지 SETTLE_S 가 지난 것만 · 한 쪽 100 과제. 포털은 같은 쪽 항목을 넣은 뒤
+  source risk 가운데 meta `project.project_id` 또는 `target.target_key` 가 맞는 줄을 지우고(원문 · 가공본 · 임베딩 · 지식 후보), risk 커서에
+  `{since, after, purged_since, purged_after}` 를 쓴다. 폐기 목록이 없는 답은 옛 판으로 읽고 지우지 않는다(상태 note).
+- **표 넷 더**(§2 — 같은 `interactions.sqlite`) — `processed`(사건 하나의 가린 사본 — event_id = events.id) · `processed_vectors`(요지 임베딩 · tag =
+  AIDataHub /api/embed 의 공간 표지) · `knowledge_candidates` · `knowledge_sources`(후보 ↔ 근거 사건) · `capacity_daily`(KST 날마다 한 줄). 지우기는
+  원문 id 를 따라 한 번에(본인 지우기 · 폐기).
+- **가공층이 바깥에서 기대는 꼴** — 에이전트 서버 `/health` 의 `delib_active` · `delib_queued`(정수 — 없으면 모름 = 바쁨) · `review_active`. 요지 LLM 은
+  OpenAI 호환 `POST <url>/chat/completions` 의 `choices[0].message.content`. 임베딩은 AIDataHub `POST /api/embed {texts, kind: passage}` 의
+  `vectors` · `model` · `dim`(포털 대화 의미검색과 같은 함수).
+- **내보내기 꼴** — 도구 검색 정답 후보는 게이트웨이 `tool_search_eval/pairs.jsonl` 의 줄({id, query, gold: ["앱키:원래 이름"], source: "interactions",
+  reviewed: false, ref, note}) — 게이트웨이에 직접 넣지 않고 사람이 검토해 `POST /search-review` 로 박스 정답쌍에 올린다. A/B 재생 질문은 에이전트 서버
+  `tools/delib_ab.py --questions` 의 파일(한 줄에 질문 하나 · '#' 주석).
+- **지식 후보 → AIDataHub** — 승인한 뒤에만 `POST <AIDataHub>/api/records/import?auto_seq=true&external_source=hwax-interactions`(머리 `X-API-Key`),
+  본문 `{records: [{_external_id: <후보 id>, title, summary, data_type, team, group, year, doc_type, status, tags, source_system: "hwax-interactions",
+  content: {question, answer, source, approved_by, approved_at, candidate_id}, agents?}]}`. 답 `results[0].id` 를 후보에 남긴다. AIDataHub 를 고치지 않았다.
+- **포털 창구 더** — `GET /interactions/admin/aggregate` · `/admin/failure-map` · `/admin/capacity`(관리자 · 분석가) · `/admin/failure-map/request?app=` ·
+  `/admin/export/search-pairs` · `/admin/export/replay`(분석가 · 감사) · `GET /admin/knowledge`(분석가 · 승인자) · `POST /admin/knowledge`(분석가 · CSRF) ·
+  `POST /admin/knowledge/{id}/decide` · `/send`(승인자 · CSRF · 올린 사람은 못 정한다). 모두 `INTERACTIONS_ENABLED` 가 꺼지면 404.
+- **스위치 · 설정**(모두 기본 꺼짐 — 끄면 지금과 같다) — infra/.env `INTERACTIONS_PROCESS_S`(기본 0) · `INTERACTIONS_PROCESS_HOURS`(기본 0-7), backend/.env
+  `INTERACTIONS_PSEUDO_KEY` · `INTERACTIONS_LLM_URL` · `_MODEL` · `_KEY` · `_CONCURRENCY`(기본 2) · `INTERACTIONS_AIDH_API_KEY` · `_URL` · `_RECORD`(JSON) ·
+  `INTERACTIONS_DISK_MIN_FREE_GB`(기본 10 — 켠 박스의 상태판 문턱). 권한 `feat:interaction-knowledge-approver`(grant_only).
+
