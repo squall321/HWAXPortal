@@ -1637,6 +1637,17 @@ PY
 else
   hwax_skip "agent-server .env 보정" "HWAXAgentServer 리포가 없다(챗·심의 스택)" "../HWAXAgentServer 를 클론하고 재실행"
 fi
+# ── 3.5g) 공용 GLM 관문(docs/token-saving TS-18) — 에이전트 서버 LLM_GATE 가 off 면 ○ ───────────────────────────────────────────────
+# 3.5i · 3.5e 앞에 둔다 — 두 구획의 시험이 다음 머리까지 떼어 돌린다. 기본 off 이고 켜는 것은 사람이다(에이전트 서버 .env 의 LLM_GATE=shadow · on).
+# shadow · on 이면 말하지 않는다 — 켜진 뒤의 수(역할별 도는 수 · 기다림 · 넘침 · would_wait)는 에이전트 서버 /health 의 llm_gate 몫이다.
+if [ -n "${AGENT_ENV:-}" ]; then
+  case "$(printf '%s' "$(_envfile_value "$AGENT_ENV" LLM_GATE)" | tr 'A-Z' 'a-z')" in
+    shadow|on) ;;
+    *) hwax_skip "공용 GLM 관문(LLM_GATE — 역할별 한도 · 우선순위)" \
+         "에이전트 서버 .env 에 LLM_GATE=shadow · on 이 없다 — 챗 넘김 · 띵킹 · 심의 · 루틴 · 서버에 맡긴 일 · 카드 대조가 GLM 을 역할 구분 없이 함께 쓰고, 역할별 도는 수도 세지 않는다" \
+         "먼저 에이전트 서버 .env 에 LLM_GATE=shadow(세기만 — /health 의 llm_gate 로 역할별 최고 · would_wait 를 본다)를 적고 도는 심의가 없을 때 재기동(cd ../HWAXAgentServer && ./start.sh -d), 한도는 LLM_GATE_LIMITS · LLM_GATE_TOTAL 을 정한 뒤 LLM_GATE=on — docs/token-saving/context-notes.md TS-18" ;;
+  esac
+fi
 # ── 3.5i) 상호작용 기록(docs/interaction-data contract §1) — 포털 · 게이트웨이 스위치 가운데 안 켠 것만 ○ ───────────────────────────────
 # 3.5e 앞에 둔다 — 3.5e 의 시험이 그 구획을 §4 머리까지 떼어 돌린다. 스위치는 둘 다 기본 꺼짐이고 켜는 것은 사람이다(회사 개인정보 · 보안 규정 확인 뒤) —
 # 포털 infra/.env 의 INTERACTIONS_ENABLED, 게이트웨이 provision.env 의 GATEWAY_INTERACTION_CAPTURE(3.5e 의 GATEWAY_RESULT_REFS 와 같은 읽기).
