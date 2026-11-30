@@ -26,7 +26,7 @@ from app.interactions.redact import redact, redact_text
 
 logger = logging.getLogger(__name__)
 
-SURFACES = ("web_chat", "web_delib", "think", "routine", "procedure", "mcp_call", "tool_search", "shared_claude")
+SURFACES = ("web_chat", "web_delib", "think", "routine", "procedure", "mcp_call", "tool_search", "shared_claude", "risk")
 EVENT_COLS = ("id", "ts", "surface", "actor", "affiliation", "client", "conv_id", "turn_id", "corr", "rid", "via", "app", "tool",
               "model", "status", "ms", "tokens_in", "tokens_out", "input", "output", "output_chars", "output_sha256", "meta",
               "source", "source_ref")

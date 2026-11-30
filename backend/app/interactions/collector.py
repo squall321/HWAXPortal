@@ -1,11 +1,13 @@
-# 상호작용 수집기 — 게이트웨이 수집 창고 · 대화 저장소 · 절차 원장 · 도구 검색 질의를 주기마다 원장으로 옮긴다(contract §2 · §3, 포털 백그라운드)
-"""원천 넷(PLAN §3 의 S1 · S2 · S3 · S4 · S6).
+# 상호작용 수집기 — 게이트웨이 수집 창고 · 대화 저장소 · 절차 원장 · 도구 검색 질의 · 리스크 앱을 주기마다 원장으로 옮긴다(contract §2 · §3 · §10, 포털 백그라운드)
+"""원천 다섯(PLAN §3 의 S1 · S2 · S3 · S4 · S6 · S7).
   · gateway        — 게이트웨이 수집 창고(GET /internal/interactions → 넣기 → 자리 쓰기 → POST /internal/interactions/ack). 서비스 자격은
                      포털이 게이트웨이를 부르는 지금 설정(GATEWAY_SHARED_TOKEN = 게이트웨이 GW_TOKEN, MCP_GATEWAY_URL)이다.
   · conversations  — 대화 저장소(웹 챗 · 웹 심의 · 띵킹 · MCP 워크플로가 저장한 심의)의 메시지를 rowid 차례로. 처음은 전부(백필)이고 주기마다
                      CONV_MAX_PER_TICK 줄까지라 큰 저장소는 몇 주기에 걸쳐 채운다. 끝 줄이 지워진 뒤 rowid 가 다시 쓰이는 틈은 되돌아보기 창(CONV_LOOKBACK)이 덮는다.
   · procedures     — 절차 실행의 단계(run_steps)와 분석 루틴의 호출(routine_calls) · 실행 보고서 — 끝난 실행만(ended_at 차례).
   · tool_search    — 게이트웨이 /search-log(30일 굴림 · 공유 비밀). 처음은 30일, 그 뒤는 지난 자리부터의 날 수. 뒤이은 호출이 나중에 붙으므로 바꿔 쓴다.
+  · risk           — 리스크 앱 GET /api/internal/interactions(끝난 심사 잡 · 종합 보고서 판, 계약 risk-interactions/1 — contract §10). 비밀
+                     (INTERACTIONS_RISK_SECRET)이 비면 부르지 않고 「꺼짐」(off — 실패도 기다림도 아니다, 사용자 결정 11-30 지금 짓고 꺼 둔다).
 읽기는 원천마다 제 연결(대화 · 절차 저장소는 읽기 전용 mode=ro — WAL 이라 쓰는 쪽을 막지 않는다)이고 이벤트 루프 밖(to_thread)에서 돈다.
 
 실패가 정상처럼 보이지 않게(IX-9) — 원천마다 마지막 성공 · 까닭 · 잇단 실패를 들고, /health/interactions(상태판 줄) · /health/ready · 로그 경고로 낸다.
@@ -32,7 +34,7 @@ from app.interactions.store import InteractionStore
 
 logger = logging.getLogger(__name__)
 
-SOURCES = ("gateway", "conversations", "procedures", "tool_search")
+SOURCES = ("gateway", "conversations", "procedures", "tool_search", "risk")
 FIRST_DELAY_S = 20
 GW_PAGE = 500
 GW_PAGES_PER_TICK = 20
@@ -57,6 +59,10 @@ _WHY = {
 
 class Pending(Exception):
     """그쪽 창구가 아직 없다 · 그쪽이 내려가 있다 — 까닭은 남기되 실패로 세지 않고 다음 주기에 다시."""
+
+
+class Off(Exception):
+    """그 원천을 켜지 않았다(설정이 비었다) — 부르지 않는다. 실패로도 기다림으로도 세지 않고 상태판 · /health 에 off 로 보인다."""
 
 
 class IngestError(Exception):
@@ -380,9 +386,134 @@ async def _ingest_tool_search(settings: Settings, store: InteractionStore, cli: 
     return n
 
 
+# ── risk — 리스크 앱의 끝난 심사 잡 · 종합 보고서 판(S7) ─────────────────────────
+RISK_CONTRACT = "risk-interactions/1"      # HWAXRisk interactions_feed.CONTRACT 와 같아야 한다(시험이 형제 리포의 그 줄을 읽어 견준다)
+RISK_PATH = "/api/internal/interactions"   # 리스크 앱 라우터 접두 /api + interactions_feed.PATH
+RISK_SECRET_HEADER = "X-Hwax-Interactions-Secret"   # Authorization 은 허브 Caddy 관문의 몫이라 비밀은 이 머리로 보낸다
+RISK_APP = "hwax_risk"
+RISK_PAGE = 20                             # 리스크 앱 LIMIT_MAX(50) 안 — 보고서 판은 본문이 크다
+RISK_PAGES_PER_TICK = 10
+RISK_TIMEOUT_S = 60
+_RISK_STATUS = {"completed": "ok", "failed": "error"}     # cancelled 는 사람이 멈춘 것 — 성공도 오류도 아니라 비운다(meta.state 에 남는다)
+_RISK_BODY_KEYS = ("panels", "panels_by", "issues", "cells", "experts", "summaries", "findings", "findings_total", "trimmed")
+
+
+def risk_base(settings: Settings, catalog) -> tuple[str, bool]:
+    """(리스크 앱 주소, 허브 Caddy 길인가) — 설정이 이기고, 없으면 routes.env 의 apps(허브 Caddy 의 /apps/) + hwax_risk. 둘 다 없으면 ('', False)."""
+    if settings.interactions_risk_url.strip():
+        return settings.interactions_risk_url.strip().rstrip("/"), False
+    apps = catalog.route("apps") if catalog is not None else None
+    return (f"{apps.rstrip('/')}/{RISK_APP}", True) if apps else ("", False)
+
+
+def risk_event(it: dict, aff) -> dict | None:
+    """창구 항목 하나(job · report) → 사건(surface risk · source risk · source_ref = 항목 열쇠). 패널 발언 · 결정문은 포털 대화(S1)에 이미 있어
+    항목에 conv_id 표지만 오고, 그 표지는 글(output)의 panels 에 그대로 남는다. 모르는 kind 는 건너뛴다(None)."""
+    kind, key = it.get("kind"), it.get("key")
+    if kind not in ("job", "report") or not isinstance(key, str) or not key:
+        return None
+    head = {k: v for k, v in it.items() if k not in (*_RISK_BODY_KEYS, "memo", "text", "key", "kind")}
+    if kind == "job":
+        actor = it.get("requester") or it.get("owner")
+        memo = it.get("memo") if isinstance(it.get("memo"), dict) else None
+        if memo:
+            head["memo_chars"], head["memo_sha256"], head["memo_truncated"] = memo.get("chars"), memo.get("sha256"), memo.get("truncated")
+        body = {k: it.get(k) for k in _RISK_BODY_KEYS}
+        made, done = it.get("created_at"), it.get("finished_at")
+        ms = int((done - made) * 1000) if isinstance(made, (int, float)) and isinstance(done, (int, float)) and done >= made else None
+        return {"ts": _ts(it.get("at")), "surface": "risk", "actor": actor, "affiliation": aff(actor), "client": f"리스크 앱 {it.get('mode') or ''}".strip(),
+                "app": RISK_APP, "model": it.get("llm"), "status": _RISK_STATUS.get(str(it.get("state"))), "ms": ms,
+                "input": memo.get("text") if memo else None, "output": json.dumps(body, ensure_ascii=False, default=str),
+                "meta": {"risk_kind": "job", **head}, "source": "risk", "source_ref": key[:80]}
+    text = it.get("text") if isinstance(it.get("text"), dict) else {}
+    cut = bool(text.get("truncated"))
+    actor = it.get("owner")
+    return {"ts": _ts(it.get("at")), "surface": "risk", "actor": actor, "affiliation": aff(actor), "client": "리스크 앱 보고서",
+            "app": RISK_APP, "status": "ok", "input": it.get("title"), "output": text.get("text"),
+            # 리스크 앱이 앞부분만 보냈으면 원래 크기 · 전체 sha256 을 그대로 — 아니면 원장이 넣는 글로 센다.
+            "output_chars": text.get("chars") if cut and isinstance(text.get("chars"), int) else None,
+            "output_sha256": text.get("sha256") if cut and isinstance(text.get("sha256"), str) else None,
+            "meta": {"risk_kind": "report", **head, **({"text_truncated": True} if cut else {})}, "source": "risk", "source_ref": key[:80]}
+
+
+def _risk_why(r: httpx.Response) -> str | None:
+    """리스크 앱 답의 오류 코드(본문 {error: {code}}) — 허브 관문의 답(본문 없음 · {detail})이면 None."""
+    try:
+        err = (r.json() or {}).get("error")
+    except (ValueError, AttributeError):
+        return None
+    return str(err.get("code")) if isinstance(err, dict) and err.get("code") else None
+
+
+async def _ingest_risk(app, settings: Settings, store: InteractionStore, cli: httpx.AsyncClient, aff) -> int:
+    if not settings.interactions_enabled:
+        raise Off("상호작용 수집(INTERACTIONS_ENABLED)이 꺼져 있다")
+    secret = settings.interactions_risk_secret.strip()
+    if not secret:
+        raise Off("리스크 앱 읽기 비밀(INTERACTIONS_RISK_SECRET)이 없다 — 켜지 않은 원천(리스크 앱 secrets.env 의 HWAXRISK_INTERACTIONS_SECRET 과 함께 켠다)")
+    base, via_hub = risk_base(settings, getattr(getattr(app, "state", None), "catalog", None))
+    if not base:
+        raise IngestError("리스크 앱 주소를 모른다 — INTERACTIONS_RISK_URL 도 routes.env 의 apps(허브 Caddy)도 없다")
+    hub = settings.interactions_risk_hub_token.strip()
+    if via_hub and not hub:
+        raise IngestError("허브 관문 자격(INTERACTIONS_RISK_HUB_TOKEN)이 없다 — 허브 Caddy 길은 관문이 허브가 아는 토큰만 통과시켜 리스크 앱에 닿지 않는다")
+    headers = {RISK_SECRET_HEADER: secret, **({"Authorization": f"Bearer {hub}"} if hub else {})}
+    try:
+        cur = json.loads(await asyncio.to_thread(store.cursor, "risk") or "{}")
+    except ValueError:
+        cur = {}
+    since = cur.get("since") if isinstance(cur, dict) and isinstance(cur.get("since"), (int, float)) else 0
+    after = cur.get("after") if isinstance(cur, dict) and isinstance(cur.get("after"), str) else ""
+    n = 0
+    for _ in range(RISK_PAGES_PER_TICK):
+        try:
+            r = await cli.get(f"{base}{RISK_PATH}", params={"since": since, "after": after, "limit": RISK_PAGE}, headers=headers,
+                              timeout=RISK_TIMEOUT_S)
+        except httpx.ConnectError as exc:
+            raise Pending(f"리스크 앱(또는 허브 Caddy)에 닿지 못했다 — 내려가 있다({type(exc).__name__} · 다음 주기에 다시)") from exc
+        except httpx.HTTPError as exc:
+            raise IngestError(f"리스크 앱 답을 받지 못했다({type(exc).__name__})") from exc
+        code = _risk_why(r) if r.status_code != 200 else None
+        if r.status_code in (404, 405):
+            raise Pending(f"리스크 앱에 읽기 창구가 없다(HTTP {r.status_code} — 옛 판 · 다음 주기에 다시)")
+        if r.status_code == 503 and code == "interactions_off":
+            raise Pending("리스크 앱 창구가 꺼져 있다(HTTP 503 — 리스크 앱 secrets.env 에 HWAXRISK_INTERACTIONS_SECRET 이 없다 · 다음 주기에 다시)")
+        if r.status_code in (502, 503, 504):
+            raise Pending(f"리스크 앱이 답하지 않는다(HTTP {r.status_code} — 허브가 앱에 닿지 못했다 · 다음 주기에 다시)")
+        if r.status_code == 401:
+            raise IngestError("읽기 비밀(INTERACTIONS_RISK_SECRET)이 리스크 앱 secrets.env 의 HWAXRISK_INTERACTIONS_SECRET 과 다르다(HTTP 401)"
+                              if code == "interactions_secret_mismatch" else
+                              "허브 관문이 자격을 받지 않았다(HTTP 401 — INTERACTIONS_RISK_HUB_TOKEN 이 허브가 아는 토큰이 아니거나 만료 · 앱이 없다)")
+        if r.status_code == 403:
+            raise IngestError("리스크 앱이 서비스 호출로 받지 않았다(HTTP 403 — 사람 신원 머리가 실렸다)" if code == "service_only" else
+                              "허브 관문이 이 앱을 보여 주지 않는다(HTTP 403 — 허브 토큰 주인의 허브 권한)")
+        if r.status_code != 200:
+            raise IngestError(f"리스크 앱 답이 HTTP {r.status_code} 이다")
+        try:
+            data = r.json()
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or data.get("contract") != RISK_CONTRACT:
+            got = data.get("contract") if isinstance(data, dict) else None
+            raise IngestError(f"리스크 앱 답의 계약이 다르다({str(got)[:40]}) — {RISK_CONTRACT} 를 기다린다")
+        items, nxt, nafter = data.get("items"), data.get("next_since"), data.get("next_after")
+        if not isinstance(items, list) or isinstance(nxt, bool) or not isinstance(nxt, (int, float)) or not isinstance(nafter, str):
+            raise IngestError("리스크 앱 답의 꼴이 다르다(items · next_since · next_after 가 없다)")
+        n += await asyncio.to_thread(store.put_events, [e for e in (risk_event(it, aff) for it in items if isinstance(it, dict)) if e])
+        moved = (nxt, nafter) != (since, after)
+        since, after = nxt, nafter
+        await asyncio.to_thread(store.set_cursor, "risk", json.dumps({"since": since, "after": after}))     # 넣은 **뒤에** 자리를 쓴다
+        if data.get("complete") or not items:
+            break
+        if not moved:
+            raise IngestError("리스크 앱이 끝나지 않은 쪽을 같은 자리로 돌려준다 — 커서가 넘어가지 못한다")
+    return n
+
+
 # ── 한 주기 · 상태 ────────────────────────────────────────────────────────────
 def _new_status() -> dict:
-    return {s: {"last_ok": None, "last_try": None, "error": None, "pending": None, "fails": 0, "rows": 0, "note": None} for s in SOURCES}
+    return {s: {"last_ok": None, "last_try": None, "error": None, "pending": None, "off": None, "fails": 0, "rows": 0, "note": None}
+            for s in SOURCES}
 
 
 async def run_once(app, settings: Settings, store: InteractionStore, *, client: httpx.AsyncClient | None = None) -> dict:
@@ -404,23 +535,27 @@ async def run_once(app, settings: Settings, store: InteractionStore, *, client: 
         steps = (("gateway", lambda: _ingest_gateway(settings, store, cli, aff, acked, capture_on)),
                  ("conversations", lambda: asyncio.to_thread(_ingest_conversations, settings, store, aff)),
                  ("procedures", lambda: asyncio.to_thread(_ingest_procedures, settings, store, aff)),
-                 ("tool_search", lambda: _ingest_tool_search(settings, store, cli, notes)))
+                 ("tool_search", lambda: _ingest_tool_search(settings, store, cli, notes)),
+                 ("risk", lambda: _ingest_risk(app, settings, store, cli, aff)))
         for source, step in steps:
-            s = st[source]
+            s = st.setdefault(source, _new_status()[source])
             s["last_try"] = time.time()
             try:
                 got = await step()
                 out[source] = got
-                s.update(last_ok=time.time(), error=None, pending=None, fails=0, rows=s["rows"] + got)
+                s.update(last_ok=time.time(), error=None, pending=None, off=None, fails=0, rows=s["rows"] + got)
             except asyncio.CancelledError:
                 raise
+            except Off as exc:
+                out[source] = {"off": str(exc)}
+                s.update(off=str(exc), pending=None, error=None, fails=0)
             except Pending as exc:
                 out[source] = {"pending": str(exc)}
-                s.update(pending=str(exc), error=None, fails=0)
+                s.update(pending=str(exc), error=None, off=None, fails=0)
             except Exception as exc:  # noqa: BLE001 — 까닭을 남기고 다음 원천으로
                 why = str(exc) if isinstance(exc, IngestError) else f"{type(exc).__name__}: {str(exc)[:160]}"
                 out[source] = {"error": why}
-                s.update(error=why, pending=None, fails=s["fails"] + 1)
+                s.update(error=why, pending=None, off=None, fails=s["fails"] + 1)
             s["note"] = notes.get(source)
     finally:
         if own:
@@ -445,7 +580,7 @@ def problems(app, settings: Settings, *, now: float | None = None) -> list[str]:
         s = (st or {}).get(src) or {}
         if s.get("fails", 0) >= FAILING_AFTER:
             out.append(f"failing:{src}")
-        elif not s.get("pending") and (s.get("last_ok") or started) < now - stall:
+        elif not s.get("pending") and not s.get("off") and (s.get("last_ok") or started) < now - stall:
             out.append(f"stalled:{src}")
     spool = getattr(app.state, "interactions_spool", None) or {}
     if isinstance(spool.get("dropped"), int) and spool["dropped"] > 0:
@@ -458,13 +593,15 @@ def problems(app, settings: Settings, *, now: float | None = None) -> list[str]:
 
 
 def health(app, settings: Settings) -> tuple[bool, dict]:
-    """(건강한가, 무인증 본문) — 원천마다 상태 낱말(ok · pending · error · waiting)과 마지막 성공 시각만. 비밀 · 주소 · 까닭 글은 싣지 않는다."""
+    """(건강한가, 무인증 본문) — 원천마다 상태 낱말(ok · pending · off · error · waiting)과 마지막 성공 시각만. 비밀 · 주소 · 까닭 글은 싣지 않는다.
+    off 는 켜지 않은 원천이다(설정이 비었다 — 실패가 아니다)."""
     probs = problems(app, settings)
     st = getattr(app.state, "interactions_status", None) or {}
     srcs = {}
     for src in SOURCES:
         s = st.get(src) or {}
-        state = "error" if s.get("error") else "pending" if s.get("pending") else "ok" if s.get("last_ok") else "waiting"
+        state = ("error" if s.get("error") else "pending" if s.get("pending") else "off" if s.get("off") else "ok" if s.get("last_ok")
+                 else "waiting")
         srcs[src] = {"state": state, "last_ok": int(s["last_ok"]) if s.get("last_ok") else None}
     spool = getattr(app.state, "interactions_spool", None) or {}
     return not probs, {"ok": not probs, "problems": probs, "sources": srcs,
@@ -485,7 +622,7 @@ async def run(app, settings: Settings, store: InteractionStore, every: float) ->
         n += 1
         st = app.state.interactions_status
         for src, v in out.items():
-            why = v.get("error") or v.get("pending") if isinstance(v, dict) else None
+            why = v.get("error") or v.get("pending") if isinstance(v, dict) else None      # off 는 적지 않는다(켜지 않은 원천 — 첫 주기 요약에만)
             kind = "error" if isinstance(v, dict) and v.get("error") else "pending" if isinstance(v, dict) else None
             if why and (why != last.get(src) or st[src]["fails"] % REPEAT_EVERY == 0 and st[src]["fails"]):
                 (logger.warning if kind == "error" else logger.info)(
@@ -501,7 +638,8 @@ async def run(app, settings: Settings, store: InteractionStore, every: float) ->
             dropped_seen = spool["dropped"]
         if n == 1:
             logger.warning("상호작용 수집 — 기동 뒤 첫 주기(%.1f초): %s", time.time() - t0,
-                           " · ".join(f"{s} {v}줄" if isinstance(v, int) else f"{s} {'기다림' if 'pending' in v else '실패'}" for s, v in out.items()))
+                           " · ".join(f"{s} {v}줄" if isinstance(v, int) else
+                                      f"{s} {'기다림' if 'pending' in v else '꺼짐' if 'off' in v else '실패'}" for s, v in out.items()))
 
 
 def start(app, settings: Settings, store: InteractionStore) -> asyncio.Task | None:
