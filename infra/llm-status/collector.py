@@ -96,7 +96,7 @@ VLLM_VALUES = {"up": "health", "version": "version", "models": "models", "contex
                "requests_per_min": "metrics", "http_5xx_per_min": "metrics", "finished_error_per_min": "metrics", "aborts_per_min": "metrics",
                "preempt_per_min": "metrics", "prefix_hit": "metrics"}
 AGENT_VALUES = ("up", "delib_active", "delib_queued", "delib_seats_running", "delib_paused", "routine_active", "routine_parked",
-                "routine_max", "review_active", "card_review", "chat_active", "chat", "chat_llm", "context_tokens", "model")
+                "routine_max", "review_active", "card_review", "chat_active", "chat", "chat_llm", "context_tokens", "model", "llm_servers")
 ROUTER_VALUES = ("up", "status", "inflight", "upstreams_up", "upstreams_total", "models_match", "upstreams")
 SOURCES = ("health", "version", "metrics", "models")
 
@@ -559,6 +559,45 @@ class Cell:
             err = "모름 — 아직 읽지 못했다(첫 읽기 중)"
         return {"value": self.value, "at": self.at, "source": self.source, "error": err, "stale": stale,
                 "age_s": None if self.at is None else round(now - self.at, 1)}
+
+
+_SERVER_ID = re.compile(r"[A-Za-z0-9_.:\[\]-]{1,120}")
+_LLM_ERR_KINDS = ("timeout", "connect", "http_4xx", "http_5xx", "other")
+
+
+def llm_servers_view(src, names: dict[str, str]):
+    """에이전트 서버 /health.llm_servers(HWAXAgentServer llm_stats.py — ops-dashboard M5) → 화면 꼴. 칸이 없는 옛 판이면 None.
+    서버는 호스트:포트 꼴만 · 수는 수만 · 마지막 오류는 종류 · 상태 · 예외 이름 · 시각만 싣는다(문구는 받지도 않는다). names 는 수집기 대상의
+    호스트:포트(소문자) → 이름 — 같은 서버면 화면이 그 이름을 붙인다(그 서버의 /metrics 와 이 줄을 나란히 본다)."""
+    if not isinstance(src, dict) or not isinstance(src.get("servers"), dict):
+        return None
+
+    def num(x):
+        return x if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
+
+    def dist(d):
+        return {q: num(d.get(q)) for q in ("n", "p50", "p95")} if isinstance(d, dict) else {"n": None, "p50": None, "p95": None}
+    rows = []
+    for server, v in list(src["servers"].items())[:64]:
+        if not isinstance(server, str) or (not _SERVER_ID.fullmatch(server) and server != "(other)") or not isinstance(v, dict):
+            continue
+        via = [x for x in v.get("via") or [] if isinstance(x, str) and _SERVER_ID.fullmatch(x)] if isinstance(v.get("via"), list) else []
+        kinds = ({k: num(n) for k, n in v["error_kinds"].items() if k in _LLM_ERR_KINDS and num(n) is not None}
+                 if isinstance(v.get("error_kinds"), dict) else {})
+        le = v.get("last_error")
+        last = None
+        if isinstance(le, dict):
+            st = le.get("status")
+            err = le.get("error")
+            last = {"kind": le.get("kind") if le.get("kind") in _LLM_ERR_KINDS else None,
+                    "status": st if isinstance(st, int) and not isinstance(st, bool) else None,
+                    "error": err if isinstance(err, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,59}", err) else None,
+                    "at": num(le.get("at"))}
+        rows.append({"server": server, "target": names.get(server.lower()), "via": via or None, "inflight": num(v.get("inflight")),
+                     "calls": num(v.get("calls")), "ok": num(v.get("ok")), "errors": num(v.get("errors")), "cancelled": num(v.get("cancelled")),
+                     "error_kinds": kinds, "first_ms": dist(v.get("first_ms")), "total_ms": dist(v.get("total_ms")), "last_error": last})
+    rows.sort(key=lambda r: (r["target"] is None, r["server"]))
+    return {"window_s": num(src.get("window_s")), "servers": rows}
 
 
 def unknown(source: str, why: str) -> dict:
@@ -1120,6 +1159,10 @@ class Collector:
                 "chat_active": None if chat_v is None else chat_v["active"], "chat": chat_v, "chat_llm": chat_llm,
                 "context_tokens": num(d.get("context_tokens")),
                 "model": scrub(d.get("model"), 120) if isinstance(d.get("model"), str) else None}
+        # 서버별 지연 · 오류 · 도는 수(에이전트 서버가 부른 쪽 — M5). 대상 이름을 붙이려고 수집기 대상의 호스트:포트를 함께 넘긴다
+        with self.lock:
+            names = {str(x.t.addr).lower(): x.t.label for x in (*self.states.values(), self.router) if x.t.addr is not None}
+        vals["llm_servers"] = llm_servers_view(d.get("llm_servers"), names)
         with st.lock:
             st.mark("health", now, None)
             st.cell("up", "agent").ok(True, now)
