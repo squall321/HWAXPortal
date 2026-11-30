@@ -67,7 +67,7 @@
 - [x] 반대 검토 · 확인된 것 고침 · 변이 시험 — 에이전트 2차 고침 넷(`f50bdd4` · `24e977a` · `e091aca` · `2aa076e`) · 맞물림 변이 여섯이 모두 붉다(`343f5df`) · 포털 C-15 반대 검토(`2f80265`)
 - [x] push(끝난 리포부터) · 프론트 빌드 + Drive — 포털 `dbbb943` · 게이트웨이 `602bbb2`(새 어휘표로 전체 725 통과) · AIDataHub `6f496fa` · 에이전트 `d6c3a84`, Drive `images-20261030-220551Z`
 - [x] 업데이트 이력(KST — 10-31 넷) · `server-setup.md`(6 ~ 9절 — 관문 손잡이 · 다시 볼 시험 · OB-26 · OB-04 · AIDataHub 병합 · 아직 오지 않은 것) · cae00 배포 가이드(2026-10-31 절) — 가지 `wt1031/docs`
-- [ ] CLAUDE.md 문서 표 — 행 셋(request-1030 · design-risk-review/ecad-1031 · cae00-inbox)은 지어 주 세션에 넘겼다. 넣는 것은 사용자 확인 뒤다
+- [x] CLAUDE.md 문서 표 — 행 셋(request-1030 · design-risk-review/ecad-1031 · cae00-inbox)은 지어 주 세션에 넘겼다. 넣는 것은 사용자 확인 뒤다 — 포털 `3438620a`(CLAUDE.md 문서 표에 세 줄, 10-31, 12-01 대조)
 
 ## 5. 10-31 — 사용자 결정 · 박스
 

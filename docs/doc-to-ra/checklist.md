@@ -26,7 +26,7 @@
 - [ ] VLM 판독 — 공학 그림 · 그림 차트 값 · 그림 속 한국어 글 · 장당 시간 · 지어낸 수치 · Docling 그림 설명이 원격 VLM 을 부르나
 - [x] 그리기 — LibreOffice 헤드리스 + 한글 글꼴을 SIF 에 · 슬라이드 그림 · EMF → PNG — 풀림 DocForge docs/DEPLOY.md:88-89(SIF 에 LibreOffice 25.2.3 · 한글 글꼴 42) · docforge/render/libreoffice.py(쪽 그림 · EMF → PNG) — 실문서 표본은 cae00 M0 (10-31 정리)
 - [ ] RA — dev RA 에 엄격 생성(`POST /api/reports`) · `GET /api/widgets` 판 · 엔티티 API · MCP resolve · 제안 큐에 넣는 길 · 큰 파일 상한
-- [ ] SP — 가짜 허브(수신 규칙 열하나) · 과제코드 · 모델명 꼴
+- [x] SP — 가짜 허브(수신 규칙 열하나) · 과제코드 · 모델명 꼴 — DocForge `45a9367`(E13 — StepForge 수신 키트 · 가짜 허브 시험 51) · `9a15c2f`(E14 — 과제코드 · 모델명 글자 그대로) · `8444575`(HH-03 — 실제 공개 꼴), 12-01 대조. 진짜 허브 받기는 사람 몫
 - [ ] 결정 기록 — §7 의 선택을 수치로
 
 ## M1 PPTX 끝에서 끝

@@ -87,7 +87,7 @@
   - [ ] E5-0 평가셋 A · P · C(`tools/seat_evalset.py` — dev 에서 짓고 Drive 로, D-E5-8) · A-test 봉인 줄을 design-e5 8절에 — 에이전트 서버 몫. 봉인 줄은 8절에
     적었다(10-31 — L2 이름 거름을 고친 뒤 다시 지은 판, C-55). Drive 로 보내기는 남았다
   - [x] E5-1 창구 `POST /seat-eval` + 러너 `tools/seat_eval.py`(짝 비교 · McNemar · 갈래 · 판 지문) — 에이전트 서버 몫 — 지어짐(에이전트 서버 `203adf8`, 병합 `ec83e51` — `/seat-eval` · `tools/seat_eval.py`, 11-21 코드 대조)
-  - [ ] E5-2 에이전트 서버 — 박스 파일 `seat_questions`(모으기 기본 꺼짐 `SEAT_QUESTIONS_COLLECT` · 창구 `/seat-questions*` · 다는 사람 `SEAT_QUESTIONS_LABELERS`) — 에이전트 서버 몫
+  - [x] E5-2 에이전트 서버 — 박스 파일 `seat_questions`(모으기 기본 꺼짐 `SEAT_QUESTIONS_COLLECT` · 창구 `/seat-questions*` · 다는 사람 `SEAT_QUESTIONS_LABELERS`) — 에이전트 서버 몫 — 에이전트 서버 `0064c25`(병합 `ec83e51` — `seat_questions.py` · `/seat-questions` · `/label` · `/ingest`, 12-01 대조)
   - [x] E5-2 포털 — 관리자 '전문가 고르기 검토'(`/admin/seat-review`) · 창구 `/auth/admin/seat-review/*`(관리자 · CSRF · 허용 목록 — 순위 · 점수 · 지금 좌석 ·
     표본 질문이 화면에 닿지 않는다) · 지난 날 모으기(대화 저장소 읽기 전용 · 이름 · 메일 · 대화 id 떼기 · 그쪽 스위치가 꺼져 있으면 읽지 않는다) · 계약
     [e5-seat-review-contract.md](e5-seat-review-contract.md)(`seat-review/1` · `seat-questions/1`, C-49) · 시험(누설 단언 · 형제 리포의 진짜 모듈로 한 바퀴 ·
