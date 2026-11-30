@@ -13,7 +13,7 @@
 | # | 항목 | 기준 |
 |---|---|---|
 | P1 | stateless | 서버가 세션을 쥐지 않는다. SDK 1.x 면 `FastMCP(..., stateless_http=True)`(1단계). 세션에 기대던 상태는 서버가 낸 handle 을 도구 인자로 받는다(스펙 SEP-2567) |
-| P2 | 두 세대(dual-era) | SDK 2.x(`mcp>=2.3`, Python 3.11 이상)로 옮겨 2026-07-28 새 세대와 옛 세대(initialize)를 같은 자리에서 낸다 — 2.x 는 플래그 없이 둘 다 받는다(2단계). 마운트한 앱은 호스트 lifespan 에서 `mcp.session_manager.run()` 을 들어간다 |
+| P2 | 두 세대(dual-era) | SDK 2.x(`mcp>=2.3`, Python 3.11 이상)로 옮겨 2026-07-28 새 세대와 옛 세대(initialize)를 같은 자리에서 낸다 — 2.x 는 플래그 없이 둘 다 받는다(2단계). 마운트한 앱은 호스트 lifespan 에서 `mcp.session_manager.run()` 을 들어간다. **2.x 에서 `FastMCP` 는 `MCPServer`(`from mcp.server.mcpserver import MCPServer`)로 이름만 바뀌었다** — `mcp.server.fastmcp` 는 그 사실을 알리고 터지는 묘비이고, 별도 `fastmcp` 패키지로 옮겨 간 것이 아니다(엉뚱한 패키지를 깔지 않는다). `stateless_http` · `tool` · `annotations` · `session_manager` · `ToolError` 는 다 있다. 의존도 함께 움직인다 — `httpx` → `httpx2` · `pydantic>=2.12` · `mcp-types` 분리. **이 전환의 실패는 조용하다** — 상한 없이 2.0.0 을 잡은 앱이 정적 화면 200 으로 살아 보이면서 게이트웨이에는 도구 0개로 닷새를 붙어 있었다(WDA 08-03 ~ 08). 옮긴 판의 합격선은 「게이트웨이 `/tools-map` 이 그 앱의 도구를 옮기기 전과 같은 수로 보는가」다(12-01 WDA 실측) |
 | P3 | 오류 꼴 | 모델이 읽어야 할 오류는 `ToolError`(2.x) 로 낸다 — 일반 예외는 2.x 에서 「Error executing tool <이름>」 으로 가려져 내용이 사라진다. `ToolError` 도 2.3 에서는 글 앞에 「Error executing tool <이름>: 」 머리가 붙는다(게이트웨이 · 포털은 이 머리를 떼고 읽는다). 계약 오류를 `{"error": "<낱말>", "detail": "<사람 글>"}` JSON 하나로 내려면 `CallToolResult(is_error=True, content=[…])` 를 직접 돌려준다(DocForge 0.5.0 꼴). 이미 쓰는 오류 봉투(errors[] 등)가 있고 소비처가 그 꼴을 읽으면 봉투를 그대로 둔다 |
 
 ## 2. 도구 계약 — 아홉 항목
