@@ -624,6 +624,11 @@ def problems(app, settings: Settings, *, now: float | None = None) -> list[str]:
         out.append("spool_errors")                # 게이트웨이가 창고에 덧붙이지 못한 줄(호출은 막지 않았다 — 그 줄은 잃었다)
     if isinstance(spool.get("oldest_ts"), (int, float)) and spool["oldest_ts"] and _ts(spool["oldest_ts"]) < now - SPOOL_OLD_S:
         out.append("spool_old")
+    # 가공층(M5 — 켠 박스만) · 용량(M7 — 원장이 사는 디스크의 남은 자리) 문제 코드도 같은 줄에 싣는다(상태판 한 줄 — IX-25 · IX-28)
+    # 지연 import — process 가 이 모듈 바깥(에이전트 · 자동 파이프라인)을 끌어온다
+    from app.interactions import capacity, process
+    out += process.problems(app, settings)
+    out += capacity.problems(settings, getattr(app.state, "interaction_store", None))
     return out
 
 
@@ -639,8 +644,16 @@ def health(app, settings: Settings) -> tuple[bool, dict]:
                  else "waiting")
         srcs[src] = {"state": state, "last_ok": int(s["last_ok"]) if s.get("last_ok") else None}
     spool = getattr(app.state, "interactions_spool", None) or {}
-    return not probs, {"ok": not probs, "problems": probs, "sources": srcs,
-                       "spool": {k: spool.get(k) for k in ("enabled", "spool_bytes", "segments", "dropped", "errors", "oldest_ts")} if spool else None}
+    body = {"ok": not probs, "problems": probs, "sources": srcs,
+            "spool": {k: spool.get(k) for k in ("enabled", "spool_bytes", "segments", "dropped", "errors", "oldest_ts")} if spool else None}
+    from app.interactions import capacity, process
+    cap = capacity.view(settings, getattr(app.state, "interaction_store", None))
+    if cap is not None:
+        body["capacity"] = cap                       # 원장 파일 · 디스크(수만 — M7)
+    pv = process.health_view(app, settings)
+    if pv is not None:
+        body["process"] = pv                         # 가공층을 켠 박스만(M5)
+    return not probs, body
 
 
 async def run(app, settings: Settings, store: InteractionStore, every: float) -> None:
@@ -671,6 +684,8 @@ async def run(app, settings: Settings, store: InteractionStore, every: float) ->
             logger.warning("상호작용 수집 — 게이트웨이 수집 창고가 넘쳐 %d줄을 버렸다(GATEWAY_INTERACTION_SPOOL_MAX_MB · 포털 가져가기가 멈췄는지 본다)",
                            spool["dropped"])
             dropped_seen = spool["dropped"]
+        from app.interactions import capacity
+        await asyncio.to_thread(capacity.maybe_snapshot, app, store)      # KST 날마다 용량 한 줄(M7)
         if n == 1:
             logger.warning("상호작용 수집 — 기동 뒤 첫 주기(%.1f초): %s", time.time() - t0,
                            " · ".join(f"{s} {v}줄" if isinstance(v, int) else

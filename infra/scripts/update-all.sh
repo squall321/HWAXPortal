@@ -1643,9 +1643,18 @@ fi
 # 고쳐 쓰지 않고 안 켠 것을 ○ 로 남긴다(즉시 + 끝 요약 '있는데 안 켠 것'). 켬은 1 · true · yes · on(대소문자 무시)만이다.
 _ix_on() { case "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" in 1|true|yes|on) return 0 ;; esac; return 1; }
 _ix_doc="docs/interaction-data/contract.md — 켜기 전에 회사 개인정보 · 보안 규정 확인과 알림 문구 확정은 사람 몫"
-_ix_on "$(_envfile_value "$SELF_REPO/infra/.env" INTERACTIONS_ENABLED)" || hwax_skip "상호작용 기록 — 포털 원장 · 수집기(INTERACTIONS_ENABLED)" \
+if _ix_on "$(_envfile_value "$SELF_REPO/infra/.env" INTERACTIONS_ENABLED)"; then
+  # 켠 박스만 — 가공층 밤 배치(M5)는 따로 켠다(주기가 1 이상의 수일 때만 켬). 원장 · 수집기를 안 켠 박스에서는 말하지 않는다(위 줄이 덮는다).
+  case "$(_envfile_value "$SELF_REPO/infra/.env" INTERACTIONS_PROCESS_S)" in
+    ''|*[!0-9]*|0) hwax_skip "상호작용 기록 — 가공층 밤 배치(INTERACTIONS_PROCESS_S)" \
+      "포털 infra/.env 에 INTERACTIONS_PROCESS_S 가 없다 — 원장은 쌓이지만 가린 사본(가명 · 결과 신호 · 요지 · 임베딩)이 없어 집계 · 실패 지도가 비어 있다" \
+      "infra/.env 에 INTERACTIONS_PROCESS_S=3600 을, backend/.env(0600)에 가명 키 INTERACTIONS_PSEUDO_KEY 와 요지 LLM(INTERACTIONS_LLM_URL · _MODEL · _KEY)을 적고 다시 돌린다 — docs/interaction-data/context-notes.md 끝 절" ;;
+  esac
+else
+  hwax_skip "상호작용 기록 — 포털 원장 · 수집기(INTERACTIONS_ENABLED)" \
   "포털 infra/.env 에 INTERACTIONS_ENABLED=1 이 없다 — 웹 챗 · 심의 · 띵킹 · 루틴 · 절차 · 도구 검색 질의 · 게이트웨이 수집 창고를 원장으로 옮기지 않고, 공유 창구 · 내 기록 · 분석가 화면이 404 다" \
   "infra/.env 에 INTERACTIONS_ENABLED=1 을 적고 다시 돌린다(infra/.env 는 포털 지문이라 포털이 다시 뜬다) — $_ix_doc"
+fi
 if [ -n "${GW_DIR:-}" ]; then
   _ix_on "$(_envfile_value "$GW_DIR/provision.env" GATEWAY_INTERACTION_CAPTURE)" || hwax_skip "상호작용 기록 — 게이트웨이 원문 수집(GATEWAY_INTERACTION_CAPTURE)" \
     "게이트웨이 provision.env 에 GATEWAY_INTERACTION_CAPTURE=1 이 없다 — 개인 Claude · 앱의 MCP 호출 인자 · 결과를 수집 창고에 남기지 않고 share_conversation 도구를 등록하지 않는다" \

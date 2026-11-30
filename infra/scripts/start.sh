@@ -150,10 +150,10 @@ else
       *) LLMST_ENVS+=(--env "LLM_STATUS_URL=http://127.0.0.1:${LLM_STATUS_PORT:-8760}") ;;
     esac
   fi
-  # 상호작용 기록(docs/interaction-data contract §1) — 박스 스위치와 수집기 주기도 **값이 있을 때만** 명시해서 넘긴다(위 TIME_ENVS 와 같은 까닭 —
+  # 상호작용 기록(docs/interaction-data contract §1) — 박스 스위치 · 수집기 주기 · 가공층 밤 배치 주기와 창(M5)도 **값이 있을 때만** 명시해서 넘긴다(위 TIME_ENVS 와 같은 까닭 —
   #   상속이 끊기면 infra/.env 에 켠 스위치가 조용히 꺼진다. 빈 값은 backend/.env 의 값을 덮어 끈다). 없으면 꺼짐(지금과 같다).
   IX_ENVS=()
-  for k in INTERACTIONS_ENABLED INTERACTIONS_INGEST_S; do
+  for k in INTERACTIONS_ENABLED INTERACTIONS_INGEST_S INTERACTIONS_PROCESS_S INTERACTIONS_PROCESS_HOURS; do
     [ -n "${!k:-}" ] && IX_ENVS+=(--env "$k=${!k}")
   done
   # 자동 파이프라인(docs/auto-pipeline) — 박스 스위치와 손잡이도 같은 까닭으로 **값이 있을 때만** 명시해서 넘긴다. 없으면 꺼짐(지금과 같다).

@@ -135,6 +135,8 @@ def test_상호작용_원장은_시험_기동이_열지_않고_켠_설정이_여
     from app.interactions.store import InteractionStore
     with TestClient(app):
         assert getattr(app.state, "interactions_task", None) is None, "시험 기동이 상호작용 수집기를 띄웠다 — conftest 의 INTERACTIONS_INGEST_S=0 이 빠졌다"
+        assert getattr(app.state, "interactions_process_task", None) is None, \
+            "시험 기동이 상호작용 가공층 배치를 띄웠다 — conftest 의 INTERACTIONS_PROCESS_S=0 이 빠졌다"
     s = get_settings().model_copy(update={"interactions_enabled": True})
     st = InteractionStore(s)
     try:

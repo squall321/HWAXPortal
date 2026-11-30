@@ -32,6 +32,7 @@ from app.agent import team_routes as agent_teams  # 전문가 팀 — 미리 만
 from app.agent.audit import AuditLog
 from app.agent.conv_store import ConversationStore
 from app.interactions import collector as interactions_collector  # 상호작용 기록 수집기(docs/interaction-data — 박스 스위치 INTERACTIONS_ENABLED 기본 꺼짐)
+from app.interactions import process as interactions_process  # 상호작용 가공층 밤 배치(M5 — INTERACTIONS_PROCESS_S 기본 0 = 안 띄움)
 from app.interactions import routes as interactions_routes
 from app.auth.downstream import JwtDownstreamIssuer
 from app.auth.errors import AuthError
@@ -229,10 +230,12 @@ async def lifespan(app: FastAPI):
     # 못 열어도 포털은 뜬다 — 창구는 첫 요청에서 다시 열어 보고, /health/interactions 가 collector_dead 로 붉다.
     app.state.interaction_store = None
     app.state.interactions_task = None
+    app.state.interactions_process_task = None
     if settings.interactions_enabled:
         try:
             app.state.interaction_store = interactions_routes.store_of(app, settings)
             app.state.interactions_task = interactions_collector.start(app, settings, app.state.interaction_store)
+            app.state.interactions_process_task = interactions_process.start(app, settings, app.state.interaction_store)
         except Exception:  # noqa: BLE001
             _log.error("상호작용 원장 · 수집기를 열지 못했다 — 포털은 계속 뜬다(/health/interactions 가 붉다)", exc_info=True)
     # 저장소를 다 연 뒤에 — 각자 파일을 만들었다(HP-05). 연결 토큰은 UserStore 가 이미 암호문으로 바꿨다.
@@ -257,6 +260,7 @@ async def lifespan(app: FastAPI):
     await agent_mcp_delib.stop(app.state.delib_conv_poller)
     await usage_fold.stop(app.state.usage_fold)           # 도는 접기를 접는다(제 연결이라 원장 닫기와 얽히지 않는다)
     await interactions_collector.stop(getattr(app.state, "interactions_task", None))   # 원장을 닫기 전에 — 도는 주기가 닫힌 연결에 쓰지 않게
+    await interactions_process.stop(getattr(app.state, "interactions_process_task", None))
     if getattr(app.state, "autopipe_engine", None) is not None:      # 절차 저장소를 닫기 전에 — 도는 박자가 닫힌 연결에 쓰지 않게
         from app.autopipe import engine as _ap_engine
 

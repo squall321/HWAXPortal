@@ -231,6 +231,25 @@ class Settings(BaseSettings):
     interactions_risk_url: str = ""
     interactions_risk_secret: str = ""
     interactions_risk_hub_token: str = ""
+    # 가공층 밤 배치(M5 — docs/interaction-data IX-25). 주기(초) — 0 이면 띄우지 않는다(기본 — 끄면 가공층 표는 비어 있고 지금과 같다). 켜는 곳은
+    # infra/.env(start.sh 가 값이 있을 때만 넘긴다). 창(KST 시 '시작-끝', 끝은 빼고 · 비면 늘)에서만 돈다. 가명 키(박스 비밀 — backend/.env 0600)가
+    # 비면 돌지 않고 /health/interactions 가 process_no_key 로 붉다(키 없이 이메일을 해시하면 사전 대입으로 풀린다).
+    interactions_process_s: int = 0
+    interactions_process_hours: str = "0-7"
+    interactions_pseudo_key: str = ""
+    # 요지 · 주제 · 의도 — OpenAI 호환 /v1 주소(GLM). 비면 그 칸을 채우지 않는다(규칙 칸 · 가림 · 가명은 돈다). 심의 · 띵킹 · 카드 대조가 없는
+    # 때만 부르고(에이전트 서버 /health · 이 포털의 도는 챗 턴), 동시 수는 손잡이(1 ~ 8). 키는 backend/.env(0600)에만.
+    interactions_llm_url: str = ""
+    interactions_llm_model: str = ""
+    interactions_llm_key: str = ""
+    interactions_llm_concurrency: int = 2
+    # 지식 후보를 AIDataHub 로 보내기(M6 — IX-27). 키가 비면 승인해도 보내지 않는다(승인 — 보낼 곳 없음). 주소가 비면 embed_base_url(같은
+    # AIDataHub). 기록 머리(data_type · team · group · doc_type · status …)는 JSON 으로 덮는다 — 무엇으로 넣을지는 사람 결정(context-notes IX-27).
+    interactions_aidh_api_key: str = ""
+    interactions_aidh_url: str = ""
+    interactions_aidh_record: dict = {}
+    # 용량(M7 — IX-28) — 원장이 사는 디스크의 남은 자리가 이 GB 보다 작으면 /health/interactions 가 disk_low 로 붉다. 0 이면 보지 않는다.
+    interactions_disk_min_free_gb: int = 10
 
     # 절차(업무 절차 인벤토리) — 챗과 자원을 공유하지 않는 격리 모듈(docs/procedures/PLAN.md §3).
     # 동시 실행 상한 2 — 심의 DELIB_JOB_MAX_RUNNING · HWAXRisk risk_concurrency 의 **코드 기본값**과 같을 뿐 따로 간다. 박스가 심의를
