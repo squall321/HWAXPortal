@@ -67,6 +67,7 @@ export const SURFACE_LABEL: Record<string, string> = {
   mcp_call: 'MCP 도구 호출',
   tool_search: '도구 검색',
   shared_claude: '공유한 Claude 대화',
+  risk: '리스크 심사',
 };
 
 let statusOnce: Promise<InteractionStatus | null> | null = null;

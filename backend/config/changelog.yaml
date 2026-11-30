@@ -22,6 +22,12 @@
 
 entries:
   - date: 2026-11-30
+    title: 기술 — 상호작용 원장에 리스크 심사(S7) 원천을 지었습니다(기본 꺼짐)
+    tag: 기술
+    items:
+      - "포털 상호작용 수집기에 원천 risk 가 생겼습니다. 리스크 앱의 새 내부 읽기 창구(GET /api/internal/interactions — 공유 비밀 · 서비스만 · 끝난 심사만 증분)를 읽어 끝난 잡과 종합 보고서를 원장(겉면 「리스크 심사」)에 넣습니다. 패널 발언은 이미 포털 대화로 들어오므로 표지만 싣습니다."
+      - "켜는 값은 셋입니다 — 리스크 앱 secrets.env 의 HWAXRISK_INTERACTIONS_SECRET, 포털 backend/.env 의 INTERACTIONS_RISK_SECRET(같은 값) · INTERACTIONS_RISK_HUB_TOKEN(허브 관문을 지나는 허브 서비스 계정 PAT). 비어 있거나 INTERACTIONS_ENABLED 가 꺼져 있으면 부르지 않고 상태판에 '꺼짐' 으로 보입니다(실패로 세지 않습니다). 켜는 것은 회사 규정 확인 뒤 사람 몫입니다."
+  - date: 2026-11-30
     title: 자동 파이프라인에서 판정이 기준을 넘은 실행을 심의로 넘깁니다
     tag: 심의
     items:

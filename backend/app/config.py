@@ -223,6 +223,14 @@ class Settings(BaseSettings):
     interactions_output_max_bytes: int = 1_048_576
     # 공유 창구(POST /interactions/share) 본문 상한(MB, contract §5 — 50 MB). 넘으면 413.
     interactions_share_max_mb: int = 50
+    # 원천 risk(S7 — 리스크 앱의 끝난 심사 잡 · 종합 보고서 판, contract §10). 비밀이 비면 부르지 않고 「꺼짐」 이다(실패로 세지 않는다 — 사용자 결정
+    # 11-30 지금 짓고 꺼 둔다). 비밀은 리스크 앱 secrets.env 의 HWAXRISK_INTERACTIONS_SECRET 과 같은 값(머리 X-Hwax-Interactions-Secret 으로 보낸다).
+    # 주소가 비면 routes.env 의 apps(허브 Caddy) + hwax_risk — 루프백 포트에 직결하지 않는다(발표자료로 wda_base_url 과 같은 길). 허브 Caddy 길은 관문
+    # (forward_auth)이 허브가 아는 토큰만 통과시키므로 허브 토큰(허브 서비스 계정의 PAT — 게이트웨이 heax_registry.token 과 같은 종류)을 Authorization 에
+    # 싣는다. 셋 다 backend/.env 에 적는다(비밀 둘은 0600 파일에만).
+    interactions_risk_url: str = ""
+    interactions_risk_secret: str = ""
+    interactions_risk_hub_token: str = ""
 
     # 절차(업무 절차 인벤토리) — 챗과 자원을 공유하지 않는 격리 모듈(docs/procedures/PLAN.md §3).
     # 동시 실행 상한 2 — 심의 DELIB_JOB_MAX_RUNNING · HWAXRisk risk_concurrency 의 **코드 기본값**과 같을 뿐 따로 간다. 박스가 심의를
