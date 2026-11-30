@@ -83,6 +83,9 @@
 - 울타리 — 루틴과 같은 `routine_read` 에서 이 서버 백엔드와 게이트웨이 로컬 도구를 뺀다. 웹 챗 · 심의 좌석(리스크 심사 포함) · 루틴은 여섯 도구를 묶지도
   invoke_tool 로 부르지도 못한다(`_OFFLOAD_TOOLS` — D-18).
 - D `llm_transform` — `ref?` 반환은 뺐다. `{text, numbers, model, tokens, cut?}` · 20,000자에서 자른다(큰 결과의 ref 는 B 가 연결 머리로 붙인다).
+- D `llm_transform` 의 `call`(12-01 — TS-19, 가지 `wt1201/ts-t4` 에이전트 서버 `bda6b3a`) — 원문은 `text` · `ref` · `call: {tool, args}` 가운데 하나다. `call` 은 서버가 그 사람의 읽기
+  도구로 부른다(C 근거와 같은 울타리 — 밖이면 부르지 않고 거절). 결과 손잡이(B) 없이도 큰 결과의 요약이 선다. 서버가 원문을 읽은 때(ref · call)는
+  `original: {kind, ref | tool · args, chars, sha256}`(원문 글의 UTF-8 sha256)을 더한다 — 글을 직접 준 때의 답은 종전과 같다.
 - C `draft_section` 의 `sources` — `[{n, kind, ref | tool+args, chars, ok, error?}]` + `notes?`.
 - 묻기 창구 — 사람 머리 없음은 400(403 은 게이트웨이가 「공유 비밀 어긋남」 으로 읽는다) · 모르는 칸 422 · 6쪽 넘음 413 · 540초 넘음 504 · LLM 실패 502.
 - 읽기 전용 PAT 와 위임 — 이름 낱말로 `delegate_start` 는 쓰기 쪽으로 갈린다. **열지 않는다**(이 세션 판단 TS-8 — 읽기 전용 토큰이 서버 잡을 세우는 길을 새로

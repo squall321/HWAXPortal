@@ -5,6 +5,7 @@
 > 읽기만 했다. 근거 줄은 게이트웨이 master `63fbc4f` · 에이전트 서버 `9f08507`(설계안 기준 `63ad54b` 위에 보고서 저장 커밋 셋 — 인용 줄은 그대로) · 포털 `ad3c0ca6` ·
 > DocForge `27b1a97` · 리스크 앱 `d30bef6` · WDA `38f95d3` 판이다. 앞선 설계 [`../MCP-TOKEN-SAVING-DESIGN.md`](../MCP-TOKEN-SAVING-DESIGN.md)(07-21)와 이어진다.
 > 결정은 [context-notes.md](context-notes.md), 할 일은 [checklist.md](checklist.md).
+> 12-01 — §5 「나중」 묶음(T4)을 코드로 다시 갈라 역할별 한도 · 공용 GLM 관문과 R1 의 P4b 없는 길을 지었다 — 판정은 context-notes TS-18 ~ TS-20.
 
 ## 1. 판정
 
