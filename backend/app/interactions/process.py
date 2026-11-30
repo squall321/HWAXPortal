@@ -146,7 +146,9 @@ def rule_row(ev: dict, key: str, store: InteractionStore) -> dict:
     masked_input 에는 바로 앞 사람 발화(가린 것)를 싣는다 — 질문과 답을 짝지어 보게."""
     role = role_of(ev)
     prev_user = prev_asst = None
-    if ev.get("source") == "conversations" and ev.get("conv_id") and str(ev.get("turn_id") or "").isdigit():
+    # 앞 줄은 사람 말(다시 물음 · 확인 거절)과 답(앞 질문)에만 쓴다 — 좌석 발언마다 찾으면 수천 줄 심의 하나가 제곱으로 느려진다
+    if role in ("user", "assistant") and ev.get("source") == "conversations" and ev.get("conv_id") \
+            and str(ev.get("turn_id") or "").isdigit():
         for nb in store.conv_neighbors(ev["conv_id"], int(ev["turn_id"])):
             r = str((nb.get("meta") or {}).get("role") or "")
             if r == "user" and prev_user is None:
@@ -156,7 +158,7 @@ def rule_row(ev: dict, key: str, store: InteractionStore) -> dict:
             if prev_user and prev_asst:
                 break
     inp = ev.get("input")
-    if role in ("assistant", "persona") and not inp and prev_user:
+    if role == "assistant" and not inp and prev_user:
         masked_in = _clip(prev_user.get("input"), CONTEXT_MAX)
     else:
         masked_in = _clip(inp, TEXT_MAX)
