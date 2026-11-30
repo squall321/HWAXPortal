@@ -90,8 +90,9 @@ def test_리스크_표본_쪽을_원장에_넣고_자리를_쓴_뒤_다시_읽�
     assert str(req.url).startswith(f"{HUB}/hwax_risk/api/internal/interactions?")
     assert req.headers["x-hwax-interactions-secret"] == "risk-sek" and req.headers["authorization"] == "Bearer heax_pat_gate"
     assert not [h for h in req.headers if h.lower() in ("x-hwax-user", "x-hwax-delegate-email", "x-heax-sso-assertion", "cookie")]
-    assert dict(req.url.params) == {"since": "0", "after": "", "limit": str(collector.RISK_PAGE)}
-    assert json.loads(st.cursor("risk")) == {"since": page["next_since"], "after": page["next_after"]}
+    assert dict(req.url.params) == {"since": "0", "after": "", "limit": str(collector.RISK_PAGE), "purged_since": "0", "purged_after": ""}
+    assert json.loads(st.cursor("risk")) == {"since": page["next_since"], "after": page["next_after"],
+                                             "purged_since": page["next_purged_since"], "purged_after": page["next_purged_after"]}
     items = st.search(surface="risk")["items"]
     assert len(items) == len(page["items"]) and {i["app"] for i in items} == {"hwax_risk"}
     full = [st.get(i["id"]) for i in items]
@@ -201,3 +202,70 @@ def test_허브_길인데_허브_토큰이_없으면_까닭_있는_실패이고_
     direct = no_hub.model_copy(update={"interactions_risk_url": "http://risk.test/"})
     assert _run(_app(), direct, st, handler) == 0
     assert str(seen[0].url).startswith("http://risk.test/api/internal/interactions?") and "authorization" not in seen[0].headers
+
+
+# ── 폐기 전하기(IX-24) ──────────────────────────────────────────────────────────
+def _risk_row(st, ref: str, project_id: str, target_key: str) -> tuple[str, str]:
+    """폐기 전에 옮겨 둔 리스크 줄 하나(+ 가공본 · 임베딩 · 지식 후보) — (원장 id, 후보 id)."""
+    st.put_events([{"ts": 100, "surface": "risk", "actor": "syn@example.com", "input": f"메모 {ref}", "output": "{}", "source": "risk",
+                    "source_ref": ref, "meta": {"risk_kind": "job", "project": {"project_id": project_id}, "target": {"target_key": target_key}}}])
+    eid = st.search(surface="risk", q=ref)["items"][0]["id"]
+    st.put_processed([{"event_id": eid, "ts": 100, "surface": "risk", "signals": ["ok"], "llm_state": "skip"}])
+    st.put_vectors([(eid, "aidh-test", [0.1, 0.2])])
+    cid = st.knowledge_add(proposed_by="ana@example.com", title="t", question="q", answer="a", event_ids=[eid])["id"]
+    return eid, cid
+
+
+def test_리스크_앱이_폐기한_과제의_줄은_원문_가공본_임베딩까지_지운다(s, st):
+    """표본 쪽의 폐기 목록(다른 과제 — prj-purged-sample)에 맞는 줄만 지운다. 같은 쪽의 항목은 넣은 뒤에 지우므로 그 쪽 항목은 남는다. 폐기 자리를
+    커서에 남겨 다음 부름이 이어 묻고, 같은 목록이 또 와도 지울 것이 없을 뿐이다."""
+    page = _sample()
+    gone, cand = _risk_row(st, "job:old-purged", "prj-purged-sample", "diff:other")
+    by_key, _ = _risk_row(st, "job:old-by-key", "prj-unknown", "diff:purged-sample-2")
+    keep, _ = _risk_row(st, "job:old-kept", "prj-alive", "diff:alive")
+    notes: dict = {}
+
+    async def go():
+        async with _cli(lambda req: httpx.Response(200, json=page)) as cli:
+            return await collector._ingest_risk(_app(), s, st, cli, lambda e: None, notes)
+    assert asyncio.run(go()) == len(page["items"])
+    assert st.get(gone) is None and st.get(by_key) is None, "과제 id 로도 대상 열쇠로도 맞으면 지운다"
+    assert st.get(keep) is not None and len(st.search(surface="risk")["items"]) == len(page["items"]) + 1
+    assert st.processed_count() == 1 and st.vector_count() == 1, "지운 줄의 가공본 · 임베딩도 함께"
+    assert st.knowledge_get(cand) is None, "보내지 않은 지식 후보는 근거와 함께 지운다"
+    assert "과제 1개" in notes["risk"] and "지운 줄 2개" in notes["risk"]
+    asked = []
+
+    async def again():
+        def h(req):
+            asked.append(dict(req.url.params))
+            return httpx.Response(200, json=page)
+        async with _cli(h) as cli:
+            return await collector._ingest_risk(_app(), s, st, cli, lambda e: None, {})
+    assert asyncio.run(again()) == 0
+    assert asked[0]["purged_since"] == str(page["next_purged_since"]) and asked[0]["purged_after"] == page["next_purged_after"]
+
+
+def test_폐기_목록이_없는_옛_판이면_지우지_않고_그렇다고_적는다(s, st):
+    page = {k: v for k, v in _sample().items() if not k.startswith(("purged", "next_purged"))}
+    keep, _ = _risk_row(st, "job:old", "prj-purged-sample", "diff:purged-sample-1")
+    notes: dict = {}
+
+    async def go():
+        async with _cli(lambda req: httpx.Response(200, json=page)) as cli:
+            return await collector._ingest_risk(_app(), s, st, cli, lambda e: None, notes)
+    assert asyncio.run(go()) == len(page["items"])
+    assert st.get(keep) is not None and "옛 판" in notes["risk"]
+
+
+def test_폐기_목록이_남았으면_항목이_끝나도_이어_묻는다(s, st):
+    page = _sample()
+    first = {**copy.deepcopy(page), "purged": [], "purged_complete": False, "next_purged_since": 5, "next_purged_after": "a"}
+    second = {**copy.deepcopy(page), "items": []}
+    asked = []
+
+    def h(req):
+        asked.append(dict(req.url.params))
+        return httpx.Response(200, json=first if not asked[1:] else second)
+    _run(_app(), s, st, h)
+    assert len(asked) == 2 and asked[1]["purged_since"] == "5" and asked[1]["purged_after"] == "a"

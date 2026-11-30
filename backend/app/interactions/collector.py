@@ -8,6 +8,7 @@
   · tool_search    — 게이트웨이 /search-log(30일 굴림 · 공유 비밀). 처음은 30일, 그 뒤는 지난 자리부터의 날 수. 뒤이은 호출이 나중에 붙으므로 바꿔 쓴다.
   · risk           — 리스크 앱 GET /api/internal/interactions(끝난 심사 잡 · 종합 보고서 판, 계약 risk-interactions/1 — contract §10). 비밀
                      (INTERACTIONS_RISK_SECRET)이 비면 부르지 않고 「꺼짐」(off — 실패도 기다림도 아니다, 사용자 결정 11-30 지금 짓고 꺼 둔다).
+                     쪽마다 실린 폐기 목록(purged — IX-24)의 과제 · 대상 줄은 원문 · 가공본 · 임베딩까지 지운다.
 읽기는 원천마다 제 연결(대화 · 절차 저장소는 읽기 전용 mode=ro — WAL 이라 쓰는 쪽을 막지 않는다)이고 이벤트 루프 밖(to_thread)에서 돈다.
 
 실패가 정상처럼 보이지 않게(IX-9) — 원천마다 마지막 성공 · 까닭 · 잇단 실패를 들고, /health/interactions(상태판 줄) · /health/ready · 로그 경고로 낸다.
@@ -445,7 +446,16 @@ def _risk_why(r: httpx.Response) -> str | None:
     return str(err.get("code")) if isinstance(err, dict) and err.get("code") else None
 
 
-async def _ingest_risk(app, settings: Settings, store: InteractionStore, cli: httpx.AsyncClient, aff) -> int:
+def _risk_purge(store: InteractionStore, purged: list) -> tuple[int, int]:
+    """쪽의 폐기 목록(IX-24) → 그 과제 · 대상의 줄을 원문 · 가공본 · 임베딩까지 지운다 → (과제 수, 지운 사건 수)."""
+    pids = [p.get("project_id") for p in purged if isinstance(p, dict) and isinstance(p.get("project_id"), str)]
+    keys = [k for p in purged if isinstance(p, dict) for k in (p.get("target_keys") or []) if isinstance(k, str)]
+    if not pids and not keys:
+        return 0, 0
+    return len(pids), int(store.purge_risk(pids, keys)["events"])
+
+
+async def _ingest_risk(app, settings: Settings, store: InteractionStore, cli: httpx.AsyncClient, aff, notes: dict | None = None) -> int:
     if not settings.interactions_enabled:
         raise Off("상호작용 수집(INTERACTIONS_ENABLED)이 꺼져 있다")
     secret = settings.interactions_risk_secret.strip()
@@ -462,13 +472,19 @@ async def _ingest_risk(app, settings: Settings, store: InteractionStore, cli: ht
         cur = json.loads(await asyncio.to_thread(store.cursor, "risk") or "{}")
     except ValueError:
         cur = {}
-    since = cur.get("since") if isinstance(cur, dict) and isinstance(cur.get("since"), (int, float)) else 0
-    after = cur.get("after") if isinstance(cur, dict) and isinstance(cur.get("after"), str) else ""
-    n = 0
+    cur = cur if isinstance(cur, dict) else {}
+    num = lambda k: cur.get(k) if isinstance(cur.get(k), (int, float)) and not isinstance(cur.get(k), bool) else 0  # noqa: E731
+    txt = lambda k: cur.get(k) if isinstance(cur.get(k), str) else ""  # noqa: E731
+    since, after = num("since"), txt("after")
+    # 폐기 전하기의 자리(IX-24) — 항목과 따로인 (폐기 시각, 과제 id). 옛 자리(이 칸 없음)면 처음부터 — 다시 지워도 지울 것이 없을 뿐이다.
+    psince, pafter = num("purged_since"), txt("purged_after")
+    n = purged_projects = purged_rows = 0
+    old_feed = False
     for _ in range(RISK_PAGES_PER_TICK):
         try:
-            r = await cli.get(f"{base}{RISK_PATH}", params={"since": since, "after": after, "limit": RISK_PAGE}, headers=headers,
-                              timeout=RISK_TIMEOUT_S)
+            r = await cli.get(f"{base}{RISK_PATH}", params={"since": since, "after": after, "limit": RISK_PAGE,
+                                                            "purged_since": psince, "purged_after": pafter},
+                              headers=headers, timeout=RISK_TIMEOUT_S)
         except httpx.ConnectError as exc:
             raise Pending(f"리스크 앱(또는 허브 Caddy)에 닿지 못했다 — 내려가 있다({type(exc).__name__} · 다음 주기에 다시)") from exc
         except httpx.HTTPError as exc:
@@ -502,11 +518,30 @@ async def _ingest_risk(app, settings: Settings, store: InteractionStore, cli: ht
         n += await asyncio.to_thread(store.put_events, [e for e in (risk_event(it, aff) for it in items if isinstance(it, dict)) if e])
         moved = (nxt, nafter) != (since, after)
         since, after = nxt, nafter
-        await asyncio.to_thread(store.set_cursor, "risk", json.dumps({"since": since, "after": after}))     # 넣은 **뒤에** 자리를 쓴다
-        if data.get("complete") or not items:
+        # 폐기 목록은 같은 쪽의 항목을 넣은 **뒤에** 지운다 — 폐기한 과제의 항목은 리스크 앱이 내지 않지만 폐기와 이 쪽을 읽은 때가 엇갈릴 수 있다.
+        purged, pnext, pnafter = data.get("purged"), data.get("next_purged_since"), data.get("next_purged_after")
+        pmore = False
+        if isinstance(purged, list) and isinstance(pnext, (int, float)) and not isinstance(pnext, bool) and isinstance(pnafter, str):
+            got = await asyncio.to_thread(_risk_purge, store, purged)
+            purged_projects, purged_rows = purged_projects + got[0], purged_rows + got[1]
+            moved = moved or (pnext, pnafter) != (psince, pafter)
+            psince, pafter = pnext, pnafter
+            pmore = data.get("purged_complete") is False
+        else:
+            old_feed = True                   # 폐기 목록을 싣지 않는 옛 판 — 지울 길이 없다(아래 note)
+        await asyncio.to_thread(store.set_cursor, "risk", json.dumps({"since": since, "after": after, "purged_since": psince,
+                                                                      "purged_after": pafter}))     # 넣고 지운 **뒤에** 자리를 쓴다
+        if (data.get("complete") or not items) and not pmore:
             break
         if not moved:
             raise IngestError("리스크 앱이 끝나지 않은 쪽을 같은 자리로 돌려준다 — 커서가 넘어가지 못한다")
+    if purged_rows or purged_projects:
+        logger.warning("상호작용 수집 — 리스크 앱이 폐기한 과제 %d개의 줄 %d개를 원장에서 지웠다(원문 · 가공본 · 임베딩, IX-24)", purged_projects, purged_rows)
+    if notes is not None:
+        if old_feed:
+            notes["risk"] = "리스크 앱이 폐기 목록(purged)을 싣지 않는 옛 판이다 — 폐기한 과제의 줄을 원장에서 지우지 못한다(리스크 앱을 새 판으로)"
+        elif purged_projects:
+            notes["risk"] = f"폐기 전하기 — 과제 {purged_projects}개 · 지운 줄 {purged_rows}개"
     return n
 
 
@@ -536,7 +571,7 @@ async def run_once(app, settings: Settings, store: InteractionStore, *, client: 
                  ("conversations", lambda: asyncio.to_thread(_ingest_conversations, settings, store, aff)),
                  ("procedures", lambda: asyncio.to_thread(_ingest_procedures, settings, store, aff)),
                  ("tool_search", lambda: _ingest_tool_search(settings, store, cli, notes)),
-                 ("risk", lambda: _ingest_risk(app, settings, store, cli, aff)))
+                 ("risk", lambda: _ingest_risk(app, settings, store, cli, aff, notes)))
         for source, step in steps:
             s = st.setdefault(source, _new_status()[source])
             s["last_try"] = time.time()
@@ -589,6 +624,11 @@ def problems(app, settings: Settings, *, now: float | None = None) -> list[str]:
         out.append("spool_errors")                # 게이트웨이가 창고에 덧붙이지 못한 줄(호출은 막지 않았다 — 그 줄은 잃었다)
     if isinstance(spool.get("oldest_ts"), (int, float)) and spool["oldest_ts"] and _ts(spool["oldest_ts"]) < now - SPOOL_OLD_S:
         out.append("spool_old")
+    # 가공층(M5 — 켠 박스만) · 용량(M7 — 원장이 사는 디스크의 남은 자리) 문제 코드도 같은 줄에 싣는다(상태판 한 줄 — IX-25 · IX-28)
+    # 지연 import — process 가 이 모듈 바깥(에이전트 · 자동 파이프라인)을 끌어온다
+    from app.interactions import capacity, process
+    out += process.problems(app, settings)
+    out += capacity.problems(settings, getattr(app.state, "interaction_store", None))
     return out
 
 
@@ -604,8 +644,16 @@ def health(app, settings: Settings) -> tuple[bool, dict]:
                  else "waiting")
         srcs[src] = {"state": state, "last_ok": int(s["last_ok"]) if s.get("last_ok") else None}
     spool = getattr(app.state, "interactions_spool", None) or {}
-    return not probs, {"ok": not probs, "problems": probs, "sources": srcs,
-                       "spool": {k: spool.get(k) for k in ("enabled", "spool_bytes", "segments", "dropped", "errors", "oldest_ts")} if spool else None}
+    body = {"ok": not probs, "problems": probs, "sources": srcs,
+            "spool": {k: spool.get(k) for k in ("enabled", "spool_bytes", "segments", "dropped", "errors", "oldest_ts")} if spool else None}
+    from app.interactions import capacity, process
+    cap = capacity.view(settings, getattr(app.state, "interaction_store", None))
+    if cap is not None:
+        body["capacity"] = cap                       # 원장 파일 · 디스크(수만 — M7)
+    pv = process.health_view(app, settings)
+    if pv is not None:
+        body["process"] = pv                         # 가공층을 켠 박스만(M5)
+    return not probs, body
 
 
 async def run(app, settings: Settings, store: InteractionStore, every: float) -> None:
@@ -636,6 +684,8 @@ async def run(app, settings: Settings, store: InteractionStore, every: float) ->
             logger.warning("상호작용 수집 — 게이트웨이 수집 창고가 넘쳐 %d줄을 버렸다(GATEWAY_INTERACTION_SPOOL_MAX_MB · 포털 가져가기가 멈췄는지 본다)",
                            spool["dropped"])
             dropped_seen = spool["dropped"]
+        from app.interactions import capacity
+        await asyncio.to_thread(capacity.maybe_snapshot, app, store)      # KST 날마다 용량 한 줄(M7)
         if n == 1:
             logger.warning("상호작용 수집 — 기동 뒤 첫 주기(%.1f초): %s", time.time() - t0,
                            " · ".join(f"{s} {v}줄" if isinstance(v, int) else

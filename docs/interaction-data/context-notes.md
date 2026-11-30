@@ -167,6 +167,110 @@
   정하면 잡 하나를 여러 항목으로 나누는 계약 변경이다.
 - **코퍼스 제외 · MCP 비공개 과제** — 내되 `project.corpus_excluded` · `mcp_visibility` · `classification` 을 실어 분석 · 가공층(M5)이 거른다(IX-1 「예외 없이」).
 
+## IX-24 S7 폐기 전하기 — 리스크 앱이 쪽마다 폐기 목록을 싣고 포털이 지운다(2026-12-01, 가지 wt1201/ix-m5 두 리포)
+
+- 사용자 결정(12-01) — cae00 은 이번 주 업데이트가 없으니 운영 답이 필요 없는 남은 개발(IX-23 의 폐기 전하기 · M5 · M6 · M7)을 지어 둔다. 모두 기본 꺼짐.
+- **리스크 앱**(HWAXRisk `808e073`) — 창구 답에 칸 넷을 더했다. `purged`[{project_id, purged_at, target_keys(5,000까지), target_keys_truncated}] ·
+  `next_purged_since` · `next_purged_after` · `purged_complete`. 커서는 항목과 따로인 (폐기 시각, 과제 id) 차례(인자 `purged_since` · `purged_after`)이고
+  폐기한 지 SETTLE_S(120초)가 지난 것만 · 한 쪽 100 과제. **계약 낱말은 그대로 `risk-interactions/1`** — 칸을 더했을 뿐이라 옛 포털은 모르는 칸을 읽지 않고,
+  옛 리스크 앱은 purged_* 인자를 모르는 인자로 버린다(FastAPI). 낱말을 /2 로 올리면 옛 포털이 '계약이 다르다' 로 멈춘다 — 그래서 올리지 않았다.
+- **포털** — 같은 쪽의 항목을 넣은 **뒤에** 그 쪽의 폐기 목록을 지운다(리스크 앱은 폐기한 과제의 항목을 내지 않지만 폐기와 읽은 때가 엇갈릴 수 있다).
+  맞추는 칸은 meta 의 `project.project_id` 또는 `target.target_key`(항목 머리가 늘 싣는다) · source risk 만. 같은 목록이 또 와도 지울 것이 없을 뿐이다(멱등).
+  폐기 목록이 남았으면(purged_complete false) 항목이 끝나도 이어 묻는다. 폐기 목록이 **없는** 답(옛 리스크 앱)이면 지우지 않고 원천 상태 note 에
+  「옛 판 — 폐기한 과제의 줄을 지우지 못한다」 를 남긴다(실패로 세지 않는다 — 수집은 되고 있다).
+- **지우기 연쇄 하나**(store._cascade) — 본인 지우기(IX-14)와 폐기가 같은 길로 원문 → 가공본(processed) → 임베딩(processed_vectors) → 지식 후보를 지운다.
+- 폐기 보고서(리스크 앱 `purge_report.remaining`)에는 포털 원장 층을 더하지 않았다 — 꺼진 박스의 보고서 바이트를 바꾸지 않게(남긴 것 — 아래 물음 Q-3).
+- **남긴 것** — 패널이 만든 포털 대화(S1 web_delib — conv_id 표지)는 지우지 않는다. 그 대화는 사람 것이고 리스크 앱의 폐기 보고서도 `portal_conversations:
+  not_owned` 로 남는다고 적는다. 원장의 사본만 지우면 대화 저장소와 원장이 어긋난다(사람 결정 Q-2).
+
+## IX-25 가공층 밤 배치(M5) — 지은 꼴(2026-12-01)
+
+- 표 `processed`(사건 하나에 한 줄 — event_id 가 원문 id) · `processed_vectors`(요지 임베딩 — 공간 표지 tag 를 벡터마다). 칸 — ts · day(KST) · surface · role ·
+  pseudo · affiliation · app · tool · status · masked_input · masked_output(가린 글 4,000자) · signals(JSON) · intent · topic · summary · llm_state(pending · done ·
+  failed · skip) · llm_tries · llm_model · llm_error · rule_ver.
+- **세 단계 · 한 주기** — `INTERACTIONS_PROCESS_S`(기본 0 = 안 띄움) 초마다, KST 창 `INTERACTIONS_PROCESS_HOURS`(기본 0-7 — 꼴이 틀리면 돌지 않는다) 안에서만.
+  ① 규칙(외부 호출 없음) ② LLM ③ 임베딩. 단계마다 상태 · 까닭 · 잇단 실패를 들고 세 번 잇달아 실패하면 `failing:process_<단계>` 로 상태판이 붉다.
+- **가림** — 게이트웨이 나가는 응답 가림의 규칙(HG-20 ~ HG-22)을 글자 그대로 옮긴 `pii.py`. 포털 컨테이너는 게이트웨이 리포를 보지 못하고 게이트웨이 모듈은
+  MCP SDK 를 끌어와 import 할 수 없어 사본으로 두되, 시험이 형제 리포 소스의 같은 구획을 떼어 돌려 같은 입력에 같은 글이 나오는지 맞댄다(어긋나면 붉다).
+  비밀은 원장에 넣을 때 이미 지웠다(redact.py) — 가공층은 그 위에 개인정보를 한 번 더 가린다.
+- **가명** — `p-` + HMAC-SHA256(키, 이메일 소문자) 앞 16자. 키 `INTERACTIONS_PSEUDO_KEY`(backend/.env 0600 — 박스 비밀). **키가 없으면 가공층이 돌지 않는다**
+  (`process_no_key` — 키 없는 해시는 사내 이메일 사전으로 풀린다). 키를 바꾸면 가명이 모두 바뀐다(옛 가명과 새 가명이 이어지지 않는다 — 바꾸지 않는다).
+- **결과 신호(규칙 몫)** — tool_error(mcp_call · procedure · routine · risk 의 오류) · tool_not_found(오류 글이 unknown tool 꼴 · 도구 검색 뒤 아무것도 안 부름) ·
+  self_check_fixed(턴 메타 self_check.status fixed) · confirm_rejected(앞 답에 확인 카드가 있고 이번 사람 말이 부정 · '취소' 로 시작 — 에이전트 서버
+  `_confirm_reply` 의 근사) · re_asked(같은 대화 앞 사람 말과 15분 안 · 글자 두 자 조각 자카드 0.5 이상) · ok(실패 신호가 없고 오류가 아님). LLM 이
+  no_evidence 를 더하면 ok 를 뺀다(실패와 성공은 함께 서지 않는다). self_check_fixed 는 실패가 아니라 ok 와 함께 선다(고친 답이 나갔다).
+- **답 줄의 masked_input** — 같은 대화의 바로 앞 사람 발화(가린 것 1,000자). 질문과 답을 짝지어 보고(집계 · 지식 후보) LLM 에 맥락을 준다.
+- **LLM** — 사람 말이 든 겉면(web_chat · web_delib · think · shared_claude · routine · risk)만, 심의 좌석 발언(persona)은 뺀다(수가 많고 질문 · 결정문이 그
+  심의를 말한다). 가린 글만 보낸다. OpenAI 호환 `/chat/completions`(INTERACTIONS_LLM_URL · _MODEL · _KEY — 비면 그 단계만 off, 규칙 · 가림 · 가명은 돈다).
+  답은 JSON 한 개(summary · topic · intent(조회 · 해석 · 비교 · 작성 · 운영 · 기타) · no_evidence). 줄마다 세 번까지(그 뒤 failed — 다시 안 부른다).
+- **한가할 때만** — 에이전트 서버 `/health` 의 delib_active · delib_queued · review_active 가 모두 0 이고 **이 포털에 도는 챗 턴이 없을 때**. 띵킹은 에이전트
+  서버 `/health` 에 수가 없고 슬래시로도 열려 요청만으로 가를 수 없어, 도는 챗 턴이 하나라도 있으면 바쁜 것으로 본다(넉넉히 — 밤 배치라 손해가 작다).
+  `/health` 를 못 읽거나 심의 수가 없으면(옛 판) 모르는 것 = 바쁜 것. 부르는 동안에도 30초마다 다시 보고 바빠지면 남은 줄은 다음 주기로.
+  동시 수 `INTERACTIONS_LLM_CONCURRENCY`(기본 2, 1 ~ 8).
+- **임베딩** — 요지를 AIDataHub `/api/embed`(포털 대화 의미검색과 같은 함수 conv_search.embed — 같은 공간). 표지가 바뀌면(임베더 교체) 옛 벡터는 남고 새 요지만
+  새 표지다 — 다시 임베딩하는 길은 짓지 않았다(필요해지면 표지로 골라 지우면 다시 돈다).
+- **자리** — 넣은 차례(events.rowid) 자리 + 500줄 되돌아보기 + 가공본이 없는 것만(anti-join). 끝 줄이 지워져 rowid 가 다시 쓰이는 틈은 대화 저장소 수집과
+  같은 꼴로 덮는다. 원장은 VACUUM 하지 않는다(rowid 가 바뀐다) — 복원한 원장이 rowid 를 잃었으면 `ingest_cursors` 의 process 줄을 지우면 처음부터 다시
+  훑는다(가공본이 있는 것은 건너뛴다).
+- start.sh 는 `INTERACTIONS_PROCESS_S` · `INTERACTIONS_PROCESS_HOURS` 를 값이 있을 때만 넘긴다(infra/.env). update-all 3.5i 는 INTERACTIONS_ENABLED 를 켠
+  박스에서 가공층을 안 켰으면 ○(켜는 법 붙여). 시험 격리 conftest `INTERACTIONS_PROCESS_S=0`.
+
+## IX-26 가공층을 끄면 지금과 같다(2026-12-01)
+
+- 표는 원장을 여는 박스(INTERACTIONS_ENABLED)에서만 생긴다 — 꺼진 박스는 파일도 없다. 켠 박스라도 `INTERACTIONS_PROCESS_S` 가 0 이면 배치를 띄우지 않고
+  `/health/interactions` 에 process 칸이 없다. `/interactions/status?detail=1` 은 가공층 수(layer)를 늘 싣는다(분석가 · 관리자 화면 머리 — 비어 있으면 0).
+- `/health/interactions` 에는 capacity 칸(원장 · WAL 크기 · 디스크 전체 · 남은 자리 — 수만)이 켠 박스에서 늘 붙는다(M7 — IX-28).
+
+## IX-27 활용층(M6) — 집계 · 실패 지도 · 평가셋 · 지식 후보(2026-12-01)
+
+- **누가 무엇을** — 집계 · 실패 지도 · 용량은 관리자 · 분석가(가공층만 — 원문 칸을 읽지 않는다). 가린 사례가 실린 요청서 초안과 내보내기는 분석가만 · 감사
+  한 줄(action export_request:<앱> · export_pairs · export_replay — 막혀 아무것도 내지 않은 부름은 남기지 않는다). 지식 후보 목록은 분석가 · 승인자.
+- **집계의 k** — 사람은 가명으로만 센다. 소속은 서로 다른 사람이 5명 이상인 것만 이름을 보이고(OD-9 와 같은 k), 나머지는 「5명 미만 소속 묶음」 한 칸으로
+  접으며 그 묶음도 5명 미만이면 숨기고 숨긴 사건 수만 적는다. 주제 · 앱에는 k 를 걸지 않았다(주제는 가린 글에서 LLM 이 지은 짧은 구).
+- **수요 지도** — 도구를 못 찾은 신호(tool_not_found)가 붙은 줄의 주제 상위 · 앱 × 의도.
+- **평가셋 내보내기** — ① 도구 검색 정답 후보: tool_search 사건의 질의(가린 것) → 뒤이은 호출 가운데 성공한 도구(게이트웨이 결과 줄의 t — '앱키:원래
+  이름'), 같은 질의(빈칸 · 대소문자 무시)는 합치고 정답은 순위 차례로 10개까지. 꼴은 게이트웨이 `tool_search_eval/pairs.jsonl` 의 줄({id: ix-<sha1 10>,
+  query, gold, source: "interactions", reviewed: false, ref, note}). **사람이 검토해** 관리 › 도구 검색 검토(POST /search-review)로 박스 정답쌍에 올린다 —
+  자동으로 게이트웨이에 넣지 않는다(검토 안 된 쌍이 평가를 오염시킨다). ② A/B 재생 질문: web_delib · think · web_chat 의 대화마다 첫 사람 발화(가린 것 ·
+  한 줄 · 앞의 슬래시 명령을 뗌 · 같은 질문 하나) — 에이전트 서버 `tools/delib_ab.py --questions` 가 읽는 꼴(한 줄에 하나 · '#' 주석). 웹 챗 첫 발화도
+  싣는 것은 모델 A/B(Qwen · GLM · Claude)용이다 — 지금 러너는 '/심의 ' 를 붙여 보내므로 심의 A/B 에는 surface=web_delib 로 고른다.
+- **실패 지도 → 요청서 초안** — 앱마다 신호 수 · 실패가 많은 도구 · 가린 사례 앞부분 300자 다섯. 마크다운을 화면에서 복사해 사람이 다듬어 그 앱 세션에
+  보낸다. 포털은 초안을 저장하지 않고 리포 · Drive 에 싣지 않는다(원문 조각이 든다 — 박스 안에서만).
+- **지식 후보 → AIDataHub** — 분석가가 올리고(제목 · 질문 · 답 · 근거 사건 id · 전문가 키 — 서버가 비밀 · 개인정보를 한 번 더 가린다) 새 권한
+  `feat:interaction-knowledge-approver`(grant_only)가 승인 · 반려한다. **올린 사람은 자기 후보를 정하지 못한다**(두 사람). 승인하면 AIDataHub
+  `/api/records/import?auto_seq=true&external_source=hwax-interactions` 로 한 장(_external_id = 후보 id — 다시 보내면 같은 기록을 바꾼다). 까닭 —
+  AIDataHub 검색은 기록 상태(status)를 거르지 않아 넣는 순간 다른 사람의 근거가 된다. 그래서 초안을 AIDataHub 에 'draft' 로 넣고 거기서 승인하는 길이 아니라
+  **포털 큐에서 승인한 뒤에만 보낸다**(PLAN §7 — 사람 승인 없이 다른 사람의 근거가 되지 않는다). 키 `INTERACTIONS_AIDH_API_KEY` 가 없으면 승인으로 남고
+  「보낼 곳 없음」 을 말한다. 기록 머리 기본값은 data_type DOC · team HE · group CAE · doc_type faq · status approved — `INTERACTIONS_AIDH_RECORD`(JSON)로
+  덮는다. **무엇으로 넣을지는 사람 결정**(물음 Q-1). 근거 사건을 본인이 지우면 아직 안 보낸 후보는 함께 지우고, 이미 보낸 후보는 지울 수 없어
+  source_erased 로 표시한다(AIDataHub 에서 거두는 것은 사람 — 물음 Q-4).
+- 한 마디 경로 `/interactions/admin/{eid}` 는 라우터 맨 끝으로 옮겼다 — 앞에 두면 `/admin/aggregate` · `/admin/knowledge` 같은 새 창구를 원장 id 로 먼저 집는다.
+
+## IX-28 운영(M7) — 용량 추세 · 상태판 · 복구 연습(2026-12-01)
+
+- **용량** — 수집기 주기가 KST 날이 바뀐 뒤 처음 돌 때 `capacity_daily` 에 한 줄(원장 파일 · WAL · 사건 · 가공본 · 임베딩 · 공유 대화 수 · 디스크 전체 · 남은
+  자리 — 줄 수 세기는 표를 훑으므로 날마다 한 번). 분석가 화면이 하루 평균 증가와 이대로면 디스크가 차는 날 수를 보인다.
+- **상태판** — 따로 줄을 더하지 않고 기존 포털 상호작용 수집 줄(`/health/interactions` 의 ok)에 문제 코드를 더했다 — `disk_low`(원장이 사는 디스크의 남은 자리가
+  `INTERACTIONS_DISK_MIN_FREE_GB`(기본 10) 보다 작다 · 0 이면 보지 않는다) · `process_no_key` · `process_dead` · `failing:process_<단계>`. 경보 글을 고쳤다.
+- **백업** — 가공층 · 지식 후보 · 용량 표는 같은 `interactions.sqlite` 안이라 backup-local portal(sqlite backup API · 0600 tar)이 이미 담는다(새 대상 없음 ·
+  Drive 로 나가지 않는다).
+- **복구 연습** — `infra/scripts/restore-rehearsal.sh interactions [라이브 원장]` — 최신 portal 백업 tar 의 interactions.sqlite 를 0700 임시 폴더에 풀어
+  sha256 · integrity · 표 집합 · 행수를 라이브와 대조하고 지운다(라이브는 읽기만). 표가 빠진 옛 백업은 붉다(표를 더한 판 뒤의 백업이 아니다).
+  실제 복원(사고 때)은 아래 「켜는 차례」 의 복원 절. cae00 받은 편지함 줄은 남겼다(규정 확인 뒤 사람 몫).
+
+## IX-29 사람 결정이 필요한 물음 — 짓지 않고 권장안만(2026-12-01)
+
+- Q-1 **지식 후보를 AIDataHub 의 무엇으로** — 권장: doc_type faq · data_type DOC · team/group 은 이 박스의 카드 정본과 같은 값 · status approved · 전문가
+  키를 고른 후보만 agents 에 묶는다(기본값이 이 권장이다 — 다르게 하려면 INTERACTIONS_AIDH_RECORD). 쓸 AIDataHub API 키는 사람이 발급한다(쓰기 권한).
+- Q-2 **리스크 폐기 때 패널 대화(S1)도 원장에서 지울까** — 권장: 지우지 않는다(대화는 그 사람 것 · 대화 저장소와 원장이 어긋나지 않게). 지우기로 하면 risk 줄의
+  panels[].conv_id 로 같은 대화의 S1 줄을 함께 지우는 한 줄을 더한다.
+- Q-3 **리스크 앱 폐기 보고서에 포털 원장 층을 적을까** — 권장: 켤 때(비밀이 있을 때만) remaining 에 `portal_interactions: 다음 읽기에 지운다` 를 더한다.
+  지금은 꺼진 박스 보고서 바이트를 지키려 더하지 않았다.
+- Q-4 **이미 보낸 지식 후보의 근거를 본인이 지웠을 때** — 권장: 승인자에게 알리고(화면 표시는 지었다) AIDataHub 기록을 사람이 지운다. 자동으로 지울지는
+  AIDataHub 지우기 API 가 없어(리스크 앱 폐기 보고서의 adh 층과 같은 까닭) 결정 뒤에.
+- Q-5 **가명 키 회전** — 권장: 돌리지 않는다(돌리면 가명이 끊겨 사람별 추세가 끊긴다). 키가 새면 새 키로 가공층을 다시 짓는다(processed 를 비우고
+  ingest_cursors 의 process 줄을 지우면 처음부터 다시 돈다).
+
 ## cae00 에서 S7 을 켜는 차례(사람 몫 — 회사 규정 확인 뒤 INTERACTIONS_ENABLED 와 함께)
 
 1. 리스크 앱 · 포털이 이 가지를 받은 판으로 떠 있는지 본다 — 리스크 앱은 SIF 를 다시 지어 받아야 창구가 생긴다(창구가 없으면 포털은 기다림 「창구가 없다」).
@@ -177,3 +281,23 @@
    포털 재기동(`apptainer instance stop hwax_portal && ./infra/scripts/start.sh`) — backend/.env 는 기동 때 읽는다.
 5. 확인 — `/health/interactions` 의 `sources.risk.state` 가 `ok`(off 면 비밀이 안 읽혔다 · pending 이면 창구 없음/앱 비밀 없음 · error 면 관리자 '상호작용 기록'
    머리의 까닭 — 401 은 비밀 또는 허브 토큰, 403 은 허브 권한). 분석가 화면에서 겉면 「리스크 심사」 로 줄이 보이면 끝이다. 원문은 이 박스 밖으로 꺼내지 않는다.
+
+## 가공층 · 활용 · 운영을 켜는 차례(사람 몫 — 회사 규정 확인 뒤, INTERACTIONS_ENABLED 를 켠 박스에서)
+
+1. 가명 키 — `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'` 를 화면에 남기지 않게 backend/.env(0600)에 `INTERACTIONS_PSEUDO_KEY=<값>`.
+   이 키는 백업(backup-local secrets 의 .env)에 함께 실린다 — 잃으면 가명이 끊긴다.
+2. 요지 LLM — backend/.env 에 `INTERACTIONS_LLM_URL`(GLM 의 OpenAI 호환 /v1 주소 — 에이전트 서버 .env 의 VLLM_BASE_URL 과 같은 곳) · `INTERACTIONS_LLM_MODEL` ·
+   `INTERACTIONS_LLM_KEY`(있으면) · 필요하면 `INTERACTIONS_LLM_CONCURRENCY`(기본 2). 비우면 규칙 칸만 돈다.
+3. infra/.env 에 `INTERACTIONS_PROCESS_S=3600`(필요하면 `INTERACTIONS_PROCESS_HOURS=0-7`). 포털 재기동(`apptainer instance stop hwax_portal &&
+   ./infra/scripts/start.sh`) — update-all 이면 infra/.env 가 포털 지문이라 저절로.
+4. 확인 — `/health/interactions` 의 `process.rules.state` 가 ok(창 밖이면 waiting · 키가 없으면 문제 process_no_key), 관리 › 상호작용 기록 머리의 「가공층 —」 줄,
+   집계 탭에 수가 오른다. 요지 LLM 은 심의 · 띵킹 · 카드 대조가 없는 창 안에서만 돈다(「요지 LLM busy(…)」 는 정상).
+5. 지식 후보 — 승인할 사람에게 권한 `feat:interaction-knowledge-approver` 를 사람마다(관리 › 사용자 — 분석가와 다른 사람). AIDataHub 로 보내려면 backend/.env 에
+   `INTERACTIONS_AIDH_API_KEY`(쓰기 키 — 사람이 발급) · 필요하면 `INTERACTIONS_AIDH_URL` · `INTERACTIONS_AIDH_RECORD`(Q-1). 키가 없으면 승인으로만 남는다.
+6. 용량 — 문턱을 바꾸려면 backend/.env 의 `INTERACTIONS_DISK_MIN_FREE_GB`(기본 10, 0 이면 끔).
+7. 복구 연습 — 백업이 한 번 돈 뒤 `./infra/scripts/restore-rehearsal.sh interactions` 가 ✓ 인지 본다. **실제 복원(사고 때)** — 포털 인스턴스를 멈추고
+   (`apptainer instance stop hwax_portal`) 최신 portal 백업 tar 에서 `interactions.sqlite` 를 원장 자리(레지스트리 INTERACTIONS_STORE_PATH)에 0600 으로 놓고
+   옆의 `-wal` · `-shm` 을 치운 뒤 start.sh. 백업 뒤에 쌓였던 게이트웨이 수집 창고 줄은 창고에 남아 있으면 다시 들어온다(ack 된 것은 잃는다) — 대화
+   저장소 · 절차 원장 · 리스크 앱은 자리가 되감겨 다시 옮긴다(UNIQUE 가 겹침을 거른다). 본인 지우기 표지(erase_marks)도 백업 시점으로 돌아가므로 그 뒤의
+   지우기 청구는 다시 걸어야 한다(내 기록 화면의 지우기 — 로그의 '본인 지우기 청구' 줄로 누가 청했는지 본다).
+

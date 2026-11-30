@@ -308,7 +308,8 @@ def _mxwp_wiki(health: str, interval: str, mail: dict | None, notes: list[str]) 
 def _portal_interactions(health: str, interval: str, mail: dict | None, notes: list[str], iv) -> dict | None:
     """포털 상호작용 수집 끝점(docs/interaction-data — IX-9) — 이 박스의 infra/.env 가 INTERACTIONS_ENABLED 를 켰을 때만(아니면 None · 까닭을 notes 에).
     끄면 포털이 /health/interactions 를 404 로 낸다 — 실으면 안 켠 박스에서 늘 빨갛다. 수집이 멈췄거나 · 원천이 잇달아 실패하거나 · 게이트웨이
-    수집 창고가 넘치면 503 이다(포털은 살아 있어 /health 만으로는 못 본다)."""
+    수집 창고가 넘치거나 · 가공층 배치가 잇달아 실패하거나(켠 박스) · 원장 디스크의 남은 자리가 문턱(INTERACTIONS_DISK_MIN_FREE_GB)보다 작으면 503 이다
+    (포털은 살아 있어 /health 만으로는 못 본다 — IX-25 · IX-28)."""
     if (iv("INTERACTIONS_ENABLED") or "").strip().lower() not in _TRUE:
         notes.append("포털 상호작용 수집은 보지 않는다 — 이 박스는 상호작용 기록을 켜지 않았다(infra/.env 의 INTERACTIONS_ENABLED)")
         return None
@@ -318,9 +319,10 @@ def _portal_interactions(health: str, interval: str, mail: dict | None, notes: l
                 "conditions": ["[CONNECTED] == true", "[STATUS] == 200", "[BODY].ok == true"],
                 "ui": {"resolve-successful-conditions": True}}
     if mail:
-        ep["alerts"] = [{"type": "email", "description": "포털 상호작용 수집이 멈췄거나 원천이 잇달아 실패하거나 게이트웨이 수집 창고가 넘쳤다 — "
-                                                     "까닭: 포털 로그의 '상호작용 수집' 줄 · 관리 › 상호작용 기록 · 안내 docs/interaction-data/contract.md"}]
-    notes.append("포털 상호작용 수집을 본다 — /health/interactions 가 200 이고 ok 여야 한다(멈춤 · 잇단 실패 · 창고 넘침이면 503)")
+        ep["alerts"] = [{"type": "email", "description": "포털 상호작용 수집이 멈췄거나 원천이 잇달아 실패하거나 게이트웨이 수집 창고가 넘쳤거나 가공층 배치가 "
+                                                     "잇달아 실패하거나 원장 디스크가 모자라다(disk_low) — 까닭: /health/interactions 의 problems · 포털 로그의 "
+                                                     "'상호작용 수집' · '상호작용 가공' 줄 · 관리 › 상호작용 기록 · 안내 docs/interaction-data/contract.md"}]
+    notes.append("포털 상호작용 수집을 본다 — /health/interactions 가 200 이고 ok 여야 한다(멈춤 · 잇단 실패 · 창고 넘침 · 가공층 실패 · 디스크 모자람이면 503)")
     return ep
 
 

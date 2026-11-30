@@ -9,3 +9,5 @@ NOTICE = ("이 포털을 거친 대화와 도구 호출은 기록되어 품질 �
 
 # 남의 원문을 보는 권한 — access.yaml 의 grant_only 키(「전부」 · 관리자 전권에 딸려 오지 않는다, contract §6)
 ANALYST = "feat:interaction-analyst"
+# 지식 후보를 승인해 AIDataHub 로 보내는 권한 — grant_only(관리자 전권에 딸려 오지 않는다). 올린 사람과 같은 사람은 승인하지 못한다(IX-27)
+APPROVER = "feat:interaction-knowledge-approver"

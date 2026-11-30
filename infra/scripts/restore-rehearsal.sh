@@ -5,6 +5,9 @@
 #   ./infra/scripts/restore-rehearsal.sh <svc> --temp PORT      # 같은 SIF 로 임시 인스턴스를 /data 에 띄워 복원(aidh·signalforge —
 #                                                               #   HNSW 인덱스 재빌드를 라이브 인스턴스(maintenance_work_mem 64MB)에 시키지 않는다; D12 예외)
 #   ./infra/scripts/restore-rehearsal.sh <svc> --sqlite <db>    # sqlite: python .backup → integrity → 표 행수 대조
+#   ./infra/scripts/restore-rehearsal.sh interactions [<live db>] # 상호작용 원장(docs/interaction-data M7): 최신 portal 백업 tar 의
+#                                                               #   interactions.sqlite 를 임시 폴더(0700)에 풀어 integrity · 표 집합 · 행수를 라이브와 대조 —
+#                                                               #   라이브 원장은 읽기만 하고 원문은 박스 밖으로 나가지 않는다(끝나면 임시 폴더를 지운다)
 #
 # 입력은 backup-local 의 plain SQL(pg_dump|gzip) — pg_restore 가 아니라 psql. ON_ERROR_STOP 없으면 거짓 초록(사전점검).
 # 끝나면 항상 정리한다(DROP / instance stop / rm -r) — 실패해도 trap 으로.
@@ -26,8 +29,38 @@ case "$SVC" in
   heax)        D="$(find_repo HEAXHub)"; URL="$(env_get "$D/.env" DATABASE_URL)"; INST=heax-pg; USER_="$(url_part "$URL" user)"; PORT="$(url_part "$URL" port)"; DB="$(url_part "$URL" db)"; PW="$(url_part "$URL" pw)"; SIF="$HOME/serviceApptainers/heaxhub_postgres.sif" ;;
   signalforge) D="$(find_repo SignalForge)"; E="$D/.env"; INST=sf_postgres; USER_="$(env_get "$E" POSTGRES_USER || echo signalforge)"; PORT="$(env_get "$E" POSTGRES_PORT || echo 5434)"; DB="$(env_get "$E" POSTGRES_DB || echo signalforge)"; PW="$(env_get "$E" POSTGRES_PASSWORD || true)"; SIF="$D/apptainer/sif/postgres.sif" ;;
   aidh)        D="$(find_repo AIDataHub)"; E="$D/deploy/apptainer/.env"; INST="$(env_get "$E" INST_POSTGRES || echo aidh_postgres)"; USER_="$(env_get "$E" POSTGRES_USER)"; PORT="$(env_get "$E" POSTGRES_PORT)"; DB="$(env_get "$E" POSTGRES_DB)"; PW="$(env_get "$E" POSTGRES_PASSWORD || true)"; SIF="$D/deploy/apptainer/postgres.sif" ;;
+  interactions) ;;
   *) [ "$MODE" = "--sqlite" ] || { echo "모르는 서비스: $SVC"; exit 2; } ;;
 esac
+
+# ── 상호작용 원장(portal 백업 tar 안의 interactions.sqlite) ──
+if [ "$SVC" = interactions ]; then
+  LIVE_DB="${MODE:-${INTERACTIONS_STORE_PATH:-$ROOT/backend/data/interactions.sqlite}}"
+  TAR="$(ls -t "$BK/portal/daily/portal-${BOX}-"*.tar.gz 2>/dev/null | head -1)"
+  [ -n "$TAR" ] || { bad "portal 백업 없음: $BK/portal/daily/ — backup-local.sh portal 먼저"; exit 1; }
+  if [ -f "$TAR.sha256" ]; then
+    sha256sum -c --quiet <(printf '%s  %s\n' "$(cat "$TAR.sha256")" "$TAR") && ok "입력 $(basename "$TAR") sha256 OK" || { bad "sha256 불일치"; exit 1; }
+  fi
+  T="$(mktemp -d)"; chmod 700 "$T"; trap 'rm -rf "$T"; echo "  · 정리: 임시 폴더 삭제"' EXIT
+  ( umask 077; tar -xzf "$TAR" -C "$T" --wildcards '*interactions.sqlite' 2>/dev/null ) || { bad "백업에 interactions.sqlite 가 없다 — 이 박스가 상호작용 기록을 켠 뒤의 백업인지 본다"; exit 1; }
+  R="$(find "$T" -name interactions.sqlite | head -1)"
+  [ "$(python3 "$ROOT/infra/scripts/lib/sqlite_backup.py" check "$R")" = ok ] && ok "integrity ok ($(du -h "$R" | cut -f1))" || { bad "integrity 실패"; exit 1; }
+  B="$(python3 "$ROOT/infra/scripts/lib/sqlite_backup.py" counts "$R")"
+  if [ ! -f "$LIVE_DB" ]; then ok "백업 표 행수: $B"; echo "  · 라이브 원장이 없다($LIVE_DB) — 대조는 건너뛴다"; exit 0; fi
+  A="$(python3 "$ROOT/infra/scripts/lib/sqlite_backup.py" counts "$LIVE_DB")"
+  A="$A" B="$B" python3 - <<'PY2' || exit 1
+import json, os
+a, b = json.loads(os.environ["A"]), json.loads(os.environ["B"])
+miss = sorted(set(a) - set(b))
+for t in sorted(set(a) | set(b)):
+    print(f"    {t}: live {a.get(t, '-')} · backup {b.get(t, '-')}")
+if miss:
+    print(f"  \033[1;31m✗\033[0m 백업에 없는 표: {', '.join(miss)} — 표를 더한 판 뒤의 백업이 아니다(다음 백업 뒤 다시)")
+    raise SystemExit(1)
+print("  \033[1;32m✓\033[0m 표 집합 동일(행수 차이는 백업 뒤 라이브 증분 · 본인 지우기 — 위 목록 검토)")
+PY2
+  exit 0
+fi
 
 # ── sqlite 모드 ──
 if [ "$MODE" = "--sqlite" ]; then

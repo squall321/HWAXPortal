@@ -14,14 +14,14 @@ import time
 import uuid
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 
 from app.auth.errors import AuthError
 from app.auth.provider import Principal
 from app.config import Settings, get_settings
-from app.deps import ensure, get_current_principal, principal_pat_or_session
-from app.interactions import ANALYST, NOTICE
-from app.interactions import collector
+from app.deps import ensure, get_current_principal, principal_pat_or_session, require_csrf
+from app.interactions import ANALYST, APPROVER, NOTICE
+from app.interactions import analysis, capacity, collector, pii, process
 from app.interactions.redact import redact, redact_text
 from app.interactions.store import SURFACES, InteractionStore
 from app.interactions import transcript as tx
@@ -72,10 +72,17 @@ def status(request: Request, detail: bool = False, principal: Principal = Depend
     함께 준다(분석가 화면 머리 — 헤더가 화면마다 묻는 답에는 싣지 않는다. 수 세기는 표 전체를 훑는다)."""
     analyst = ANALYST in principal.groups
     out: dict = {"enabled": True, "notice": NOTICE, "analyst": analyst, "share_max_mb": settings.interactions_share_max_mb}
+    if APPROVER in principal.groups:
+        out["approver"] = True              # 지식 후보 승인자(M6) — 화면이 승인 단추를 그린다
     if detail and (analyst or "portal-admin" in principal.groups):
         ok, body = collector.health(request.app, settings)
         out["health"] = body
         out["counts"] = store_of(request.app, settings).counts()
+        out["admin"] = "portal-admin" in principal.groups
+        out["layer"] = store_of(request.app, settings).layer_stats()     # 가공층의 수(M5)
+        pd = process.detail_view(request.app)
+        if pd is not None:
+            out["process"] = pd
     return out
 
 
@@ -221,6 +228,182 @@ def admin_search(request: Request, q: str = Query("", max_length=200), actor: st
     return out
 
 
+# ── 활용(M6) · 용량(M7) — 가공층만 읽는 집계는 관리자 · 분석가, 가린 사례 · 내보내기는 분석가(감사 한 줄) ───────────────────────────────
+def _need_analyst_or_admin(p: Principal) -> None:
+    if ANALYST not in p.groups and "portal-admin" not in p.groups:
+        raise AuthError("관리자 또는 지정 분석가만 본다", status_code=403)
+
+
+@router.get("/admin/aggregate")
+def admin_aggregate(request: Request, days: int = Query(30, ge=1, le=365), principal: Principal = Depends(get_current_principal),
+                    settings: Settings = Depends(enabled)) -> dict:
+    """수요 지도 · 결과 신호 — 가공층만(원문 칸을 읽지 않는다) · 소속은 5명 이상 묶음만(analysis.aggregate)."""
+    _need_analyst_or_admin(principal)
+    return analysis.aggregate(store_of(request.app, settings), days)
+
+
+@router.get("/admin/failure-map")
+def admin_failure_map(request: Request, days: int = Query(30, ge=1, le=365), principal: Principal = Depends(get_current_principal),
+                      settings: Settings = Depends(enabled)) -> dict:
+    _need_analyst_or_admin(principal)
+    return analysis.failure_map(store_of(request.app, settings), days)
+
+
+@router.get("/admin/failure-map/request", response_class=PlainTextResponse)
+def admin_failure_request(request: Request, app: str = Query(..., min_length=1, max_length=80), days: int = Query(30, ge=1, le=365),
+                          principal: Principal = Depends(get_current_principal), settings: Settings = Depends(enabled)) -> PlainTextResponse:
+    """그 앱 세션에 보낼 요청서 초안(마크다운) — 가린 사례 앞부분이 실려 분석가만 · 감사 한 줄(action export_request)."""
+    ensure(principal, ANALYST)
+    st = store_of(request.app, settings)
+    try:
+        body = analysis.request_draft(st, app, days)
+    except LookupError as exc:
+        raise AuthError(str(exc), status_code=404) from exc
+    st.audit(viewer=_who(principal), owner=None, action=f"export_request:{app}"[:80])
+    return PlainTextResponse(body, media_type="text/markdown; charset=utf-8")
+
+
+@router.get("/admin/export/search-pairs")
+def admin_export_pairs(request: Request, days: int = Query(30, ge=1, le=365), principal: Principal = Depends(get_current_principal),
+                       settings: Settings = Depends(enabled)) -> Response:
+    """도구 검색 정답 후보(JSONL — 게이트웨이 pairs.jsonl 줄 꼴, reviewed false). 분석가만 · 감사 한 줄(export_pairs)."""
+    ensure(principal, ANALYST)
+    st = store_of(request.app, settings)
+    pairs = analysis.search_pairs(st, days)
+    st.audit(viewer=_who(principal), owner=None, action="export_pairs")
+    return Response("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in pairs), media_type="application/x-ndjson; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="interactions-search-pairs-{days}d.jsonl"'})
+
+
+@router.get("/admin/export/replay")
+def admin_export_replay(request: Request, days: int = Query(30, ge=1, le=365), surface: str = Query("", max_length=40),
+                        limit: int = Query(200, ge=1, le=2000), principal: Principal = Depends(get_current_principal),
+                        settings: Settings = Depends(enabled)) -> Response:
+    """A/B 재생 질문(글 — 한 줄에 하나 · # 머리). surface 를 주면 그 겉면만(web_delib · think · web_chat). 분석가만 · 감사 한 줄(export_replay)."""
+    ensure(principal, ANALYST)
+    if surface and surface not in ("web_delib", "think", "web_chat"):
+        raise AuthError("surface 는 web_delib · think · web_chat 중 하나", status_code=422)
+    st = store_of(request.app, settings)
+    qs = analysis.replay_questions(st, days, (surface,) if surface else ("web_delib", "think", "web_chat"), limit)
+    st.audit(viewer=_who(principal), owner=None, action="export_replay")
+    return Response(analysis.replay_text(qs, days), media_type="text/plain; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="interactions-replay-{days}d.txt"'})
+
+
+@router.get("/admin/capacity")
+def admin_capacity(request: Request, days: int = Query(30, ge=2, le=365), principal: Principal = Depends(get_current_principal),
+                   settings: Settings = Depends(enabled)) -> dict:
+    _need_analyst_or_admin(principal)
+    return capacity.trend(settings, store_of(request.app, settings), days)
+
+
+# ── 지식 후보 큐(M6 — 분석가가 올리고 승인자가 승인해야 AIDataHub 로) ──────────────────────────────────────────────────────────
+def _need_knowledge_reader(p: Principal) -> None:
+    if ANALYST not in p.groups and APPROVER not in p.groups:
+        raise AuthError("지정 분석가 또는 지식 후보 승인자만 본다", status_code=403)
+
+
+@router.get("/admin/knowledge")
+def admin_knowledge_list(request: Request, state: str = Query("", max_length=20), principal: Principal = Depends(get_current_principal),
+                         settings: Settings = Depends(enabled)) -> dict:
+    _need_knowledge_reader(principal)
+    from app.interactions.store import KNOWLEDGE_STATES
+    if state and state not in KNOWLEDGE_STATES:
+        raise AuthError(f"state 는 {' · '.join(KNOWLEDGE_STATES)} 중 하나", status_code=422)
+    return {"items": store_of(request.app, settings).knowledge_list(state), "send_ready": bool(settings.interactions_aidh_api_key.strip())}
+
+
+def _kn_text(v, n: int, what: str, *, required: bool = True) -> str:
+    s = _str(v, n, what)
+    if required and not s:
+        raise AuthError(f"{what} 가 비었다", status_code=422)
+    return pii.mask_text(redact_text(s)) or ""
+
+
+@router.post("/admin/knowledge")
+async def admin_knowledge_add(request: Request, principal: Principal = Depends(get_current_principal), settings: Settings = Depends(enabled),
+                              _csrf: None = Depends(require_csrf)) -> dict:
+    """분석가가 후보를 올린다 — {title, question, answer, event_ids?, agent_key?, note?}. 글은 서버가 한 번 더 가린다(비밀 · 개인정보)."""
+    ensure(principal, ANALYST)
+    try:
+        body = json.loads((await request.body()).decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise AuthError("본문이 UTF-8 JSON 이 아니다", status_code=422) from exc
+    if not isinstance(body, dict):
+        raise AuthError("본문은 JSON 객체여야 한다", status_code=422)
+    ids = body.get("event_ids") or []
+    if not isinstance(ids, list) or len(ids) > 50 or not all(isinstance(i, str) and 0 < len(i) <= 40 for i in ids):
+        raise AuthError("event_ids 는 원장 id 50개 이하의 목록", status_code=422)
+    st = store_of(request.app, settings)
+    got = await asyncio.to_thread(st.knowledge_add, proposed_by=_who(principal), title=_kn_text(body.get("title"), 200, "title"),
+                                  question=_kn_text(body.get("question"), 4000, "question"), answer=_kn_text(body.get("answer"), 20000, "answer"),
+                                  event_ids=ids, agent_key=_str(body.get("agent_key"), 120, "agent_key") or None,
+                                  note=_kn_text(body.get("note"), 1000, "note", required=False) or None)
+    logger.info("상호작용 — 지식 후보 올림: %s by %s(근거 %d)", got["id"], _who(principal), got["sources"])
+    return got
+
+
+async def _send(st: InteractionStore, settings: Settings, cid: str, expect: tuple[str, ...]) -> dict:
+    cand = await asyncio.to_thread(st.knowledge_get, cid)
+    try:
+        res = await analysis.send_knowledge(settings, cand)
+    except analysis.SendOff as exc:
+        return {"state": cand["state"], "sent": False, "why": str(exc)}
+    except Exception as exc:  # noqa: BLE001 — 까닭을 후보에 남긴다(승인은 그대로)
+        why = str(exc)[:300]
+        await asyncio.to_thread(st.knowledge_set, cid, expect=expect, state="send_failed", send_error=why)
+        return {"state": "send_failed", "sent": False, "why": why}
+    await asyncio.to_thread(st.knowledge_set, cid, expect=expect, state="sent", sent_at=int(time.time()), aidh_record=res, send_error=None)
+    logger.info("상호작용 — 지식 후보 %s 를 AIDataHub 기록 %s 로 보냈다(%s)", cid, res["id"], res.get("action"))
+    return {"state": "sent", "sent": True, "record": res}
+
+
+@router.post("/admin/knowledge/{cid}/decide")
+async def admin_knowledge_decide(cid: str, request: Request, principal: Principal = Depends(get_current_principal),
+                                 settings: Settings = Depends(enabled), _csrf: None = Depends(require_csrf)) -> dict:
+    """승인자가 정한다 — {verdict: approve|reject, note?}. 올린 사람은 자기 후보를 승인하지 못한다(두 사람 — IX-27). 승인하면 AIDataHub 로 보낸다
+    (키가 없으면 승인으로 남는다)."""
+    ensure(principal, APPROVER)
+    try:
+        body = json.loads((await request.body()).decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError):
+        body = {}
+    verdict = body.get("verdict") if isinstance(body, dict) else None
+    if verdict not in ("approve", "reject"):
+        raise AuthError("verdict 는 approve · reject 중 하나", status_code=422)
+    st = store_of(request.app, settings)
+    cand = await asyncio.to_thread(st.knowledge_get, cid)
+    if cand is None:
+        raise AuthError("없는 후보다", status_code=404)
+    who = _who(principal)
+    if cand["proposed_by"] == who:
+        raise AuthError("올린 사람은 자기 후보를 승인 · 반려하지 못한다(다른 승인자가 정한다)", status_code=403)
+    note = _kn_text(body.get("note"), 1000, "note", required=False) or None
+    ok = await asyncio.to_thread(st.knowledge_set, cid, expect=("proposed",), state="approved" if verdict == "approve" else "rejected",
+                                 decided_by=who, decided_at=int(time.time()), decide_note=note)
+    if not ok:
+        raise AuthError("이미 정한 후보다", status_code=409)
+    logger.info("상호작용 — 지식 후보 %s %s by %s", cid, "승인" if verdict == "approve" else "반려", who)
+    if verdict == "reject":
+        return {"state": "rejected"}
+    return await _send(st, settings, cid, ("approved",))
+
+
+@router.post("/admin/knowledge/{cid}/send")
+async def admin_knowledge_send(cid: str, request: Request, principal: Principal = Depends(get_current_principal),
+                               settings: Settings = Depends(enabled), _csrf: None = Depends(require_csrf)) -> dict:
+    """승인됐는데 보내지 못한(키가 없던 · 실패한) 후보를 다시 보낸다."""
+    ensure(principal, APPROVER)
+    st = store_of(request.app, settings)
+    cand = await asyncio.to_thread(st.knowledge_get, cid)
+    if cand is None:
+        raise AuthError("없는 후보다", status_code=404)
+    if cand["state"] not in ("approved", "send_failed"):
+        raise AuthError("승인됐고 아직 보내지 않은 후보만 보낸다", status_code=409)
+    return await _send(st, settings, cid, ("approved", "send_failed"))
+
+
+# 한 마디 경로(/admin/{eid})는 맨 끝에 둔다 — 앞에 두면 /admin/aggregate · /admin/knowledge 같은 창구를 원장 id 로 먼저 집는다.
 @router.get("/admin/{eid}", response_model=None)
 def admin_get(eid: str, request: Request, raw: bool = False, principal: Principal = Depends(get_current_principal),
               settings: Settings = Depends(enabled)) -> dict | PlainTextResponse:

@@ -32,7 +32,7 @@ export function AppHeader() {
   const sheetRef = useRef<HTMLElement>(null);
   useEffect(() => setSheet(false), [pathname]);
   const isAdmin = Boolean(user?.groups.includes('portal-admin'));
-  // 상호작용 기록(docs/interaction-data) — 이 박스가 켰을 때만 '내 기록'(모두) · '상호작용 기록'(분석가만 — 관리자 전권에 딸려 오지 않는다) 메뉴
+  // 상호작용 기록(docs/interaction-data) — 이 박스가 켰을 때만 '내 기록'(모두) · '상호작용 기록'(분석가 · 승인자 · 관리자 — 원문은 분석가만) 메뉴
   const ix = useInteractionStatus(Boolean(user));
   // 심의 보고서를 RA 시스템 공간에 올리는 단추를 그릴지 — 한 탭에 한 번 미리 묻는다(결과 카드는 그리면서 묻지 않는다, docs/ra-delib-standard)
   const canRa = can('plat:reportarchive');
@@ -105,7 +105,8 @@ export function AppHeader() {
           { to: '/admin/llm-status', label: 'LLM · GPU 현황' },
         ]
       : []),
-    ...(ix?.analyst ? [{ to: '/admin/interactions', label: '상호작용 기록' }] : []),
+    // 분석가(원문) · 승인자(지식 후보) · 관리자(가공층 집계 — 원문 없음, docs/interaction-data M6)
+    ...(ix && (ix.analyst || ix.approver || isAdmin) ? [{ to: '/admin/interactions', label: '상호작용 기록' }] : []),
   ];
   const account: Item[] = [
     { to: '/access', label: '내 권한' },
