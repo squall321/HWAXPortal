@@ -22,6 +22,11 @@
 
 entries:
   - date: 2026-12-01
+    title: 기술 — 온톨로지 조회가 부품의 결함 목록 다음 호출을 함께 알려 줍니다
+    tag: 기술
+    items:
+      - "개인 Claude 의 온톨로지 조회(ontology_lookup)가 부품을 찾으면 FailureTrace 에서 그 부품의 PLM 결함 목록을 부를 다음 호출도 함께 알려 줍니다(코어 어휘표 lookup 줄 목록 꼴 — 요청 HP-82, 게이트웨이 OL-6 판과 함께 받습니다)."
+  - date: 2026-12-01
     title: "'/보고서' 와 분석 루틴 RA 초안에 그림이 실립니다"
     tag: 챗
     items:
