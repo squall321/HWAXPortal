@@ -1198,6 +1198,42 @@ def _is_delib_message(message: str | None) -> bool:
     return (message or "").strip().startswith(_DELIB_TRIGGERS)
 
 
+# '/보고서' 트리거 — 에이전트 서버 deliberation.REPORT_TRIGGERS 와 같다(tests/test_report_upload_images.py 가 형제 리포의 실제 값과 대조한다).
+# 그 턴에만 올린 그림의 주인을 확인해 싣는다(_report_images) — 보고서를 만드는 판정은 에이전트 서버가 한다.
+_REPORT_TRIGGERS = ("/보고서", "/report")
+
+
+def _is_report_message(message: str | None) -> bool:
+    return (message or "").strip().startswith(_REPORT_TRIGGERS)
+
+
+async def _report_images(request: Request, body: "ChatRequest", principal: Principal) -> list[str] | None:
+    """'/보고서' 턴에 실을 사람이 올린 그림(docs/report-figures RF-43) — 이 대화의 서버 사본(주인만 — conv_store.get)의 답 meta.user_images 에
+    남은 주소 가운데 이번 이력이 가리키는 것. 에이전트 서버는 이력 사람 항목의 images 가운데 이 안의 것만 보고서 그림 칸으로 싣는다 — 이력은
+    브라우저가 보내므로 그것만으로는 남의 그림 · 다른 대화의 그림을 가려내지 못한다(주소 꼴만 본다).
+    다른 턴이거나 이력에 그림이 없으면 None — 칸을 싣지 않는다(요청이 종전 그대로). 대화 id 가 없거나 · 서버 사본이 없거나 · 남의 대화거나 · 저장소를
+    읽지 못하면 빈 목록이다(닫힌 쪽 — 에이전트 서버가 그 그림 자리에 까닭을 남긴다)."""
+    if not _is_report_message(body.message):
+        return None
+    want = {u for m in body.history for u in (m.images or [])}
+    if not want:
+        return None
+    if not body.conversation_id:
+        return []
+    try:
+        conv = await asyncio.to_thread(_conv(request).get, body.conversation_id, principal.subject)
+    except Exception:  # noqa: BLE001 — 저장소 잠금 · 디스크 오류 — 확인하지 못한 그림은 싣지 않는다(턴은 막지 않는다)
+        logger.warning("'/보고서' — 올린 그림의 주인을 확인하지 못했다(대화 저장소) sub=%s", principal.subject, exc_info=True)
+        return []
+    owned: list[str] = []
+    for m in (conv or {}).get("messages") or []:
+        meta = m.get("meta") if isinstance(m.get("meta"), dict) else {}
+        for u in meta.get("user_images") or []:
+            if isinstance(u, str) and u in want and u not in owned:
+                owned.append(u)
+    return owned
+
+
 async def _engine_takes_as_of(client: httpx.AsyncClient, settings: Settings) -> bool | None:
     """떠 있는 에이전트 서버가 심의 기준일(delib_opts.as_of)을 받는 판인가 — /health 의 delib_as_of(에이전트 서버 wt1031/ha11). 참 · 거짓,
     답이 없거나 못 읽으면 None(모른다). 옛 판에는 그 칸이 없다(거짓으로 읽는다)."""
@@ -1285,7 +1321,7 @@ def _relay_ui_host(request: Request, body: "ChatRequest", principal: Principal, 
 async def _relay_stream(
     body: "ChatRequest", principal: Principal, audit: AuditLog,
     settings: Settings, client: httpx.AsyncClient, user_pat: str | None = None, affiliation: str = "",
-    ui_host: bool = False, insights: dict | None = None,
+    ui_host: bool = False, insights: dict | None = None, report_images: list[str] | None = None,
 ) -> AsyncIterator[bytes]:
     """Relay the remote Agent Server's SSE stream byte-for-byte to the browser.
 
@@ -1351,6 +1387,8 @@ async def _relay_stream(
         payload["documents"] = [d.model_dump() for d in body.documents]
     if body.images:  # 올린 그림 — 에이전트 서버가 저장하고 주소를 돌려준다(user_images)
         payload["images"] = [i.model_dump() for i in body.images]
+    if report_images is not None:  # '/보고서' 에 실을 올린 그림 — 이 대화의 서버 사본에서 확인한 주소만(_report_images, RF-43). 빈 목록도 뜻이 있다
+        payload["report_images"] = report_images
     if body.conversation_id:  # 서버 대화 id — 에이전트가 챗 LLM 호출의 대화 머리(X-Session-Affinity)로만 쓴다(docs/request-1029 W-1)
         payload["conversation_id"] = body.conversation_id
     if ui_host:  # 패널을 그리는 화면의 턴(HA-20) — 부르는 쪽(_relay_ui_host)이 손잡이 · 권한 · 세션 · 글자를 다 봤다
@@ -3470,6 +3508,8 @@ async def chat(
     # 자동 파이프라인 실행 → 심의 다리(AP-32) — 같은 자리 · 같은 차례(퍼밋을 잡기 전 거절)
     if body.delib_opts is not None and body.delib_opts.auto_run:
         await _attach_auto_run(request, body, principal)
+    # '/보고서' 에 실을 올린 그림의 주인 확인(RF-43) — 이 대화의 서버 사본에서. 다른 턴은 None(요청 그대로)
+    report_images = await _report_images(request, body, principal)
     relay_ui = _relay_ui_host(request, body, principal, settings)    # 패널 표지를 실을까(HA-20) — 서버 사본의 포인터도 이 턴만 모은다
     sem = _sem(request)
     audit = _audit(request)
@@ -3519,7 +3559,8 @@ async def chat(
             _aff = _wiki.known_affiliation(request)
             source = _relay_stream(body, principal, audit, settings, _agent_client(request),
                                    _chat_user_pat(request.app.state.keystore, settings, principal),
-                                   _aff, ui_host=relay_ui, insights=_insight_ctx(request, principal, _aff, settings))
+                                   _aff, ui_host=relay_ui, insights=_insight_ctx(request, principal, _aff, settings),
+                                   report_images=report_images)
 
         # conversation_id 가 있으면 이 대화(서버 정본)에 user 를 먼저 저장하고, 스트림을 훑어
         # assistant 최종 텍스트를 모아 종료 시 저장한다(웹에서 GLM 이어가기가 서버에 남게).
