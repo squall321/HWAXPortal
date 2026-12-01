@@ -441,6 +441,10 @@ class Settings(BaseSettings):
     # 못 얻고, 카드 대조 수천 건이 챗을 막는다(P-14). 줄을 세우는 곳은 엔진 관문(CARD_REVIEW_CONCURRENCY 4) 하나이고, 리스크 앱
     # 검토 워커(HWAXRISK_REVIEW_CONCURRENCY 4)보다 넉넉히 둔다(docs/risk-review-redesign/M2.md 4.5).
     card_review_max_streams: int = 12
+    # PC 에이전트 GLM 길(docs/local-workspace PLAN §3 · LW-8) — 박스 스위치. 기본 꺼짐 — 끄면 /agent/pc-llm/* 가 404 이고 토큰 화면에 실행기 칸이 없다.
+    # PC 의 Claude Code 가 요청마다 긴 시스템 프롬프트 · 도구 정의를 보내 공용 GLM 에 심의 못지않은 부하를 준다 — 켜는 것은 운영자다(infra/.env 의
+    # PC_LLM_ENABLED=1 — start.sh 가 넘긴다). 켜도 권한 feat:pc-llm(grant_only — 사람마다)이 있는 사람만 쓴다. 한도는 에이전트 서버(PC_LLM_*)가 건다.
+    pc_llm_enabled: bool = False
     agent_audit_log_path: str = "secrets/agent_audit.sqlite"  # who/when/which tool (Phase 1)
     # 정문 nginx 접근 로그(회전본은 같은 이름 뒤에 붙는다) — 관리자 접속 이력이 계정별 요청을 찾는다(docs/access-history).
     # 컨테이너에서는 리포가 /workspace 라 backend 기준 상대경로로 닿는다.
