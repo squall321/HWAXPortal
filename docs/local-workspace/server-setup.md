@@ -113,14 +113,14 @@ unset T
 
 「파일 용량 제한 같은 건 모두 없애라」. 이 판에서 바뀐 것과 cae00 이 할 일이다.
 
-- **nginx** — `client_max_body_size` 가 전역 · 큰 파일 묶음(ste · apps · heax-hub · report-archive · odb-hub) 모두 `0`(상한 없음, 종전 10240m)이다.
+- **nginx** — `client_max_body_size` 가 전역 · 큰 파일 묶음(ste · apps · heax-hub · report-archive · odb-hub) · SimFlow · stcx LLM 모두 `0`(상한 없음, 종전 10240m · 600m · 200m)이다.
   conf 를 다시 지어 다시 읽혀야 먹는다.
 
   ```bash
   cd ~/Projects/HWAXPortal && ./infra/scripts/gen-nginx-conf.sh
   apptainer exec instance://hwax_nginx nginx -c /workspace/infra/nginx/hwax.conf -t \
     && apptainer exec instance://hwax_nginx nginx -c /workspace/infra/nginx/hwax.conf -s reload   # -c 필수(pid 경로)
-  grep -n 'client_max_body_size' infra/nginx/hwax.conf      # 0 · 600m(simflow) · 200m(stcx-llm) 만 남아야 한다
+  grep -n 'client_max_body_size' infra/nginx/hwax.conf      # 모두 0 이어야 한다(SimFlow 600m · stcx LLM 200m 도 12-01 에 0 — LW-16)
   ```
 
   update-all · start.sh 도 conf 를 다시 짓는다(start.sh 는 nginx 인스턴스가 이미 떠 있으면 다시 읽히지 않는다 — 위 reload 가 확실하다).
@@ -130,7 +130,7 @@ unset T
 - **PC GLM 창구** — 본문 크기 상한이 없다(계획 첫 판의 32 MiB 를 걷었다).
 - **걷지 못하는 것 — 하위 앱이 스스로 거는 상한.** Report Archive 의 업로드 상한 · SimFlow 의 입력 상한 · ste 의 `STE_MAX_UPLOAD_MB` 처럼 그 앱의
   설정이다. 이 변경으로 걷히지 않고, 넘으면 그 앱의 거절이 화면에 그대로 간다. 걷으려면 그 앱의 운영 쪽에서 바꾼다. nginx 의 simflow(600m) ·
-  stcx-llm(200m) location 값도 그 상대의 상한에 맞춘 것이라 그대로 두었다.
+  stcx-llm(200m) location 값은 그 상대의 상한을 베낀 포털 쪽 값이라 0 으로 걷었다 — 상대가 스스로 거는 상한이 그대로 막는다(LW-16).
 - **위험** — 버퍼링이 켜진 경로(`/agent/` · `/mcp-gw/` · 포털 `/` · 묶음이 없는 라우트)는 본문을 `/tmp/hwax-nginx-body` 에 다 받은 뒤 넘긴다.
   상한이 없으니 디스크가 바깥 경계다 — `/` 파티션이 찬 박스는 큰 업로드 하나로 다른 서비스까지 멈출 수 있다. 올리기 스테이징(`UPLOAD_STAGING_DIR`)도
   같다. `df -h / ` 를 한 번 본다.
