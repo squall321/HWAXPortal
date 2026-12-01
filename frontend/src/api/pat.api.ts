@@ -45,6 +45,19 @@ export async function fetchOffloadBox(): Promise<OffloadBox> {
   return (await res.json()) as OffloadBox;
 }
 
+// PC 에이전트 GLM 길(docs/local-workspace PLAN §3.4) — 이 박스의 스위치(PC_LLM_ENABLED)와 내 권한(feat:pc-llm, 운영자가 사람마다). 둘 다 참일 때만
+// 토큰 화면이 「Claude Code 를 사내 GLM 으로」 칸을 그린다. 못 읽으면(옛 백엔드 · 오류) 칸을 그리지 않는다.
+export interface PcLlmBox {
+  enabled: boolean;
+  eligible: boolean;
+}
+
+export async function fetchPcLlmBox(): Promise<PcLlmBox> {
+  const res = await apiFetch('/auth/pat/pc-llm');
+  if (!res.ok) throw new Error(`PC 에이전트 GLM 길 스위치를 읽지 못했습니다 (${res.status})`);
+  return (await res.json()) as PcLlmBox;
+}
+
 // 배열 detail(검증 오류)도 읽는 공용 구현을 쓴다 — 사본을 두면 한쪽만 고쳐진다.
 const detailMessage = errorDetail;
 

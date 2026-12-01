@@ -4,9 +4,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   createPat,
   fetchOffloadBox,
+  fetchPcLlmBox,
   listPats,
   revokePat,
   type OffloadBox,
+  type PcLlmBox,
   type PatCreated,
   type PatMeta,
   type ServicePatCreated,
@@ -193,6 +195,10 @@ export default function TokenPage() {
       ? hubView.purposes.filter((k) => !hubView.unknown_purposes.includes(k))
       : [];
   const pinView = pinPurpose && pinKeys.length > 0 ? `purpose:${pinKeys.join(',')}` : null;
+  // PC 에이전트 GLM 길(docs/local-workspace §3.4) — 박스 스위치 · 내 권한(null = 못 읽음 → 칸을 그리지 않는다)과 실행기 배치 만들기 상태
+  const [pcLlm, setPcLlm] = useState<PcLlmBox | null>(null);
+  const [glmBusy, setGlmBusy] = useState(false);
+  const [glmError, setGlmError] = useState<string | null>(null);
 
   // 인증서만 따로(10-20 사용자 요청) — 배치를 못 쓰는 PC · 손으로 설정하는 사람 몫이라 토큰을 발급하지 않아도 받는다.
   // 링크(<a download>)로 걸지 않고 받아서 PEM 인지 본 뒤 저장한다 — 실패를 화면에 말하고, 오류 응답이 .crt 이름으로 저장되지 않게.
@@ -215,6 +221,27 @@ export default function TokenPage() {
     }
   };
 
+  // 배치에 심을 포털 인증서(PEM) — 공개 루트에 닿는 포털이면 null. 설정 배치와 실행기 배치가 같은 것을 심는다.
+  const portalPem = async (): Promise<string | null> => {
+    if (!needsCa) return null;
+    if (!caAvailable)
+      throw new Error(
+        '서버에 발급 CA 체인이 없어 연결 설정을 만들 수 없습니다 — 운영자 조치가 필요합니다.',
+      );
+    const r = await fetch(caUrl);
+    if (!r.ok) throw new Error(`인증서를 받지 못했습니다 (HTTP ${r.status}).`);
+    return r.text();
+  };
+
+  const saveBat = (bat: string, filename: string) => {
+    const url = URL.createObjectURL(new Blob([bat], { type: 'application/octet-stream' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   // 배치파일은 브라우저에서 만든다 — 평문 토큰을 가진 곳이 여기뿐이라, 서버에 한 번만
   // 내려받게 하는 별도 상태를 두지 않아도 '발급 순간에만 가능'이 자연히 성립한다.
   const downloadBat = async () => {
@@ -222,16 +249,7 @@ export default function TokenPage() {
     setBatBusy(true);
     setBatError(null);
     try {
-      let pem: string | null = null;
-      if (needsCa) {
-        if (!caAvailable)
-          throw new Error(
-            '서버에 발급 CA 체인이 없어 연결 설정을 만들 수 없습니다 — 운영자 조치가 필요합니다.',
-          );
-        const r = await fetch(caUrl);
-        if (!r.ok) throw new Error(`인증서를 받지 못했습니다 (HTTP ${r.status}).`);
-        pem = await r.text();
-      }
+      const pem = await portalPem();
       // 사내 프록시는 박스 설정을 발급 응답으로 받는다(공개 리포에 주소를 두지 않는다 — 11-24).
       const bat = SNIP.buildSetupBat(
         created.token,
@@ -242,17 +260,25 @@ export default function TokenPage() {
         share ? (shareAuto ? 'auto' : 'command') : 'off',
         pinView,
       );
-      const blob = new Blob([bat], { type: 'application/octet-stream' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'hwax-claude-setup.bat';
-      a.click();
-      URL.revokeObjectURL(url);
+      saveBat(bat, 'hwax-claude-setup.bat');
     } catch (err) {
       setBatError(err instanceof Error ? err.message : '배치파일을 만들지 못했습니다.');
     } finally {
       setBatBusy(false);
+    }
+  };
+
+  // 「Claude Code 를 사내 GLM 으로」 — 실행기(%USERPROFILE%\.hwax\hwax-glm.cmd)를 쓰는 배치. 설정 배치처럼 이 화면의 평문 토큰으로만 만든다.
+  const downloadGlmBat = async () => {
+    if (!created || glmBusy) return;
+    setGlmBusy(true);
+    setGlmError(null);
+    try {
+      saveBat(SNIP.buildGlmBat(created.token, created.name, await portalPem()), 'hwax-glm-setup.bat');
+    } catch (err) {
+      setGlmError(err instanceof Error ? err.message : '배치파일을 만들지 못했습니다.');
+    } finally {
+      setGlmBusy(false);
     }
   };
 
@@ -296,6 +322,10 @@ export default function TokenPage() {
       .catch(() => {});
     fetchShareBox()
       .then(setShareBox)
+      .catch(() => {});
+    // 못 읽으면 칸을 그리지 않는다(PC 에이전트 GLM 길 — 꺼짐과 같다)
+    fetchPcLlmBox()
+      .then(setPcLlm)
       .catch(() => {});
     // 못 읽으면(게이트웨이 불통) 목적 고정 칸이 꺼진 채로 보인다 — 배치는 포털 설정을 따르는 종전 꼴로 만든다
     fetchHubView()
@@ -694,6 +724,45 @@ export default function TokenPage() {
                       label="Claude Desktop (claude_desktop_config.json)"
                       text={SNIP.claudeDesktopSnippet(created.token, null, pinView)}
                     />
+                  </>
+                )}
+
+                {/* PC 에이전트 GLM 길(docs/local-workspace §3.4) — 박스가 켰고 운영자가 이 사람에게 준 때만. 창구가 다시 본다 */}
+                {pcLlm?.enabled && pcLlm.eligible && (
+                  <>
+                    <h3>Claude Code 를 사내 GLM 으로</h3>
+                    <div className="tok-setup">
+                      <b>내 PC 의 Claude Code 를 모델만 사내 GLM 으로 띄우는 실행기(hwax-glm)입니다.</b> 로컬 파일 ·
+                      HWAX MCP 도구는 지금처럼 쓰고, Claude 토큰은 쓰지 않습니다. 이 파일에도 위 토큰이 들어 있어{' '}
+                      <b>지금 이 화면에서만</b> 만들 수 있습니다.
+                      <div className="tok-hint">
+                        윈도우 — 받은 배치를 실행하면 <code>%USERPROFILE%\.hwax\hwax-glm.cmd</code> 를 쓰고 그 폴더를 사용자
+                        PATH 에 더합니다. 새 터미널에서 <code>hwax-glm</code> 으로 띄웁니다. <b>보통 <code>claude</code> 는 그대로
+                        Claude 입니다</b> — 실행기로 띄운 창만 GLM 입니다.
+                      </div>
+                      <div className="tok-hint">
+                        <b>Claude Desktop 은 모델을 바꿀 수 없어 이 길에 없습니다</b> — Claude Code(터미널 CLI)만입니다. VS Code
+                        확장은 그 확장의 환경 변수 설정에 아래 셸 꼴과 같은 값을 넣습니다.
+                      </div>
+                      <div className="tok-actions">
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          onClick={() => void downloadGlmBat()}
+                          disabled={glmBusy || blocked}
+                          title={blocked ? '인증서 판정 · 운영자 조치 전에는 만들지 않습니다' : undefined}
+                        >
+                          {glmBusy ? '만드는 중…' : '실행기 배치파일 내려받기 (.bat)'}
+                        </button>
+                      </div>
+                      {glmError && <div className="tok-danger">{glmError}</div>}
+                    </div>
+                    {!blocked && (
+                      <CopyBlock
+                        label="macOS · Linux (bash · zsh) — 셸 설정 파일에 붙여 넣는 hwax-glm 함수"
+                        text={SNIP.glmShellSnippet(created.token, needsCa)}
+                      />
+                    )}
                   </>
                 )}
 
