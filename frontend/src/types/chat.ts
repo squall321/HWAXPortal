@@ -515,6 +515,21 @@ export interface ConfirmCard {
   decline_text: string;
 }
 
+/** 사람이 연 PC 폴더(포털 ChatRequest.local_folder — docs/local-workspace §2.2). 폴더가 열려 있을 때만 싣는다. */
+export interface LocalFolderWire {
+  name: string;
+  write: boolean;
+}
+
+/** 에이전트가 부른 폴더 도구(SSE local_call) — 브라우저가 연 폴더에서 실행하고 /agent/local/result 로 답한다. 같은 id 에 한 번만 답한다. */
+export interface LocalCallEvent {
+  id: string;
+  op: 'list' | 'read' | 'search' | 'write' | 'download' | 'upload' | string;
+  args?: Record<string, unknown>;
+  /** 에이전트가 답을 기다리는 시간(초). 쓰기 · 받기 카드는 이 안에서 저절로 거절한다. */
+  timeout_s?: number;
+}
+
 // 대화 한 건 — localStorage('hwax.chat.*') 영속 단위 (chatStore.ts가 직렬화 담당).
 export interface Conversation {
   id: string;

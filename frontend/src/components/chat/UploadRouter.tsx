@@ -14,7 +14,7 @@ import type { UploadNotice } from './uploadNotice';
 /** 바이트 → MB(소수 한 자리). */
 const mb = (n: number) => (n / (1024 * 1024)).toFixed(1).replace(/\.0$/, '');
 
-export function UploadRouter({ staged, onClose, onFill, onDispatched, onAttachDoc }: {
+export function UploadRouter({ staged, onClose, onFill, onDispatched, onAttachDoc, initialPick }: {
   staged: StagedFile;
   onClose: () => void;
   /** 문서 갈래(RA · AIDH) 성공 뒤 — 지시문을 입력창에(auto 면 비어 있을 때만) · 대화에 알림(docs/chat-ppt A1 · A2). */
@@ -22,13 +22,15 @@ export function UploadRouter({ staged, onClose, onFill, onDispatched, onAttachDo
   onDispatched?: (n: UploadNotice) => void;
   /** 이 대화에서 분석 — 읽어 온 글을 문서 칩으로(docs/chat-ppt PP-D17). */
   onAttachDoc?: (doc: File) => Promise<string | void>;
+  /** 미리 고른 목적지(PC 폴더 올리기 — 모델이 준 destination, docs/local-workspace LW-12). 이 파일 · 이 사람에게 열린 목적지일 때만 쓴다 — 보내기는 여전히 사람이 누른다. */
+  initialPick?: string;
 }) {
   const dests = staged.destinations ?? [];
   const { pinnedApps } = useChat();
   // ⚠ 종전에는 목적지가 하나면 묻지 않고 바로 들어갔다. 목적지는 계속 는다 — 하나일 때
   // 자동으로 가면, 둘이 되는 순간 사람은 이미 "올리면 알아서 간다" 로 학습돼 있다.
   // 되돌리기 어려운 일에서 그 어긋남은 위험하다. 그래서 하나여도 고르게 한다.
-  const [picked, setPicked] = useState<string>('');
+  const [picked, setPicked] = useState<string>(() => (initialPick && dests.some((d) => d.id === initialPick) ? initialPick : ''));
   // 지금 고른 전문가가 그 앱의 운영자면 그쪽을 추천으로 앞세운다(고르는 건 여전히 사람).
   const recApp = dests.find((d) => (DEST_APPS[d.id] ?? []).some((a) => pinnedApps.includes(a)))?.id;
   // 그림 · 차트 · 노트가 있는 덱이면 정밀 변환을 앞에 둔다 — 'Report Archive 로 보내기' 는 그 셋을 뺀다(docs/request-1125 IR-06). 고르는 건 사람이다.

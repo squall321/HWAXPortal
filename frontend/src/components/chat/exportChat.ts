@@ -1,6 +1,10 @@
 // 대화 이력 내보내기 — (1) 보이는 그대로의 자기완결 HTML(렌더된 DOM + 사이트 CSS 인라인),
 // (2) 구조화 JSON(메시지·활동·심의 라운드/표결까지 스키마화). 서버 왕복 없이 브라우저에서 생성.
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { Conversation, DelibTurn, Message } from '../../types/chat';
+import { config } from '../../config';
+import { fetchSameOrigin } from '../../api/localFolder.api';
+import { filenameFrom, folderOpen, saveIntoFolder } from './localFolder';
 
 const iso = (ms?: number) => (ms ? new Date(ms).toISOString() : undefined);
 
@@ -19,15 +23,60 @@ function stamp(): string {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
-export function downloadBlob(filename: string, blob: Blob): void {
-  const url = URL.createObjectURL(blob);
+/** 브라우저 받은 파일함으로 — 챗 영역 밖(body)에 단 임시 링크라 아래 가로채기에 다시 걸리지 않는다. */
+function browserDownload(href: string, filename: string): void {
   const a = document.createElement('a');
-  a.href = url;
+  a.href = href;
   a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+function blobDownload(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  browserDownload(url, filename);
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+/** 챗 화면의 내려받기. 「내 PC 폴더」가 열려 있으면 그 폴더에(같은 이름이면 ' (1)') — 사람이 누른 것이 허락이라 「쓰기 허용」과 따로다(LW-11).
+ *  폴더에 못 쓰면(권한 · 오류) 종전처럼 받는다. */
+export function downloadBlob(filename: string, blob: Blob): void {
+  if (folderOpen()) {
+    void saveIntoFolder(async () => ({ name: filename, blob })).then((ok) => {
+      if (!ok) blobDownload(filename, blob);
+    });
+    return;
+  }
+  blobDownload(filename, blob);
+}
+
+/** 챗 영역(메시지 목록)의 `<a download>` 를 누르면 — 폴더가 열려 있으면 같은 출처 주소를 그 사람의 세션으로 받아 폴더에 쓴다(발표자료 파일 등).
+ *  쓰기 권한은 받기 전에(그 클릭 안에서) 묻는다. 다른 출처 · 보조 키를 누른 클릭 · 폴더 없음은 건드리지 않는다(종전대로 받는다). */
+export function interceptFolderDownload(e: ReactMouseEvent<HTMLElement>): void {
+  if (!folderOpen() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = (e.target as Element | null)?.closest?.('a[download]') as HTMLAnchorElement | null;
+  if (!a) return;
+  let u: URL;
+  try {
+    u = new URL(a.href, window.location.href);
+  } catch {
+    return;
+  }
+  if (u.origin !== window.location.origin) return;
+  // 링크는 apiBase 를 붙여 그린다(DeckSpot) — apiFetch 가 다시 붙이므로 뗀다
+  let path = u.pathname + u.search;
+  if (config.apiBase && path.startsWith(config.apiBase)) path = path.slice(config.apiBase.length) || '/';
+  const attr = a.getAttribute('download') ?? '';
+  const href = a.href;
+  e.preventDefault();
+  void saveIntoFolder(async () => {
+    const r = await fetchSameOrigin(path);
+    if (!r.ok) throw new Error(`받지 못했습니다(HTTP ${r.status})`);
+    return { name: filenameFrom(r.headers.get('content-disposition'), path, attr), blob: await r.blob() };
+  }).then((ok) => {
+    if (!ok) browserDownload(href, attr);
+  });
 }
 
 // ── JSON 내보내기 ────────────────────────────────────────────────────────────

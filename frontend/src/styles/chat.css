@@ -4162,3 +4162,191 @@ body.dock-open .page-wide {
     animation: none;
   }
 }
+
+/* ── 웹 챗 「내 PC 폴더」(docs/local-workspace) — 도구 줄 알약 · 입력창 위 폴더 막대 · 폴더 파일 고르기 · 쓰기 · 받기 허락 카드 ── */
+/* 잠긴 「폴더 열기」 — 잠긴 단추는 풍선 글을 못 받아 바깥 칸이 까닭(title)을 쥔다 */
+.lf-pill-wrap {
+  display: inline-flex;
+}
+.lf-pill-wrap .tool-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.lf-recent .tool-pill-text {
+  max-width: 7.5rem;
+}
+.lf-wrap {
+  margin-bottom: var(--sp-2);
+}
+.lf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-13);
+}
+.lf-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+.lf-name-text {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-write {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.lf-btn {
+  height: 26px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--fg);
+  font-size: var(--fs-13);
+}
+.lf-btn:hover,
+.lf-btn[aria-expanded='true'] {
+  background: var(--surface-3);
+}
+.lf-gap {
+  flex: 1;
+}
+.lf-claude {
+  margin: var(--sp-1) 0 0;
+  color: var(--warn-fg);
+  font-size: var(--fs-12);
+}
+.lf-notice {
+  margin: var(--sp-1) 0 var(--sp-2);
+  color: var(--fg-muted);
+  font-size: var(--fs-12);
+}
+.lf-notice.is-warn {
+  color: var(--warn-fg);
+}
+.lf-pick {
+  margin-top: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  box-shadow: var(--e-2);
+}
+.lf-pick-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-13);
+}
+.lf-pick-q {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  color: var(--fg);
+  font-size: var(--fs-13);
+}
+.lf-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 16rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+}
+.lf-pick-list label {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 3px var(--sp-2);
+  cursor: pointer;
+}
+.lf-pick-list label:hover {
+  background: var(--surface-3);
+}
+.lf-pick-path {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  word-break: break-all;
+}
+.lf-pick-note {
+  margin: var(--sp-1) 0 0;
+  color: var(--fg-subtle);
+  font-size: var(--fs-12);
+}
+.lf-pick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.lf-card {
+  margin-top: 0.6rem;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-13);
+}
+.lf-card.is-overwrite {
+  border-color: var(--warn-border);
+}
+.lf-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.lf-card-path {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  word-break: break-all;
+}
+.lf-card-warn {
+  margin: var(--sp-1) 0 0;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--r-sm);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-weight: 600;
+}
+.lf-card-facts {
+  margin-top: var(--sp-1);
+  color: var(--fg-muted);
+  font-size: var(--fs-12);
+}
+.lf-card-preview {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-2);
+  max-height: 14rem;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

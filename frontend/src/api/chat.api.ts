@@ -1,6 +1,6 @@
 import { apiFetch } from './client';
 import { rejectedMessage, streamCutMessage } from '../lib/chatErrors';
-import type { AgentCatalog, ConfirmCard, ConfirmEditWire, DelibEvent, ErrorEvent, ResultBlock, RoutineEvent, RoutineRequest, StatusEvent, ThinkEvent, TokenEvent, ToolCatalog, TurnMeta, UiResourceEvent } from '../types/chat';
+import type { AgentCatalog, ConfirmCard, ConfirmEditWire, DelibEvent, ErrorEvent, LocalCallEvent, LocalFolderWire, ResultBlock, RoutineEvent, RoutineRequest, StatusEvent, ThinkEvent, TokenEvent, ToolCatalog, TurnMeta, UiResourceEvent } from '../types/chat';
 
 // Streaming chat client. EventSource cannot be used here: POST /agent/chat needs the
 // X-CSRF-Token header (double-submit) and EventSource only does GET with cookies.
@@ -42,6 +42,8 @@ export interface StreamHandlers {
   onEmbeds?: (e: { items?: unknown }) => void;
   /** 진행 카드(SSE job_card, docs/request-1125 WD-13) — 확인 뒤 건 잡 하나. 화면이 다시 거른다(chatStore.jobCardsFromMeta). */
   onJobCard?: (e: unknown) => void;
+  /** 폴더 도구(SSE local_call, docs/local-workspace) — 브라우저가 연 폴더에서 실행하고 답을 /agent/local/result 로 돌려준다. */
+  onLocalCall?: (e: LocalCallEvent) => void;
   onDone?: () => void;
   /** 프레임이 하나 올 때마다(이벤트 이름) — 서버 heartbeat(`ping`)를 포함한다. 내용이 아니라 '살아 있다' 는 신호다. */
   onSignal?: (event: string) => void;
@@ -123,6 +125,9 @@ function dispatch(frame: SseFrame, h: StreamHandlers): void {
       break;
     case 'embeds':
       h.onEmbeds?.(payload as { items?: unknown });
+      break;
+    case 'local_call':
+      h.onLocalCall?.(payload as LocalCallEvent);
       break;
     case 'error':
       h.onError?.(payload as ErrorEvent);
@@ -694,11 +699,13 @@ export async function streamChat(
     claudeEffort?: string;
     /** 확인 카드에서 바꾼 칸(docs/request-1125 WD-06) — 승인 말에만. 바꾼 칸이 없으면 싣지 않는다. */
     confirmEdit?: ConfirmEditWire;
+    /** 사람이 연 PC 폴더(docs/local-workspace) — 폴더가 열려 있을 때만. 포털이 스위치 · 권한 · 세션을 다시 본다. */
+    localFolder?: LocalFolderWire;
   } & StreamHandlers = {},
 ): Promise<void> {
   // Default = real relay (Agent Server → vLLM). Pass mode:'echo' only for local UI debugging
   // when the chat stack isn't up.
-  const { systemId, mode, history, conversationId, delibOpts, pinnedTools, pinnedApps, pinnedAgent, pinnedAgentName, pinnedAgents, searchSources, thinking, documents, images, routine, uiHost, claudeModel, claudeEffort, confirmEdit, signal, ...handlers } = opts;
+  const { systemId, mode, history, conversationId, delibOpts, pinnedTools, pinnedApps, pinnedAgent, pinnedAgentName, pinnedAgents, searchSources, thinking, documents, images, routine, uiHost, claudeModel, claudeEffort, confirmEdit, localFolder, signal, ...handlers } = opts;
   const csrf = getCookie('hwax_csrf');
   const qs = mode ? `?mode=${encodeURIComponent(mode)}` : '';
 
@@ -741,6 +748,8 @@ export async function streamChat(
       ...(claudeEffort ? { claude_effort: claudeEffort } : {}),
       // 확인 카드 고침(WD-06) — 바꾼 칸이 있을 때만. 포털이 꼴을 보고(extra=forbid) 에이전트 서버가 값을 다시 본다
       ...(confirmEdit && Object.keys(confirmEdit.set).length ? { confirm_edit: confirmEdit } : {}),
+      // 사람이 연 PC 폴더(docs/local-workspace §2.2) — 이름 · 쓰기 허용. 포털 칸은 모르는 칸을 422 로 거절한다(extra=forbid) — 두 칸만 싣는다
+      ...(localFolder ? { local_folder: { name: localFolder.name, write: localFolder.write } } : {}),
       // 분석 루틴(R3) — 포털 RoutineReq 는 모르는 칸을 422 로 거절한다(extra=forbid). 아는 칸만 골라 싣는다 — 이어서는 run_id 하나(다른 칸은
       // 서버가 안 본다 — RA 초안 올리기만 upload_ra 를 참으로 더한다), 새 실행은 id · version · inputs · 덧붙인 말(note, 비면 싣지 않는다).
       ...(routine?.run_id
