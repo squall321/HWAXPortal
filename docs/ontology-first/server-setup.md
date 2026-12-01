@@ -94,4 +94,5 @@ Q21 은 받은 뒤 다시, Q22 는 미리보기 · 입구를 켠 뒤의 지연 �
 3. **켠다.** 기준을 넘으면 `search_tuning.local.json` 에 `{"switches": {"onto_lookup_first": true}}` 를 더한다(재기동 없음 · 지우면 되돌아간다). 켜면 웹 챗의
    `search_tools` 답에도 첫 줄로 서므로 웹 챗 16문항도 함께 잰다(챗은 묶지 않고 invoke_tool 로만 닿는다).
 4. **앱 줄 더하기.** ARP · MatNexus · Report Archive 처럼 키 꼴을 확인한 앱은 `core_vocab.local.json` 의 `ontology.lookup` 에 줄을 더한다 — 꼴은 PLAN §12 ·
-   어휘표 `_doc`, 받는 타입을 좁히려면 `types`. 틀린 줄은 그 줄만 버린다.
+   어휘표 `_doc`, 받는 타입을 좁히려면 `types`. 틀린 줄은 그 줄만 버린다. 한 앱에 줄 여럿(목록 — 차례대로 · 줄마다 `types`)도 되고 틀은 안쪽 칸까지 채운다
+   (게이트웨이 OL-6 — 기본 표의 FailureTrace 가 그 꼴이다: 부품이면 결함 목록 줄을 더한다, docs/request-1125 HP-82 ②). 덧씌우기의 같은 앱 키는 목록을 통째로 바꾼다.
