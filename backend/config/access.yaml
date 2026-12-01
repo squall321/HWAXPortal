@@ -45,6 +45,9 @@ features:
   - id: upload
     label: 파일 올리기
     desc: 챗에서 파일을 올려 물성 DB·StepForge 로 보낸다(보낼 곳의 플랫폼 허가도 있어야 한다).
+  - id: local-folder
+    label: 내 PC 폴더
+    desc: 웹 챗에서 내 PC 의 폴더를 열어 챗이 그 폴더를 훑고 · 읽고 · 찾게 한다. 쓰기 · 받기는 「쓰기 허용」을 켜고 한 건마다 화면에서 허락해야 한다. 원본 파일은 서버에 저장하지 않는다(Chrome · Edge — docs/local-workspace).
   - id: api-token
     label: API 토큰 · MCP 개인 연결
     desc: Claude·스크립트에서 게이트웨이 도구를 쓰는 개인 토큰을 발급한다.

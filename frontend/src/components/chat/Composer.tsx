@@ -34,6 +34,8 @@ import { DocforgeResume } from './DocforgeResume';
 import { DeckResume } from './DeckResume';
 import { useOperatorGone } from './useOperatorGone';
 import { ClaudePicker } from './ClaudePicker';
+import { LocalFolderBar, LocalFolderPill } from './LocalFolderBar';
+import { registerUploadSink } from './localFolder';
 
 export interface ComposerHandle {
   focus: () => void;
@@ -143,10 +145,26 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const acceptExts = useMemo(() => [...new Set([...ACCEPT_EXTS, ...serverExts])], [serverExts]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [staged, setStaged] = useState<StagedFile | null>(null);
+  // PC 폴더 올리기(local_upload)가 미리 고른 목적지 — 그 스테이징에만 쓴다(사람이 붙인 다음 파일에 옮겨 붙지 않게, docs/local-workspace LW-12)
+  const [preDest, setPreDest] = useState<{ id: string; dest: string } | null>(null);
   // 창을 닫아 넣지 못한 정밀 변환 잡을 이어 본다(DocForge E15) — 이어 본 패널을 닫으면 목록을 다시 읽는다
   const [resume, setResume] = useState<DocforgeJob | null>(null);
   const [resumeTick, setResumeTick] = useState(0);
   const [upErr, setUpErr] = useState('');
+  // 모델이 부른 PC 폴더 올리기(local_upload)를 이 입력창의 올리기 흐름에 싣는다 — 스테이징 → 목적지 고르기 → 보내기는 사람이(LW-12).
+  // 심의 시작 입력창(onSubmitText)은 받지 않는다. 마지막에 단 입력창이 받는다(localFolder.registerUploadSink).
+  const intercepting = Boolean(onSubmitText);
+  useEffect(() => {
+    if (intercepting) return;
+    return registerUploadSink(async (file, dest) => {
+      const st = await uploadFile(file);
+      setComFile(null);
+      setResume(null);
+      setPreDest(dest ? { id: st.staging_id, dest } : null);
+      setStaged(st);
+      return st;
+    });
+  }, [intercepting]);
   // Office 원본을 붙였을 때 띄우는 안내 — DRM 때문에 추출은 이 PC 에서 해야 한다.
   // 이름만이 아니라 **바이트**로 갈린다 — DRM 이 브라우저에도 투명하면 평문이 읽히고,
   // 그러면 COM 추출이 필요 없다(서버가 그대로 파싱한다). 짐작하지 않고 본다.
@@ -539,6 +557,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <UploadRouter
           key={staged.staging_id}
           staged={staged}
+          initialPick={preDest?.id === staged.staging_id ? preDest.dest : undefined}
           onClose={() => setStaged(null)}
           onFill={fillInput}
           onDispatched={addUploadNotice}
@@ -615,6 +634,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           }}
         />
       )}
+      {/* 열린 PC 폴더 막대(docs/local-workspace) — 폴더 파일 올리기는 끌어 놓기와 같은 길(dropFiles)이다 */}
+      {!onSubmitText && <LocalFolderBar onUpload={dropFiles} canUpload={canUp} />}
       {upErr && (
         <div className="upl-err" role="alert">
           ⚠ {upErr}
@@ -664,6 +685,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               </button>
             </>
           )}
+          {!onSubmitText && <LocalFolderPill />}
           {can('plat:webresearch') && <SearchToggle />}
           {can('feat:thinking') && <ThinkToggle />}
           <ClaudePicker />

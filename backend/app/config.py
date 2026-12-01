@@ -436,6 +436,9 @@ class Settings(BaseSettings):
     panel_allowed_origins: str = ""
     # 패널의 ui/open-link 가 열 수 있는 출처(쉼표) — 그 앱 플랫폼의 포털 타일 주소에 더한다. 나머지는 화면이 거절한다.
     panel_link_origins: str = ""
+    # 웹 챗 「내 PC 폴더」(docs/local-workspace §2 · LW-8) — 박스 스위치, 기본 켬(폴더를 연 사람만 쓰고 부하는 보통 챗 턴과 같다). 끄면(LOCAL_FOLDER_ENABLED=0)
+    # 챗 중계가 local_folder 칸을 버리고 결과 창구(/agent/local/result)가 404 다. 켜도 권한 feat:local-folder · 세션 쿠키 요청일 때만 옮긴다.
+    local_folder_enabled: bool = True
     # 카드 대조 중계(/agent/card-review/run, 리스크 심사 재설계 M2)의 동시 수. 챗과 따로 센다 — 전용 세마포어(넘으면 429 engine_busy,
     # 30초 뒤 같은 호출)와 전용 연결 풀(이 값 + 4, limits·pack·plan 몫)이다. 챗 풀(위 64)을 같이 쓰면 챗이 차면 카드 대조가 연결을
     # 못 얻고, 카드 대조 수천 건이 챗을 막는다(P-14). 줄을 세우는 곳은 엔진 관문(CARD_REVIEW_CONCURRENCY 4) 하나이고, 리스크 앱

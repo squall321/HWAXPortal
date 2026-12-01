@@ -24,6 +24,7 @@ from app.access import routes as access_routes
 from app.access.policy import AccessPolicy, sso_default_problems
 from app.agent import routes as agent_routes
 from app.agent import panel as agent_panel   # MCP Apps 패널 호스트(docs/request-1027 HP-42 — 손잡이 MCP_APPS_HOST 기본 꺼짐)
+from app.agent import local_folder as agent_local_folder  # 웹 챗 「내 PC 폴더」 결과 창구 · 상태(docs/local-workspace — 박스 스위치 LOCAL_FOLDER_ENABLED 기본 켬)
 from app.agent import wda_deck as agent_deck  # 발표자료로 — RA 보고서를 WebDesignAgents 로(docs/wda-deck — 박스 스위치 WDA_DECK_ENABLED 기본 꺼짐)
 from app.agent import report_figures as agent_figures  # 도구 그림을 그 사람 명의로 RA 보고서에(docs/report-figures)
 from app.agent import risk_report as agent_risk_report  # 리스크 심사 종합 보고서 판을 그 사람 명의로 RA 초안으로(docs/risk-review-redesign — 리스크 앱의 스위치가 기본 꺼짐)
@@ -339,6 +340,7 @@ app.include_router(mail_routes.router)
 app.include_router(mcp_routes.router)
 app.include_router(agent_routes.router)
 app.include_router(agent_panel.router)
+app.include_router(agent_local_folder.router)
 app.include_router(agent_deck.router)
 app.include_router(agent_figures.router)
 app.include_router(agent_risk_report.router)

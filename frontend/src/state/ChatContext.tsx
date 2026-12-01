@@ -40,6 +40,7 @@ import { panelPointer } from '../components/chat/panels';
 import { UI_HOST_TOKEN } from '../lib/mcpApps';
 import { continueEngineJob } from '../api/engineDelib.api';
 import { claudePick } from '../components/chat/claudePick';
+import { dropApprovals, localFolderWire, runLocalCall } from '../components/chat/localFolder';
 import {
   decisionAsOf,
   delibOptsToWire,
@@ -1160,6 +1161,11 @@ export function ChatProvider({
         ...(can('feat:panels') ? { uiHost: UI_HOST_TOKEN } : {}),
         // 확인 카드에서 바꾼 칸(WD-06) — 카드의 '실행' 이 승인 말과 함께 싣는다
         ...(extra?.confirmEdit ? { confirmEdit: extra.confirmEdit } : {}),
+        // 사람이 연 PC 폴더(docs/local-workspace §2.2) — 열려 있을 때만. 포털이 스위치 · 권한 · 세션을 다시 본다
+        ...((() => {
+          const lf = localFolderWire();
+          return lf ? { localFolder: lf } : {};
+        })()),
         // 웹 챗 Claude 의 고른 모델 · 생각 깊이(CC-8) — 입력창 칸이 목록을 받은 사람만(아니면 null — 싣지 않아 박스 기본)
         ...((() => {
           const p = claudePick();
@@ -1259,6 +1265,10 @@ export function ChatProvider({
             return { ...m, jobCards: [...keep, ...got].slice(-8) };
           });
         },
+        // PC 폴더 도구(docs/local-workspace) — 브라우저가 연 폴더에서 실행하고 답을 /agent/local/result 로. 쓰기 · 받기는 이 답 아래 허락 카드를 띄운다
+        onLocalCall: (e) => {
+          void runLocalCall(e, botId);
+        },
         // 뷰어 카드(docs/chat-embeds) — 에이전트 서버가 도구 결과에서 집은 같은 출처 화면. 다시 거르고, 이 탭에서 받은 것이라 연 채로 그린다
         onEmbeds: (e) => {
           const list = embedsFromMeta(e?.items);
@@ -1279,7 +1289,10 @@ export function ChatProvider({
           if (ev === 'routine') runSeen = true; // 실행이 생겼다 — 이 턴이 실패해도 되살리지 않는다(rearm)
           if (liveRef.current) noteFrame(liveRef.current, ev, Date.now());
         },
-        onDone: () => settle((m) => ({ ...m, streaming: false, status: undefined })),
+        onDone: () => {
+          dropApprovals(botId); // 턴이 끝났다 — 에이전트는 그 카드의 답을 더 기다리지 않는다
+          settle((m) => ({ ...m, streaming: false, status: undefined }));
+        },
         });
       })().catch((err) => {
         // AbortError is expected on stop(); surface anything else.

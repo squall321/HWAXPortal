@@ -51,6 +51,7 @@ from app.config import Settings, chat_pat_ttl_s, get_settings
 from app.agent import docforge_delivery as _dfd
 from app.agent import onto_preview as _onto_preview
 from app.agent import embeds as _embeds
+from app.agent import local_folder as _local_folder
 from app.agent import mcp_delib as _mcp_delib
 from app.agent import pc_upload as _pc
 from app.agent import ra_post as _ra_post
@@ -457,6 +458,9 @@ class ChatRequest(BaseModel):
     claude_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     # 확인 카드에서 바꾼 칸(docs/request-1125 WD-06) — 승인 말과 함께 온다. 바꾼 칸이 있을 때만 에이전트 서버에 옮긴다(에이전트 서버 ChatRequest 에도 같은 칸).
     confirm_edit: ConfirmEdit | None = None
+    # 사람이 연 PC 폴더(docs/local-workspace §2.2) — {name, write}. 넓게 받고 좁게 옮긴다 — 박스 스위치 · feat:local-folder · 세션 쿠키 요청일 때만
+    # 에이전트 서버에 싣는다(_local_folder.relay_value). 에이전트 서버 ChatRequest 에도 같은 칸이 있다.
+    local_folder: _local_folder.LocalFolderIn | None = None
 
 
 # ── 서버 대화 저장소 REST ─────────────────────────────────────────────────────
@@ -1322,6 +1326,7 @@ async def _relay_stream(
     body: "ChatRequest", principal: Principal, audit: AuditLog,
     settings: Settings, client: httpx.AsyncClient, user_pat: str | None = None, affiliation: str = "",
     ui_host: bool = False, insights: dict | None = None, report_images: list[str] | None = None,
+    local_folder: dict | None = None,
 ) -> AsyncIterator[bytes]:
     """Relay the remote Agent Server's SSE stream byte-for-byte to the browser.
 
@@ -1393,6 +1398,8 @@ async def _relay_stream(
         payload["conversation_id"] = body.conversation_id
     if ui_host:  # 패널을 그리는 화면의 턴(HA-20) — 부르는 쪽(_relay_ui_host)이 손잡이 · 권한 · 세션 · 글자를 다 봤다
         payload["ui_host"] = _panel.UI_HOST_TOKEN
+    if local_folder is not None:  # 사람이 연 PC 폴더 — 부르는 쪽(_local_folder.relay_value)이 스위치 · 권한 · 세션을 다 봤다
+        payload["local_folder"] = local_folder
     if routine:  # 분석 루틴 — 채운 칸만(새 실행은 id · version · inputs · note, 이어서는 run_id, RA 초안 올리기는 run_id · upload_ra).
         # version 은 1 이상이라 참거짓으로 걸러도 된다. 빈 note · 거짓 upload_ra 도 싣지 않는다 — 칸이 없으면 실행기는 종전 그대로다
         payload["routine"] = {k: v for k, v in body.routine.model_dump().items() if v}
@@ -3511,6 +3518,7 @@ async def chat(
     # '/보고서' 에 실을 올린 그림의 주인 확인(RF-43) — 이 대화의 서버 사본에서. 다른 턴은 None(요청 그대로)
     report_images = await _report_images(request, body, principal)
     relay_ui = _relay_ui_host(request, body, principal, settings)    # 패널 표지를 실을까(HA-20) — 서버 사본의 포인터도 이 턴만 모은다
+    relay_lf = _local_folder.relay_value(request, body.local_folder, principal, settings)  # PC 폴더 칸을 실을까(docs/local-workspace)
     sem = _sem(request)
     audit = _audit(request)
     # SSE holds a worker for the stream's lifetime → cap, and reject (not queue) over the cap.
@@ -3560,7 +3568,7 @@ async def chat(
             source = _relay_stream(body, principal, audit, settings, _agent_client(request),
                                    _chat_user_pat(request.app.state.keystore, settings, principal),
                                    _aff, ui_host=relay_ui, insights=_insight_ctx(request, principal, _aff, settings),
-                                   report_images=report_images)
+                                   report_images=report_images, local_folder=relay_lf)
 
         # conversation_id 가 있으면 이 대화(서버 정본)에 user 를 먼저 저장하고, 스트림을 훑어
         # assistant 최종 텍스트를 모아 종료 시 저장한다(웹에서 GLM 이어가기가 서버에 남게).

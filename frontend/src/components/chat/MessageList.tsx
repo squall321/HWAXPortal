@@ -12,6 +12,8 @@ import { ConfirmCard } from './ConfirmCard';
 import { McpAppPanels } from './McpAppPanel';
 import { EmbedCards } from './EmbedCard';
 import { JobCards } from './JobCard';
+import { LocalWriteCards } from './LocalWriteCard';
+import { interceptFolderDownload } from './exportChat';
 import { confirmState, type ConfirmState } from './confirm';
 import { DelibView } from './DelibView';
 import { DeckNoticeTools } from './DeckNoticeTools';
@@ -214,6 +216,8 @@ function Row({ msg, card }: { msg: Message; card?: ConfirmState }) {
         )}
         {msg.error && <ErrorBlock raw={msg.error} />}
         {!msg.streaming && msg.confirm && card && <ConfirmCard card={msg.confirm} state={card} />}
+        {/* PC 폴더 쓰기 · 받기 허락 카드(docs/local-workspace) — 이 탭의 메모리에만 있다(저장 · 서버 사본에 남지 않는다) */}
+        <LocalWriteCards msgId={msg.id} />
         {!msg.streaming && msg.meta?.self_check && <CheckNote check={msg.meta.self_check} />}
       </div>
       {/* '/보고서' 저장 답 · RA 보내기 알림의 보고서를 발표자료로(docs/wda-deck) — 심의 결과는 DelibView 가 결과 카드 옆에, 분석 루틴의 RA 초안은
@@ -396,7 +400,8 @@ export function MessageList({ messages }: { messages: Message[] }) {
   const now = Date.now();
 
   return (
-    <div className="msg-wrap">
+    // 메시지 안의 <a download>(발표자료 파일 등)는 PC 폴더가 열려 있으면 그 폴더로 받는다(docs/local-workspace LW-11) — 입력창(PC 도우미 받기)은 밖이다
+    <div className="msg-wrap" onClickCapture={interceptFolderDownload}>
       <div className="chat-body" ref={bodyRef} onScroll={onScroll}>
         <div className="chat-col">
           {messages.length === 0 && (
