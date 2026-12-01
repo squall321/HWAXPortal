@@ -22,6 +22,22 @@
 
 entries:
   - date: 2026-12-01
+    title: 심의 근거로 DynaForge 보고서 묶음을 참조 한 줄로 넘길 수 있습니다
+    tag: 심의
+    items:
+      - "심의 근거(evidence)에 {ref: {kind: dynaforge_report, id: <묶음 주소>}} 한 줄을 넣으면 서버가 시작 전에 내 신원으로 DynaForge 보고서용 묶음(기준 줄 · 표 · 그림 인용)을 읽어 근거 한 항목으로 싣습니다. id 끝에 :<판> 을 붙이면 그 판을, 없으면 마지막 판을 싣고, DynaForge 인용의 dynaforge_bundle 낱말도 같은 kind 로 받습니다. 못 읽은 묶음은 빠지고 까닭이 evidence_omitted 에 남습니다."
+      - "기술 — 에이전트 서버 delib_refs 의 넷째 kind(게이트웨이 호출 별칭 heaxkooremapper_mcp_report_bundle). 인용은 source_platform dynaforge · source_kind dynaforge_report · source_version 은 묶음 판 · scope 는 묶음의 캠페인 목록입니다."
+  - date: 2026-12-01
+    title: 수정 — 같은 시각에 시작한 심의의 목록 차례가 부를 때마다 바뀔 수 있던 것을 고쳤습니다
+    tag: 수정
+    items:
+      - "심의 목록이 시작 시각이 같은 잡을 원장 파일을 고친 차례로 놓아 부를 때마다 차례가 뒤바뀔 수 있었습니다 — 이제 같은 시각이면 잡 id 차례로 놓습니다."
+  - date: 2026-12-01
+    title: 기술 — 리스크 앱 폐기 보고서가 포털 상호작용 원장에 남은 줄도 적습니다
+    tag: 기술
+    items:
+      - "리스크 앱 과제 폐기 보고서의 남는 것(remaining)에, 상호작용 원장 창구를 켠 박스(HWAXRISK_INTERACTIONS_SECRET 이 있을 때)만 '포털 상호작용 원장에 이미 옮긴 줄은 포털이 다음 수집 때 지운다' 한 줄(portal_interactions · next_collection)이 붙습니다. 창구를 켜지 않은 박스의 보고서는 그대로입니다."
+  - date: 2026-12-01
     title: 기술 — 온톨로지 조회가 부품의 결함 목록 다음 호출을 함께 알려 줍니다
     tag: 기술
     items:
