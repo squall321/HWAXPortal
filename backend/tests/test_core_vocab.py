@@ -243,7 +243,21 @@ def test_personas_를_더해도_게이트웨이_검색이_읽는_것은_같다()
 ONTO_FIELDS = {"_doc", "apps", "facts", "lookup"}
 ROW_FIELDS = {"tools", "reserve", "entry"}
 FACTS_FIELDS = {"focus", "depth", "limit", "chars"}
-LOOKUP_FIELDS = {"tool", "args", "types"}
+LOOKUP_FIELDS = {"tool", "args", "types", "_doc"}   # 게이트웨이 _onto_lookup_rows 가 받는 칸 그대로(모르는 칸이 든 줄은 버린다)
+
+
+def _lookup_rows(val) -> list:
+    """앱 하나의 lookup 값 → 줄 목록. 줄 하나(사전) 또는 줄의 목록(OL-6 · HP-82 — 차례대로, 줄마다 types 로 거른다)."""
+    return val if isinstance(val, list) else [val]
+
+
+def _deep_slots(v) -> set:
+    """args 틀이 쓰는 틀 이름 — 맨 위 글자 칸과 목록 · 사전 안쪽 글까지(게이트웨이 _onto_slots 와 같은 셈, OL-6)."""
+    if isinstance(v, str):
+        return set(re.findall(r"\{([a-z_]+)\}", v))
+    if isinstance(v, (list, dict)):
+        return set().union(*(_deep_slots(x) for x in (v.values() if isinstance(v, dict) else v)))
+    return set()
 
 
 def _agent_onto_core() -> tuple:
@@ -360,24 +374,34 @@ def test_ontology_를_더해도_입구가_없으면_게이트웨이_검색이_�
 
 def test_ontology_lookup_꼴():
     """요청 OL-3 · OF-32 — 앱 줄(apps)이 아니라 옆 칸이다. 키는 게이트웨이 백엔드 키, tool 은 원래 이름, args 의 틀은 네 칸만, types 는 고를 칸(OF-35).
-    허브 가족 형제는 key 로 다시 풀고(UUID 가 허브마다 다르다) 정본 자신은 싣지 않는다(정본 id 는 ontology_lookup 이 이미 준다)."""
+    허브 가족 형제는 key 로 다시 풀고(UUID 가 허브마다 다르다) 정본 자신은 싣지 않는다(정본 id 는 ontology_lookup 이 이미 준다).
+    앱 값은 줄 하나 또는 줄의 목록(OL-6 · HP-82) — 목록 안의 줄도 같은 꼴이고, 틀은 안쪽 글(conditions 의 value)까지 센다."""
     d = _load()
     lk = d["ontology"]["lookup"]
     assert lk and isinstance(lk, dict)
-    for key, row in lk.items():
+    for key, val in lk.items():
         assert re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,79}", key) and key != d["canonical"]["app"], key
-        assert set(row) <= LOOKUP_FIELDS and {"tool", "args"} <= set(row), (key, row)
-        assert re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,120}", row["tool"]) and row["args"], key
-        slots = {m for v in row["args"].values() if isinstance(v, str) for m in re.findall(r"\{([a-z_]+)\}", v)}
-        assert slots and slots <= {"type_slug", "key", "name", "object_id"}, (key, slots)
-        if "types" in row:
-            # 정본 어휘표에 없는 slug(mechanism · plm_model_code …)도 된다 — type 인자로 그 slug 를 직접 준 조회에 맞는다(게이트웨이 _onto_pick ·
-            # _onto_lookup_rows 와 같은 꼴, docs/request-1125 HPO-1). 어휘표 types 에 든 slug 는 적어도 하나 — 낱말 조회에도 맞게.
-            assert row["types"] and all(re.fullmatch(r"[a-z0-9_]{1,80}", t) for t in row["types"]), (key, row["types"])
-            assert set(row["types"]) & set(d["types"].values()), (key, row["types"])
+        assert isinstance(val, dict) or (isinstance(val, list) and val), (key, val)
+        for row in _lookup_rows(val):
+            _lookup_row_shape(d, key, row)
     sib = {k for k, a in d["apps"].items() if a["role"] == "sibling"}
     assert sib <= set(lk), f"형제 허브 {sorted(sib - set(lk))} 가 lookup 에 없다 — 형제는 key 로 다시 푼다"
     assert lk["heax-step_forge"]["args"].get("resolve") is True, "StepForge 는 판정(resolve)을 받는다 — 목록 첫 줄을 고르지 않는다(OF-34)"
+
+
+def _lookup_row_shape(d: dict, key: str, row) -> None:
+    """lookup 줄 하나의 꼴 — 게이트웨이 _onto_lookup_rows 가 버리지 않을 꼴(틀린 줄은 게이트웨이가 조용히 버려 next 가 빈다 — 여기서 막는다)."""
+    assert isinstance(row, dict) and set(row) <= LOOKUP_FIELDS and {"tool", "args"} <= set(row), (key, row)
+    assert re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,120}", row["tool"]) and isinstance(row["args"], dict) and row["args"], key
+    slots = _deep_slots(row["args"])
+    assert slots and slots <= {"type_slug", "key", "name", "object_id"}, (key, slots)
+    if "_doc" in row:
+        assert isinstance(row["_doc"], str) and 0 < len(row["_doc"].strip()) <= 200, (key, row["_doc"])
+    if "types" in row:
+        # 정본 어휘표에 없는 slug(mechanism · plm_model_code …)도 된다 — type 인자로 그 slug 를 직접 준 조회에 맞는다(게이트웨이 _onto_pick ·
+        # _onto_lookup_rows 와 같은 꼴, docs/request-1125 HPO-1). 어휘표 types 에 든 slug 는 적어도 하나 — 낱말 조회에도 맞게.
+        assert row["types"] and all(re.fullmatch(r"[a-z0-9_]{1,80}", t) for t in row["types"]), (key, row["types"])
+        assert set(row["types"]) & set(d["types"].values()), (key, row["types"])
 
 
 def test_ontology_lookup_은_에이전트_서버가_읽지_않는다():
@@ -392,8 +416,10 @@ def test_ontology_lookup_을_게이트웨이가_같은_차례로_읽는다():
     parse, _fns = _gateway_parse()
     d = _load()
     rows = parse(d)["onto_lookup"]
-    assert [r[0] for r in rows] == list(d["ontology"]["lookup"]), "어휘표 차례 그대로 · 한 줄도 버리지 않는다"
-    assert all(r[1] == d["ontology"]["lookup"][r[0]]["tool"] and r[2] == d["ontology"]["lookup"][r[0]]["args"] for r in rows)
+    want = [(k, r["tool"], r["args"], tuple(r["types"]) if r.get("types") else None)
+            for k, v in d["ontology"]["lookup"].items() for r in _lookup_rows(v)]
+    # 목록 줄(OL-6)을 못 받는 앞 판 게이트웨이면 FailureTrace 줄이 통째로 빠져 여기서 붉다 — 이 표와 게이트웨이를 같은 판으로 받는다.
+    assert [tuple(r) for r in rows] == want, "어휘표 차례 그대로 · 목록 줄도 차례대로 · 한 줄도 버리지 않는다"
 
 
 
@@ -408,6 +434,49 @@ def test_HPO1_HPO4_HP82_운영_박스_덧씌우기에서_옮긴_줄():
     assert lk["odb-hub"] == {"tool": "find_job", "args": {"query": "{key}"}, "types": ["plm_project", "plm_task", "plm_model_code"]}
     assert lk["fmea"]["tool"] == "find_cases_by_hub_name_tool" and lk["fmea"]["args"] == {"names": "{key}"}
     assert lk["arp"] == {"tool": "list_analyses", "args": {"model": "{key}"}, "types": ["plm_project", "plm_task", "plm_model_code"]}
-    takes = lambda slug: [k for k, r in lk.items() if "types" not in r or slug in r["types"]]  # noqa: E731
+    takes = lambda slug: [k for k, v in lk.items() if any("types" not in r or slug in r["types"] for r in _lookup_rows(v))]  # noqa: E731
     assert len(takes("failure_mode")) == 7 and len(takes("plm_task")) == 9, (takes("failure_mode"), takes("plm_task"))
-    assert isinstance(lk["failuretrace"], dict), "목록 꼴(HP-82 ②)은 게이트웨이가 받는 판(OL-6) 뒤 — 지금 게이트웨이는 목록 줄을 통째로 버린다"
+
+
+def test_HP82_FailureTrace_는_부품이면_결함_목록_줄까지():
+    """docs/request-1125 HP-82 ② — 요청서가 적은 두 줄 그대로. 첫 줄은 종전 사전 줄과 같아(부품이 아닌 개체의 FailureTrace 다음 호출은 그대로) 둘째 줄만
+    부품(part) 개체에 더 선다 — conditions 안 '{key}' 는 게이트웨이 OL-6 이 채운다."""
+    ft = _load()["ontology"]["lookup"]["failuretrace"]
+    assert ft == [
+        {"tool": "object_resolve", "args": {"type_slug": "{type_slug}", "name": "{key}"}},
+        {"tool": "objects_list", "types": ["part"],
+         "args": {"type_slug": "pd_defect", "limit": 20, "conditions": [{"field": "ref.part.key", "op": "eq", "value": "{key}"}]},
+         "_doc": "그 부품의 PLM 결함 — 수는 total, 묶음은 objects_summary"},
+    ]
+
+
+def test_HP82_게이트웨이가_부품이면_두_줄_아니면_첫_줄만_채운다():
+    """형제 리포 게이트웨이의 실제 틀 채우기(_onto_slots · _onto_fill_deep)로 FailureTrace 줄을 채운다 — 부품 개체면 두 줄이고 conditions 안 value 가
+    그 부품 key, 과제 개체면 첫 줄만(줄의 types 거르기는 _onto_next 의 규칙 — 여기서 같은 규칙으로 고른다). 게이트웨이가 OL-6 앞 판이면 함수가 없어 붉다."""
+    p = GW / "gateway.py"
+    if not p.exists():
+        pytest.skip(f"형제 리포 HWAXMcpGateway 가 없다: {p}")
+    src = p.read_text(encoding="utf-8")
+    top = {n.name: n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef)}
+    assert {"_onto_slots", "_onto_fill", "_onto_fill_deep"} <= set(top), "게이트웨이가 OL-6(목록 · 안쪽 칸 채우기) 앞 판이다"
+    slot_re = next(n for n in ast.parse(src).body if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "_ONTO_SLOT" for t in n.targets))
+    ns: dict = {"re": re}
+    exec(compile(ast.get_source_segment(src, slot_re), "gateway:_ONTO_SLOT", "exec"), ns)  # noqa: S102 — 형제 리포 원문
+    for name in ("_onto_fill", "_onto_slots", "_onto_fill_deep"):
+        exec(compile(ast.get_source_segment(src, top[name]), f"gateway:{name}", "exec"), ns)  # noqa: S102
+    ft = _lookup_rows(_load()["ontology"]["lookup"]["failuretrace"])
+
+    def fill(obj):
+        return [{"tool": r["tool"], "args": {k: ns["_onto_fill_deep"](v, obj) for k, v in r["args"].items()}}
+                for r in ft if not r.get("types") or obj["type_slug"] in r["types"]]
+
+    part = {"type_slug": "part", "key": "PRT-SHIELD_CAN", "name": "실드캔", "object_id": "u-1"}
+    assert fill(part) == [
+        {"tool": "object_resolve", "args": {"type_slug": "part", "name": "PRT-SHIELD_CAN"}},
+        {"tool": "objects_list", "args": {"type_slug": "pd_defect", "limit": 20,
+                                          "conditions": [{"field": "ref.part.key", "op": "eq", "value": "PRT-SHIELD_CAN"}]}},
+    ]
+    task = {"type_slug": "plm_task", "key": "TASK-A", "name": "과제", "object_id": "u-2"}
+    assert fill(task) == [{"tool": "object_resolve", "args": {"type_slug": "plm_task", "name": "TASK-A"}}], "types [part] 줄은 부품에만"
+    assert all(ns["_onto_slots"](r["args"]) == {"type_slug", "key"} or ns["_onto_slots"](r["args"]) == {"key"} for r in ft), \
+        "안쪽 '{key}' 를 게이트웨이가 센다 — key 없는 개체면 그 줄을 부르지 않는다"
