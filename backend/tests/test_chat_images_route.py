@@ -32,14 +32,14 @@ def test_올린_그림을_받고_에이전트_서버로_넘긴다():
     assert 'payload["images"] = [i.model_dump() for i in body.images]' in SRC
 
 
-def test_꼴_장수_크기가_틀린_그림은_막는다():
+def test_꼴_장수가_틀린_그림은_막고_크기로는_막지_않는다():
     with pytest.raises(ValidationError):
         _req(images=[{"name": "a.svg", "mime": "image/svg+xml", "data": PNG_B64}])
     with pytest.raises(ValidationError):
         _req(images=[{"mime": "image/png", "data": PNG_B64}] * (R._IMAGES_MAX + 1))
-    with pytest.raises(ValidationError):
-        _req(images=[{"mime": "image/png", "data": "A" * (R._IMAGE_B64_MAX + 1)}])
-    assert R._IMAGE_B64_MAX >= (R._IMAGE_BYTES_MAX * 4 + 2) // 3, "8MiB 그림의 base64 가 들어가야 한다"
+    # 한 장의 크기 상한은 없다(사용자 결정 12-01 「파일 용량 제한 모두 없애라」, docs/local-workspace LW-19) — 종전 상한(8MiB 의 base64)을 넘어도 받는다
+    big = "A" * ((8 * 1024 * 1024 + 2) // 3 * 4 + 1024)
+    assert _req(images=[{"mime": "image/png", "data": big}]).images[0].data == big
 
 
 def test_이력의_그림_주소는_에이전트_서버_아티팩트_꼴만():
@@ -65,15 +65,15 @@ def test_서버_대화_사본은_돌려받은_그림_주소를_답의_meta_에_�
     assert R._ARTIFACT_IMAGE_RE.fullmatch("/agent/artifacts/abc.webp") and not R._ARTIFACT_IMAGE_RE.fullmatch("/x/abc.webp")
 
 
-def test_장수_크기는_에이전트_서버_화면과_같은_수다():
-    """세 곳이 같은 수여야 한다 — 화면이 더 받으면 포털 422, 포털이 더 받으면 에이전트 서버가 건너뛴다(알리지만 사람은 왜인지 모른다)."""
+def test_장수는_에이전트_서버_화면과_같은_수다():
+    """세 곳이 같은 장수여야 한다 — 화면이 더 받으면 포털 422, 포털이 더 받으면 에이전트 서버가 건너뛴다(알리지만 사람은 왜인지 모른다).
+    한 장의 크기 상한은 화면 · 포털 둘 다 없다(LW-19) — 모델에 싣는 상한(vision MAX_BYTES)만 에이전트 서버에 남는다."""
     if not _VISION.exists():
         pytest.skip("형제 리포 HWAXAgentServer 가 없다")
     v = _VISION.read_text(encoding="utf-8")
     m_n = re.search(r'MAX_IMAGES = int\(os\.environ\.get\("VISION_MAX_IMAGES", "(\d+)"\)\)', v)
-    m_b = re.search(r'MAX_BYTES = int\(os\.environ\.get\("VISION_MAX_BYTES", str\((\d+) \* 1024 \* 1024\)\)\)', v)
-    assert m_n and m_b, "vision.py 의 상한 줄 꼴이 바뀌었다 — 이 시험도 고쳐라"
-    assert R._IMAGES_MAX == int(m_n.group(1)) and R._IMAGE_BYTES_MAX == int(m_b.group(1)) * 1024 * 1024
+    assert m_n, "vision.py 의 장수 줄 꼴이 바뀌었다 — 이 시험도 고쳐라"
+    assert R._IMAGES_MAX == int(m_n.group(1))
     f = _FRONT.read_text(encoding="utf-8")
     assert re.search(rf"^export const IMAGES_MAX = {R._IMAGES_MAX};", f, re.M)
-    assert re.search(r"^export const IMAGE_BYTES_MAX = (\d+) \* 1024 \* 1024;", f, re.M).group(1) == m_b.group(1)
+    assert "IMAGE_BYTES_MAX" not in f and not hasattr(R, "_IMAGE_BYTES_MAX"), "크기 상한은 걷었다(LW-19)"

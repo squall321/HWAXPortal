@@ -23,9 +23,12 @@ from app.config import Settings
 
 TICKET_TTL_S = 600
 OPEN_MAX = 5
-DOC_MAX_BYTES = 8 * 1024 * 1024
-SLIDES_MAX = 12                         # 에이전트 서버 그림 상한(VISION_MAX_IMAGES 기본 12)과 같다
-SLIDE_MAX_BYTES = 8 * 1024 * 1024       # 에이전트 서버 VISION_MAX_BYTES 기본값과 같다
+# 크기 상한은 두지 않는다(사용자 결정 12-01 「파일 용량 제한 모두 없애라」, docs/local-workspace LW-19). 도우미(추출기)는 표를 열 때 받은
+# doc_max_bytes · slide_max_bytes 와 스스로 견주므로 0 을 주면 이미 깔린 도우미가 모든 파일을 거절한다 — 견줌이 늘 통과하는 아주 큰 수를 준다.
+NO_LIMIT_BYTES = 1 << 50
+DOC_MAX_BYTES = NO_LIMIT_BYTES
+SLIDES_MAX = 12                         # 장수 — 에이전트 서버 그림 장수 상한(VISION_MAX_IMAGES 기본 12)과 같다(크기 상한이 아니다)
+SLIDE_MAX_BYTES = NO_LIMIT_BYTES
 PROTOCOL = 1                            # 도우미와 주고받는 꼴의 판
 HELPER_MIN = 1                          # 이보다 낮은 판의 도우미는 '설치 배치를 다시 받으라' 로 멈춘다(추출기 HWAX_DOC_HELPER)
 _KEEP_S = 3600                          # 닫힌 표의 기록을 남겨 두는 시간 — 화면이 '만료 · 받음' 을 볼 수 있게
@@ -213,9 +216,7 @@ def _front_matter(text: str) -> tuple[str, str] | None:
 
 
 def check_doc(raw: bytes) -> str:
-    """받은 글을 확인한다 — UTF-8 · 추출기 머리말(schema: hwax-doc/1). 맞으면 글을, 아니면 ValueError(사람이 읽을 까닭)."""
-    if len(raw) > DOC_MAX_BYTES:
-        raise ValueError(f"글이 {DOC_MAX_BYTES // (1024 * 1024)}MB 를 넘습니다({len(raw):,}바이트).")
+    """받은 글을 확인한다 — UTF-8 · 추출기 머리말(schema: hwax-doc/1). 맞으면 글을, 아니면 ValueError(사람이 읽을 까닭). 크기로는 거르지 않는다(LW-19)."""
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
@@ -230,8 +231,7 @@ def check_doc(raw: bytes) -> str:
 
 
 def check_slide(raw: bytes, n: int) -> None:
-    if len(raw) > SLIDE_MAX_BYTES:
-        raise ValueError(f"슬라이드 그림 {n} 이 {SLIDE_MAX_BYTES // (1024 * 1024)}MB 를 넘습니다.")
+    """PNG 인지만 본다 — 크기로는 거르지 않는다(LW-19). 모델에 싣는 것은 에이전트 서버 vision.MAX_BYTES 가 가른다."""
     if not raw.startswith(_PNG_MAGIC):
         raise ValueError(f"슬라이드 그림 {n} 이 PNG 가 아닙니다.")
 

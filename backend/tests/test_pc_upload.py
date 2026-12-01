@@ -200,19 +200,15 @@ def test_슬라이드_그림은_표가_청했을_때만_PNG_만_받는다(box):
     assert _send(c, t3, slides=[PNG]).json()["slides"] == 0, "청하지 않은 그림은 두지 않는다"
 
 
-def test_상한을_넘는_본문은_표를_보기도_전에_막는다(box, monkeypatch):
+def test_크기_상한_없이_받고_도우미에게는_견줌이_통과하는_수를_준다(box):
+    """크기 상한은 두지 않는다(사용자 결정 12-01 「파일 용량 제한 모두 없애라」, docs/local-workspace LW-19). 이미 깔린 도우미는 표를 열 때 받은
+    doc_max_bytes · slide_max_bytes 와 스스로 견주므로 0 이 아니라 늘 통과하는 큰 수를 받아야 한다."""
     c, _s = box
     h = _login(c, "boss@corp.com")
     t = _issue(c, h)["ticket"]
-    monkeypatch.setattr(pc, "DOC_MAX_BYTES", 200)
-    monkeypatch.setattr(pc, "SLIDES_MAX", 0)
-    r = _send(c, t, doc=MD + "가" * 400_000)
-    assert r.status_code == 413
-    assert c.get(f"/agent/upload/pc-ticket/{t}").json()["state"] == "waiting", "표를 닫기 전에 막았다 — 그 표는 아직 쓸 수 있다"
-    monkeypatch.setattr(pc, "DOC_MAX_BYTES", len(MD.encode()) - 1)
-    monkeypatch.setattr(pc, "SLIDES_MAX", 12)
-    r = _send(c, t)
-    assert r.status_code == 422 and "MB 를 넘습니다" in r.json()["detail"]
+    r = _send(c, t, doc=MD + "가" * 3_000_000)          # 종전 상한(8MB)을 넘는 글
+    assert r.status_code == 200, r.text
+    assert pc.DOC_MAX_BYTES == pc.SLIDE_MAX_BYTES == pc.NO_LIMIT_BYTES and pc.NO_LIMIT_BYTES > 1 << 40
 
 
 def test_상태_글_그림은_주인만_본다(box):

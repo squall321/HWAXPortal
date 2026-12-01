@@ -1,8 +1,6 @@
 // 챗에 올릴 그림을 브라우저에서 읽어 줄인다 — 보낼 때만 원본(data URL)을 싣고, 대화에는 서버가 돌려준 주소만 남긴다
 /** 한 발화에 올릴 수 있는 그림 수 — 포털 _IMAGES_MAX · 에이전트 서버 VISION_MAX_IMAGES 와 같은 수(backend tests/test_chat_images_route.py). */
 export const IMAGES_MAX = 12;
-/** 그림 한 장의 바이트 상한 — 포털 _IMAGE_BYTES_MAX · 에이전트 서버 VISION_MAX_BYTES 와 같은 수. 넘으면 포털이 422 다. */
-export const IMAGE_BYTES_MAX = 8 * 1024 * 1024;
 /** 긴 변이 이보다 크면 줄인다 — 그림 토큰과 전송량을 줄이고, 응력 지도 범례 · 축 눈금 글자는 이 크기에서 읽힌다. */
 export const IMAGE_MAX_SIDE = 1568;
 
@@ -55,8 +53,9 @@ function toBlob(c: HTMLCanvasElement, mime: string, q?: number): Promise<Blob> {
     c.toBlob((b) => (b ? resolve(b) : reject(new Error('그림을 줄이지 못했습니다.'))), mime, q));
 }
 
-/** 파일 → 보낼 그림. 긴 변이 IMAGE_MAX_SIDE 보다 크면 줄이고(PNG 는 PNG 로 — 화면 갈무리의 글자가 번지지 않게, 사진은 JPEG 로),
- *  그래도 IMAGE_BYTES_MAX 를 넘으면 JPEG 로 한 번 더 줄인다. 그래도 크면 거절한다(조용히 빼지 않는다). */
+/** 파일 → 보낼 그림. 긴 변이 IMAGE_MAX_SIDE 보다 크면 줄인다(PNG 는 PNG 로 — 화면 갈무리의 글자가 번지지 않게, 사진은 JPEG 로) — 모델이 그림을
+ *  읽는 크기에 맞추는 일이다. 한 장의 바이트 상한은 두지 않는다(사용자 결정 12-01 「파일 용량 제한 모두 없애라」, docs/local-workspace LW-19) —
+ *  모델에 싣지 못할 만큼 크면 에이전트 서버가 싣지 않고 알린다. */
 export async function readImage(f: File): Promise<AttachedImage> {
   const mime0 = (MIMES as string[]).includes(f.type) ? (f.type as ImageMime) : 'image/png';
   const bmp = await createImageBitmap(f).catch(() => {
@@ -65,7 +64,7 @@ export async function readImage(f: File): Promise<AttachedImage> {
   const side0 = Math.max(bmp.width, bmp.height);     // close() 뒤에는 0 이 된다 — 먼저 쥔다
   const { w, h, scaled } = fitSize(bmp.width, bmp.height);
   const name = f.name || `붙여넣은 그림.${mime0.split('/')[1]}`;
-  if (!scaled && f.size <= IMAGE_BYTES_MAX) {
+  if (!scaled) {
     bmp.close();
     return { name, mime: mime0, dataUrl: await readAsDataUrl(f), width: w, height: h, bytes: f.size };
   }
@@ -74,15 +73,8 @@ export async function readImage(f: File): Promise<AttachedImage> {
   c.height = h;
   c.getContext('2d')?.drawImage(bmp, 0, 0, w, h);
   bmp.close();
-  let mime: ImageMime = mime0 === 'image/jpeg' ? 'image/jpeg' : 'image/png';
-  let blob = await toBlob(c, mime, 0.9);
-  if (blob.size > IMAGE_BYTES_MAX) {
-    mime = 'image/jpeg';
-    blob = await toBlob(c, mime, 0.85);
-  }
-  if (blob.size > IMAGE_BYTES_MAX) {
-    throw new Error(`${name} — 줄여도 ${(blob.size / 1048576).toFixed(1)}MB 라 한 장 상한 ${IMAGE_BYTES_MAX / 1048576}MB 를 넘습니다.`);
-  }
+  const mime: ImageMime = mime0 === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+  const blob = await toBlob(c, mime, 0.9);
   return {
     name, mime, dataUrl: await readAsDataUrl(blob), width: w, height: h, bytes: blob.size,
     ...(scaled ? { scaledFrom: side0 } : {}),

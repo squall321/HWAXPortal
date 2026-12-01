@@ -112,11 +112,10 @@ class ChatHistoryEvidence(BaseModel):
     kind: Literal["upload"] | None = None
 
 
-# 한 발화에 올리는 그림 — 에이전트 서버 vision.MAX_IMAGES(VISION_MAX_IMAGES 기본 12) · MAX_BYTES(VISION_MAX_BYTES 기본 8MiB)와 같은 수다.
-# 넘는 것은 여기서 422 로 소리 낸다(에이전트 서버도 다시 보고 건너뛴 수를 화면에 알린다). base64 는 원본의 4/3 이고 data URL 머리가 붙을 수 있다.
+# 한 발화에 올리는 그림 장수 — 에이전트 서버 vision.MAX_IMAGES(VISION_MAX_IMAGES 기본 12)와 같은 수다. 넘는 것은 여기서 422 로 소리 낸다(에이전트
+# 서버도 다시 보고 건너뛴 수를 화면에 알린다). 한 장의 크기 상한은 두지 않는다(사용자 결정 12-01 「파일 용량 제한 모두 없애라」, docs/local-workspace
+# LW-19) — 에이전트 서버가 다 저장하고, 모델에 싣는 것만 vision.MAX_BYTES 가 가르며 그때 싣지 않았다고 알린다.
 _IMAGES_MAX = 12
-_IMAGE_BYTES_MAX = 8 * 1024 * 1024
-_IMAGE_B64_MAX = (_IMAGE_BYTES_MAX + 2) // 3 * 4 + 64
 # 이력 항목의 그림은 에이전트 서버가 저장한 올린 그림의 주소뿐이다(해시 이름 — 열거할 수 없다). 다른 주소는 받지 않는다.
 _ARTIFACT_IMAGE_PAT = r"^/agent/artifacts/[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\.(?:png|jpe?g|gif|webp)$"
 _ARTIFACT_IMAGE_RE = re.compile(_ARTIFACT_IMAGE_PAT)
@@ -128,7 +127,7 @@ class ChatImage(BaseModel):
     저장하고 주소를 'user_images' 사건으로 돌려준다 — 화면은 그 주소를 이력 항목(images)에 남긴다(원본은 남기지 않는다 — 쿼터)."""
     name: str = Field(default="", max_length=260)
     mime: Literal["image/png", "image/jpeg", "image/gif", "image/webp"]
-    data: str = Field(min_length=1, max_length=_IMAGE_B64_MAX)
+    data: str = Field(min_length=1)
 
 
 class ChatHistoryMessage(BaseModel):
@@ -2891,14 +2890,12 @@ async def upload_pc_helper_cancel(ticket: str, request: Request, settings: Setti
 @router.post("/upload/pc/{ticket}")
 async def upload_pc_helper_receive(ticket: str, request: Request, settings: Settings = Depends(get_settings)) -> dict:
     """도우미가 올리는 자리(표만 — 로그인 없이). **표를 먼저 닫고 나서** 본문을 읽는다 — 아무나 큰 본문을 보내 스테이징을 채우지 못하게,
-    같은 표로 두 번 올리지 못하게. 받는 것: `doc`(.hwax.md — UTF-8 · 머리말 schema hwax-doc/1 · _pc.DOC_MAX_BYTES) ·
-    `slides`(PNG · _pc.SLIDES_MAX 장 · 장당 _pc.SLIDE_MAX_BYTES — 표가 그림을 청했을 때만 둔다). 원본은 받지 않는다(사용자 결정 10-22)."""
+    같은 표로 두 번 올리지 못하게. 받는 것: `doc`(.hwax.md — UTF-8 · 머리말 schema hwax-doc/1) ·
+    `slides`(PNG · _pc.SLIDES_MAX 장 — 표가 그림을 청했을 때만 둔다). 원본은 받지 않는다(사용자 결정 10-22). 크기 상한은 두지 않는다(LW-19) —
+    표를 먼저 닫으므로 표가 없는 본문은 읽기 전에 거절된다."""
     cl = request.headers.get("content-length", "")
-    limit = _pc.DOC_MAX_BYTES + _pc.SLIDES_MAX * _pc.SLIDE_MAX_BYTES + (1 << 20)
     if not cl.isdigit():
         raise AuthError("길이(Content-Length)가 없는 본문은 받지 않습니다.", status_code=411)
-    if int(cl) > limit:
-        raise AuthError(f"본문이 상한 {limit:,}바이트를 넘습니다.", status_code=413)
     try:
         rec = await asyncio.to_thread(_pc.claim, settings, ticket)
     except _pc.TicketError as exc:
@@ -2908,13 +2905,13 @@ async def upload_pc_helper_receive(ticket: str, request: Request, settings: Sett
             doc = form.get("doc")
             if isinstance(doc, str) or doc is None:
                 raise ValueError("글(doc 파일)이 없습니다.")
-            text = _pc.check_doc(await doc.read(_pc.DOC_MAX_BYTES + 1))
+            text = _pc.check_doc(await doc.read())
             parts = [f for f in form.getlist("slides") if not isinstance(f, str)] if rec.get("slides") else []
             if len(parts) > _pc.SLIDES_MAX:
                 raise ValueError(f"슬라이드 그림이 {_pc.SLIDES_MAX}장을 넘습니다({len(parts)}장).")
             blobs = []
             for i, f in enumerate(parts, start=1):
-                b = await f.read(_pc.SLIDE_MAX_BYTES + 1)
+                b = await f.read()
                 _pc.check_slide(b, i)
                 blobs.append(b)
             helper = str(form.get("helper") or "")[:20]
