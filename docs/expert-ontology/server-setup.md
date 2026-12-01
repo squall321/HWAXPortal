@@ -124,3 +124,45 @@ PAT 는 수명이 있다 — 만료되면 훅이 끝 코드 2 로 끝나고 끝 
 
 DB 를 dev 덤프로 통째로 되살리면(`import-from-drive.sh`) 이 표들도 dev 것으로 바뀐다 — 연결이 비니 2 ~ 4절을 다시 돈다. 조각 동기화 · 병합은 이 표를
 건드리지 않는다.
+
+## 10. 평가기로 재기 — 끈 쪽 · rank · 그림자 위 40(O0b · 관문 G-EO2, 12-01)
+
+> 받을 판 — 에이전트 서버 가지 `wt1201/seat-eval-onto`(`6958c27` · `433bb02` — main 에 합치기 전이다. 합친 판은 dev 가 받은 편지함으로 옮길 때 적는다). 까닭은 context-notes EO-19.
+
+**고르기는 바뀌지 않는다.** 평가기가 요청마다 `onto` 를 골라 추천에 넘길 뿐이다. 에이전트 서버 `.env` 의 `SEAT_ONTO`, `/health seat_onto` 의 셈, 그림자 기록
+(`<seat-eval>/shadow/`)에는 닿지 않는다 — 6절의 `shadow` 를 켠 채로 돌려도 그 기록에 평가 질의가 섞이지 않는다.
+
+먼저 갖출 것
+- **평가셋 자리** — dev 가 지은 A · P · C(봉인 줄은 [`../request-1029/design-e5.md`](../request-1029/design-e5.md) 8절)를 Drive 로 받은 자리. 아직 오지 않았으면 이 절은
+  기다린다([`../leftovers-1121/measurements.md`](../leftovers-1121/measurements.md) ③).
+- **연결** — 2 ~ 4절로 지은 연결. 연결이 없으면 rank 는 끈 쪽과 같고, 보고의 `with_entities` 가 0 으로 그렇다고 말한다.
+- **창구** — 에이전트 서버 `/health` 의 `seat_eval.secret` 이 `True`(request-1029 server-setup 9.2). 게이트웨이의 `recommend_agents` 가 `onto` 인자를 알아야 한다(6절) —
+  모르면 창구가 503 으로 말하고 아무것도 부르지 않는다.
+- **때** — 심의가 없는 때. 결정적 겹만 돌면 GLM 은 쓰지 않지만 AIDataHub 를 질의 하나에 여남은 번 부르고, 갈래를 붙이면 그 두 배 남짓이다.
+
+```bash
+cd ~/Projects/HWAXAgentServer
+bash ../AIDataHub/deploy/apptainer/onto.sh status            # 잇기 · 줄 수를 적어 둔다(판 지문에 안 보인다 — 끝난 뒤 한 번 더 보고 같은지)
+.venv/bin/python -m tools.seat_evalset seal <평가셋 자리>      # 봉인 줄이 design-e5 8절과 같은지
+MCP_CONFIG=<에이전트 서버 .env 의 MCP_CONFIG 값> \
+  .venv/bin/python -m tools.seat_eval run --sets <평가셋 자리> --only A --split test --onto rank,shadow \
+  --run eo-g2-$(TZ=Asia/Seoul date +%m%d)
+```
+
+- 끈 쪽은 종전 B0 와 같은 요청 · 같은 결과 파일이다(`<seat-eval>/runs/<run>/A.results.jsonl` · `report.json`). 갈래는 같은 묶음을 보낸 바로 뒤에 간다 —
+  `onto-rank/`(끈 쪽과 같은 겹) · `onto-shadow/`(추천 순위 겹만). 나란히 낸 숫자는 `onto.json` 이다.
+- H 표시가 달렸으면 `--only A,H`(박스의 사람 표시 — request-1029 9.3), 풀 밖 질문 N 을 썼으면 `,N` 을 더한다. C 는 갈래를 보내지 않는다(카드에서 지은 질의라 정답에게
+  덧점이 샌다 — EO-19). P · T 는 끈 쪽만 돈다.
+- 빨리 한 번 보려면 `--layers rec`(추천 순위만 — 첫 좌석 · 띵킹 겹을 뺀다). 판정용은 겹을 주지 않는다(A 의 기본 겹 넷).
+- **덧점 무게를 손볼 때는 `--split dev` 로만** 돈다(A-test 를 보지 않는다 — L7). 무게는 AIDataHub `.env` 의 `AIDH_ONTO_SEAT_WEIGHT`(재기동)이고 판 지문에 안 보이므로
+  `--run` 이름에 적는다(예 `eo-g2-1203-dev-w05`). 무게를 정한 뒤 판정은 `--split test` 로 한 번이다.
+- 다시 내기 — `.venv/bin/python -m tools.seat_eval onto <seat-eval>/runs/<run>`. 갈래 하나의 자세한 짝 비교는 `… compare <seat-eval>/runs/<run> <seat-eval>/runs/<run>/onto-rank`.
+- 어휘 칸(`bands`)은 끈 쪽 자리로만 정한다 — 갈래 자리를 주면 거절한다.
+
+**돌려받을 것(수만 — `onto.json` 에서, 질문 글 · 전문가 이름 없이)**
+- `A:test` 의 갈래(`rank` · `re40`)마다 `acc1_strict` · `acc3_strict` · `acc3_lenient` · `hit5_strict` · `rr10_strict` · `confused` · `discover_hit5` · `asked_hit` 의
+  `off` → `on` · `b` · `c` · `p`. `re40` 은 그림자 갈래의 위 40명을 덧점으로 다시 줄 세운 순위다(그림자 기록의 '들고 나는 전문가' 와 같은 셈 — 40 밖은 rank 몫).
+- 갈래(`branch:hw` · `sw` · `xd` · `other`)와 어휘 칸(`band:hi` · `lo`)별 `acc3_strict` 의 `off` → `on` — 관문 G-EO2 의 '어느 갈래도 5%p 넘게 떨어지지 않는다'.
+- 갈래마다 `signal` — `with_entities`(질문에서 객체가 풀린 질의 몫) · `signal_rows` · `answer_signal`(정답이 덧점을 받은 몫) · `applied` · `verdict`. 숫자가 그대로일 때
+  '신호가 안 닿는다' 와 '신호가 못 가른다' 를 가른다.
+- `version_diff` · `dropped`(도구 실패로 뺀 질의) · 앞뒤 `onto.sh status` 가 같았는지.

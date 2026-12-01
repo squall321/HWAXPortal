@@ -17,7 +17,10 @@
       본 뒤, EO-16)
 
 ## O0b 신호(E-5 B0 와 같은 날)
-- [ ] 추천 위 40명의 객체 묶음으로 A-test 순위를 다시 매기는 갈래 — E-5 B0 실행기(`seat_probe` · `/seat-eval`)에 붙인다
+- [x] 추천 위 40명의 객체 묶음으로 A-test 순위를 다시 매기는 갈래 — E-5 B0 실행기(`seat_probe` · `/seat-eval`)에 붙인다 — 지음(12-01 사용자 결정 「붙인다」,
+      EO-19): 창구 `onto`(off · shadow · rank) · 러너 `--onto rank,shadow` · `onto` 보고 — `rank`(AIDataHub 덧점 순위) · `re40`(그림자 위 40 다시 줄 세움) ·
+      신호가 닿은 몫, 끄면 바이트까지 종전, 갈래는 A · H · N 에만. 에이전트 서버 가지 `wt1201/seat-eval-onto` `6958c27` · `433bb02`(main 병합 전)
+- [ ] cae00 실측 — [server-setup.md](server-setup.md) 10절(평가셋 A 를 Drive 로 받은 뒤 · 같은 잇기에서). 숫자는 `onto.json` 만
 - [ ] H 가 달리면 H 로 다시
 
 ## 관문 G-EO(사람)
