@@ -128,3 +128,42 @@
 - 게이트웨이는 그에 맞춘다(가지에서 짓고 동결이 풀리면 올린다).
   - ste 가 sha256 을 주면 게이트웨이가 흘려 보내며 잰 값과 맞대어, 전송 구간까지 검증한다.
   - 올리기를 끊은 뒤에는 업로드 상태를 다시 읽는다. 그 파일도 `.part` 도 목록에 없으면 같은 `upload_id` 를 다시 써도 된다고 답한다. 옛 ste 처럼 `.part` 가 남으면 지금처럼 `upload_id_broken` 이다 — ste 판을 짐작하지 않고 상태로 가른다.
+
+## SS-13 (12-01) BG-3 큰 파일 · cavity_step — 깨질 자리를 코드로 짚고 진짜 전선 하네스로 옮겨 봄
+
+사용자 결정 12-01(cae00 은 이번 주 업데이트 없음 — 운영 답이 필요 없는 남은 개발을 지어 둔다). 게이트웨이 가지 `wt1201/ste-ops`(`187254c`), 포털 같은 이름 가지.
+
+- **결함 하나 — 게이트웨이를 SDK 2.x 로 올린 판(8차, 게이트웨이 `3900e1c`)에서 옛 세대 앱의 1 MiB 넘는 결과가 모두 실패한다.** SDK 2.x 클라이언트
+  (`mcp/client/streamable_http.py` 의 `DEFAULT_MAX_SSE_EVENT_SIZE = 1024 * 1024` → `httpx2/_sse.py` 가 SSEError)는 SSE 한 사건을 1 MiB 까지만 받는다(1.x 의
+  httpx-sse 는 상한이 없었다). 옛 세대(initialize)로 붙은 앱은 답을 SSE 로 내고, StepForge 조각 하나(1,000,000 바이트 → base64 1,333,336자)는 그 상한을
+  넘는다. 그래서 `artifact_to_ste_upload` 가 **첫 조각에서** 「heax-step_forge: … 자격증명으로 호출하지 못했습니다 (ExceptionGroup(…))」 로 멈춘다 — 자격 문제로
+  읽히는 글이라 원인을 짐작하기 어렵다. 새 세대(2026-07-28)는 JSON 한 덩이로 답해 걸리지 않는다 — dev StepForge 는 새 세대라(`/health` mcp.backend_eras)
+  dev 실호출로는 이 결함이 안 보인다. cae00 의 운영 StepForge(11-24 판 — SDK 1.x)는 옛 세대라 8차 게이트웨이를 받는 순간 큰 파일 옮기기가 깨진다.
+  같은 상한이 옛 세대 앱 전부(심의 · RA · MXWP · SignalForge · DocForge · ste · SmartTwin MCP 등 — dev `/health` 의 legacy 줄)의 1 MiB 넘는 결과에 걸린다.
+- **고침** — 게이트웨이 손잡이 `GATEWAY_BACKEND_MAX_EVENT_BYTES`(기본 128 MiB — 받는 본문 상한과 같은 값, 1.x 의 '상한 없음' 과 거의 같고 메모리는 지킨다) ·
+  `/health` 의 `mcp.max_backend_event` · 기동 줄. 상주 세션 · 단발 세션(사람별 위임) 둘 다 같은 `_mcp_session` 을 지난다. 박스 설정은 없다.
+- **나머지 자리는 코드로 짚어 문제없음** —
+  - 받는 본문 상한 `GATEWAY_MAX_REQUEST_BODY`(128 MiB)는 이 길에 없다 — 바이트는 게이트웨이로 들어오는 요청을 지나지 않는다(StepForge 조각 → PUT 본문).
+  - 흘려 보내기 — 본문 생성기(`body_stream`)가 조각마다 base64 를 풀어 httpx PUT 에 흘린다(통째로 쥐지 않는다). 129.7 MB 에서 최대 RSS 증가 30 MB.
+  - 대조 — 조각마다 `file_sha256` 이 처음과 같고 자리(offset)가 맞아야 하며, 끝에 흘려 잰 sha256 · 바이트가 맞아야 하고, ste PUT 답의 sha256 맵과도 맞댄다
+    (`ste_verified`). 가림(개인정보) · 근거 원장이 base64 를 건드리면 sha256 이 어긋나 끊긴다 — 무작위 바이트 · 실제 STEP 둘 다 맞았다.
+  - 시간 — 전체 `GATEWAY_STE_UPLOAD_TIMEOUT_S`(1800초) · 조각 한 번 `GATEWAY_CALL_TIMEOUT`(600초). 129.7 MB 가 루프백에서 21초.
+  - ste — `STE_MAX_UPLOAD_MB`(10240 — `backend/src/ste/config.py`) · PUT 은 디스크로 흘려 쓰며 sha256 을 잰다(`routes/uploads.py`).
+  - nginx — 포털 정문은 `client_max_body_size 10240m`(`infra/nginx/hwax.conf.tmpl`) · `/ste/` 는 `proxy_request_buffering off`(`gen-nginx-conf.sh`) · stcx 앞단
+    도 같다(ste `deploy/nginx/ste-stcx.conf.snippet`). dev 게이트웨이는 ste 헤드로 바로 간다.
+  - StepForge — 조각 상한 `STEPFORGE_MCP_DOWNLOAD_MAX`(1,000,000) · offset 길에는 파일 크기 상한이 없다 · 파일 sha256 은 (경로, mtime, 크기)마다 한 번(D-707).
+  - cavity_step — `build_cavity` 잡이 `export/cavity.step` 을 ref 빈칸으로 등록한다(StepForge `core/job_worker.py`) → 도구는 ref 를 싣지 않고 StepForge 의 파일
+    이름(cavity.step)을 그대로 쓴다 — 이름 규칙을 지나고 part-study 의 `*.step` 에 맞는다.
+- **재현 방법(dev, 사람 PAT 없이)** — 게이트웨이 시험 `test_BG3_진짜_전선으로_StepForge_조각을_ste_에_흘려_sha256_이_맞는다`. 가짜는 둘뿐이다 — StepForge
+  `_download_chunk` 답 꼴을 그대로 내는 앱(1.x — 옛 세대 SSE 길) · ste 처럼 흘려 쓰는 PUT 을 하위 프로세스(진짜 소켓)로 띄우고, 게이트웨이의 진짜 길
+  (`_call_tool_body` 사람별 위임 → 단발 세션 → 가림 · 근거 원장 → 본문 생성기 → HTTP PUT)로 옮긴다. 기본 3.5 MB(조각 넷). 손으로
+  `GATEWAY_BIG_UPLOAD_MB=129.7`(130 조각 · 21초 · RSS +30 MB) · `GATEWAY_BG3_FILES=<파일:…>`(dev StepForge 의 실제 cavity.step 셋 26,678 · 50,228 · 56,489 B ·
+  46.6 MB step_export — 다 sha256 이 맞고 ste_verified). 고침 전 상한(1 MiB — `GATEWAY_BACKEND_MAX_EVENT_BYTES=1048576`)으로 돌리면 첫 조각에서 붉다.
+  세 전선(1.x · 2.x 옛 세대 · 2.x 새 세대)의 1.4 MB 결과 시험도 더했다.
+- **사람 PAT 실호출은 하지 않았다** — 이 세션의 PAT 는 만료됐고, 새 PAT 를 만들지 않았고, 게이트웨이 공유 토큰에 사람 머리를 실어 그 사람인 척 부르지도 않았다
+  (그 사람 명의의 ste 업로드가 생긴다). 사람이 PAT 를 넣은 셸에서 돌릴 명령은 포털 `infra/scripts/ste-gateway-check.py upload`(이 가지에서 더함 — 에이전트 서버
+  venv 로, `--expect-file` 로 StepForge 디스크 원본과도 맞댄다). dev 는 StepForge 가 새 세대라 고침 없이도 지난다 — 그 실호출은 dev 실물 길(그 사람 권한 ·
+  위임 · ste 헤드)의 확인이고, 결함 재현은 위 하네스가 한다.
+- **곁에서 본 것 둘(고치지 않음)** — ① AIDataHub `api_server/src/api/services/mcp_federation.py` 도 SDK 2.x `streamable_http_client` 를 기본값(1 MiB)으로 연다 —
+  옛 세대 앱의 큰 결과를 연합할 때 같은 실패가 난다(그 리포 세션 몫). ② 게이트웨이 시험을 `pytest test_gateway.py` 처럼 **파일 이름을 적어** 돌리면 start.sh
+  시험의 `stop` 이 명령줄에 `gateway.py` 가 든 pytest 를 게이트웨이로 알고 내린다(종료 143). `pytest -q`(이름 없이)로 돌린다.

@@ -15,6 +15,14 @@
       둘 다 캐시되지 않는 이름이다(job·접두사 규칙) — 결과는 매번 헤드까지 간 것이다.
       mcp 모듈이 있는 python(게이트웨이·에이전트 서버 venv)으로 돌린다.
       종료: 0 둘 다 성공 · 1 실패 있음 · 2 게이트웨이에 붙지 못함
+
+  ste-gateway-check.py upload --project <과제 id> --kind <산출물 종류> [--ref R] [--filename N] [--expect-file 경로] [--json]
+      **사람 PAT**(환경 HWAX_GATEWAY_PAT — 포털 /auth/pat 로 그 사람이 낸 것)로 게이트웨이에 붙어 artifact_to_ste_upload 를 한 번 부른다 —
+      StepForge 산출물을 그 사람의 ste 업로드로 옮기고 sha256 을 맞댄다(docs/ste-stepforge-1117 BG-3). 서비스 토큰 · 다른 사람 신분은 쓰지 않는다
+      (그 업로드의 주인이 잡을 낼 사람이어야 한다). --expect-file 을 주면 그 파일(StepForge 디스크의 원본)의 sha256 과도 맞댄다.
+      주소는 HWAX_GATEWAY_URL(기본 http://127.0.0.1:9110/mcp). 만든 ste 업로드는 24시간 뒤 ste 가 지운다.
+      mcp 모듈이 있는 python(에이전트 서버 venv — mcp 1.x)으로 돌린다.
+      종료: 0 옮김(sha256 맞음) · 1 실패 · 2 PAT 없음 · 게이트웨이에 붙지 못함
 """
 import argparse
 import json
@@ -207,6 +215,66 @@ def probe(email: str, timeout: float) -> dict:
     return out
 
 
+# ── upload ───────────────────────────────────────────────────────────────────
+def file_sha256(path: str) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def judge_upload(out, expect: str | None = None) -> tuple[int, str]:
+    """artifact_to_ste_upload 의 답 → (종료코드, 한 줄). 옮겼어도 원본(--expect-file)과 sha256 이 다르면 실패다."""
+    if not isinstance(out, dict) or out.get("ok") is not True:
+        why = (out.get("error") or out.get("detail")) if isinstance(out, dict) else out
+        extra = ""
+        if isinstance(out, dict) and out.get("upload_id_broken"):
+            extra = f" · 업로드 {out['upload_id_broken']} 는 쓰지 않는다"
+        elif isinstance(out, dict) and out.get("upload_id_reusable"):
+            extra = f" · 같은 upload_id({out['upload_id_reusable']})로 다시 불러도 된다"
+        return 1, f"옮기지 못했다 — {str(why)[:300]}{extra}"
+    sha = str(out.get("sha256") or "")
+    size = out.get("bytes")
+    bits = [f"{size:,} B" if isinstance(size, int) else f"{size} B", f"upload_id {out.get('upload_id')}", f"sha256 {sha[:16]}…",
+            "ste 가 디스크에 쓴 파일의 sha256 까지 맞다" if out.get("ste_verified") is True
+            else "ste 가 sha256 을 주지 않는 판이다(전송 구간은 보지 못했다)"]
+    if expect:
+        if expect.lower() != sha.lower():
+            return 1, f"옮겼으나 원본 파일과 sha256 이 다르다(원본 {expect[:16]}… · 옮긴 것 {sha[:16]}…)"
+        bits.append("원본 파일과 같다")
+    return 0, " · ".join(bits)
+
+
+def upload(url: str, pat: str, args: dict, timeout: float) -> tuple[dict, float]:
+    """(도구 답, 걸린 초). 도구가 isError 로 답해도 그 JSON 을 그대로 준다(ok:false · 까닭)."""
+    import time
+
+    import anyio
+    from mcp.client.session import ClientSession
+    from mcp.client.streamable_http import streamablehttp_client
+
+    headers = {"Authorization": f"Bearer {pat}", "X-HWAX-Corr": "ste-gateway-check-upload"}
+    got: dict = {}
+
+    async def run():
+        async with streamablehttp_client(url, headers=headers, timeout=30, sse_read_timeout=timeout + 60) as (r, w, _):
+            async with ClientSession(r, w) as s:
+                await s.initialize()
+                t0 = time.monotonic()
+                with anyio.fail_after(timeout):
+                    res = await s.call_tool("artifact_to_ste_upload", args)
+                got["s"] = time.monotonic() - t0
+                text = "".join(getattr(c, "text", "") or "" for c in (res.content or []))
+                try:
+                    got["out"] = json.loads(text)
+                except ValueError:
+                    got["out"] = {"ok": False, "error": text[:300] or "빈 답"}
+    anyio.run(run)
+    return got["out"], got["s"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -217,7 +285,39 @@ def main() -> int:
     p.add_argument("--as", dest="email", required=True)
     p.add_argument("--json", action="store_true")
     p.add_argument("--timeout", type=float, default=60)
+    u = sub.add_parser("upload")
+    u.add_argument("--project", required=True, help="StepForge 과제 id(list_artifacts 의 project_id)")
+    u.add_argument("--kind", required=True, help="산출물 종류(예 worked_step · cavity_step · step_export)")
+    u.add_argument("--ref", default="")
+    u.add_argument("--filename", default="", help="ste 업로드에 둘 이름(비우면 StepForge 의 파일 이름)")
+    u.add_argument("--upload-id", default="", help="이미 연 내 ste 업로드에 더할 때")
+    u.add_argument("--expect-file", default="", help="원본 파일 — sha256 을 함께 맞댄다(dev 는 StepForge 디스크의 그 파일)")
+    u.add_argument("--json", action="store_true")
+    u.add_argument("--timeout", type=float, default=1800, help="도구 한 번의 기한(초 — 게이트웨이 GATEWAY_STE_UPLOAD_TIMEOUT_S 와 같은 기본)")
     a = ap.parse_args()
+
+    if a.cmd == "upload":
+        pat = os.environ.get("HWAX_GATEWAY_PAT", "").strip()
+        if not pat:
+            print("✗ HWAX_GATEWAY_PAT 가 없다 — 포털 /auth/pat 로 낸 그 사람의 PAT 를 환경에 넣고 다시 부른다(서비스 토큰은 쓰지 않는다)")
+            return 2
+        args = {"project_id": a.project, "kind": a.kind, **({"ref": a.ref} if a.ref else {}),
+                **({"filename": a.filename} if a.filename else {}), **({"upload_id": a.upload_id} if a.upload_id else {})}
+        expect = file_sha256(a.expect_file) if a.expect_file else None
+        url = os.environ.get("HWAX_GATEWAY_URL", "").strip() or "http://127.0.0.1:9110/mcp"
+        try:
+            out, took = upload(url, pat, args, a.timeout)
+        except Exception as exc:  # noqa: BLE001 — 붙지 못함(게이트웨이 무응답 · 모듈 없음 · 토큰 거절)
+            msg = f"게이트웨이에 붙지 못했다: {exc!r}"[:400]
+            print(json.dumps({"error": msg, "rc": 2}, ensure_ascii=False) if a.json else f"✗ {msg}")
+            return 2
+        rc, line = judge_upload(out, expect)
+        if a.json:
+            print(json.dumps({**{k: v for k, v in out.items() if k != "next"}, "seconds": round(took, 1), "rc": rc,
+                              **({"expect_sha256": expect} if expect else {})}, ensure_ascii=False))
+        else:
+            print(f"  {'✓' if rc == 0 else '✗'} {a.kind} → ste {line} · {took:.1f}초")
+        return rc
 
     if a.cmd == "deleg":
         expected = os.environ.get("STE_SSO_SECRET") or env_value("STE_SSO_SECRET", ROOT / "infra" / ".env")

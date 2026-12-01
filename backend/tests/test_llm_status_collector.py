@@ -1396,3 +1396,48 @@ def test_상태_디렉터리를_다른_수집기가_쥐면_띄우지_않는다(t
     assert oct(state.stat().st_mode & 0o777) == "0o700" and oct((state / C.DB_NAME).stat().st_mode & 0o777) == "0o600"
     store.close()
     lock.close()
+
+
+# ── 에이전트 서버가 본 서버별 지연 · 오류 · 도는 수(HWAXAgentServer llm_stats.py — PLAN §3.4 M5) ──────────────────────────────
+def _agent_llm_servers(glm_addr: str) -> dict:
+    return {"window_s": 900.0, "servers": {
+        glm_addr: {"inflight": 2, "via": ["127.0.0.1:18730"], "calls": 40, "ok": 37, "errors": 2, "cancelled": 1,
+                   "error_kinds": {"http_4xx": 1, "timeout": 1, "cancelled": 9, "made_up": 3},
+                   "first_ms": {"n": 30, "p50": 820, "p95": 2100}, "total_ms": {"n": 37, "p50": 9100, "p95": 41000},
+                   "last_error": {"kind": "http_4xx", "status": 400, "error": f"BadRequestError http://u:{KEY}@h.example:1/", "at": 1.5}},
+        "192.0.2.50:18800": {"inflight": 0, "via": None, "calls": 3, "ok": 3, "errors": 0, "cancelled": 0, "error_kinds": {},
+                             "first_ms": {"n": 0, "p50": None, "p95": None}, "total_ms": {"n": 3, "p50": 1200, "p95": 1500},
+                             "last_error": {"kind": "timeout", "status": None, "error": "APITimeoutError", "at": 0.5}},
+        f"http://u:{KEY}@bad.example:1/v1": {"inflight": 9},
+        "(other)": {"inflight": True, "calls": "많다", "ok": float("nan")}}}
+
+
+def test_에이전트_서버가_본_서버별_현황을_대상_이름과_잇고_정한_칸만_싣는다(tmp_path, fakes):
+    """대상과 같은 호스트:포트면 그 대상의 이름을 붙인다(그 서버의 /metrics 와 나란히 본다). 서버 이름이 호스트:포트 꼴이 아니면 줄째 버리고,
+    수가 아닌 값 · 모르는 오류 종류 · 문구 꼴의 예외 이름은 싣지 않는다(키 · 주소가 들 수 있다)."""
+    f = fakes(key=KEY)
+    agent = fakes(FakeJson, {"/health": (200, {"status": "ok", "llm_servers": _agent_llm_servers(f"127.0.0.1:{f.port}")})})
+    coll = _collector(tmp_path, f"LLM_BASE_URL={f.base}\nLLM_API_KEY={KEY}\nLLM_STATUS_AGENT_URL=http://127.0.0.1:{agent.port}\n")
+    coll.poll_agent(coll.agent)
+    snap = json.loads(C.dumps(coll.snapshot()))
+    v = snap["agent"]["values"]["llm_servers"]["value"]
+    assert v["window_s"] == 900.0 and [r["server"] for r in v["servers"]] == [f"127.0.0.1:{f.port}", "(other)", "192.0.2.50:18800"], \
+        "대상과 이은 줄이 먼저 · 호스트:포트 꼴이 아닌 서버는 버린다"
+    glm = v["servers"][0]
+    assert glm["target"] == "GLM" and glm["via"] == ["127.0.0.1:18730"] and glm["inflight"] == 2 and glm["calls"] == 40
+    assert glm["error_kinds"] == {"http_4xx": 1, "timeout": 1}, "모르는 종류 · 취소는 오류 종류 칸에 싣지 않는다"
+    assert glm["first_ms"] == {"n": 30, "p50": 820, "p95": 2100} and glm["total_ms"]["p95"] == 41000
+    assert glm["last_error"] == {"kind": "http_4xx", "status": 400, "error": None, "at": 1.5}, "예외 이름 꼴이 아니면 싣지 않는다"
+    other = v["servers"][1]
+    assert other["target"] is None and other["inflight"] is None and other["calls"] is None and other["ok"] is None
+    assert v["servers"][2]["last_error"] == {"kind": "timeout", "status": None, "error": "APITimeoutError", "at": 0.5}
+    text = C.dumps(snap).decode()
+    assert KEY not in text and "bad.example" not in text
+
+
+def test_옛_에이전트_서버는_서버별_현황이_모름이다(tmp_path, fakes):
+    agent = fakes(FakeJson, {"/health": (200, {"status": "ok", "delib_active": 0})})
+    coll = _collector(tmp_path, f"LLM_STATUS_AGENT_URL=http://127.0.0.1:{agent.port}\n")
+    coll.poll_agent(coll.agent)
+    c = coll.snapshot()["agent"]["values"]["llm_servers"]
+    assert c["value"] is None and "그 칸이 없다" in c["error"]

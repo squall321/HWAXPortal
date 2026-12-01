@@ -164,7 +164,19 @@ def _real_data(tmp: Path) -> tuple[dict, dict]:
                                                                                                   "review": {"n": 3, "p50": 1900, "p95": 4000}}}},
                                         "chat_llm": {"enabled": True, "server": "127.0.0.1:18700", "model": "qwen-test",
                                                      "fallback": {"enabled": True, "count": 2, "last_at": 1.0}},
-                                        "context_tokens": 200000, "model": "glm-test"})})
+                                        "context_tokens": 200000, "model": "glm-test",
+                                        # 에이전트 서버가 부른 쪽의 서버별 현황(M5) — GLM-1 과 같은 호스트:포트 줄 하나 · 이름 없는 줄 하나
+                                        "llm_servers": {"window_s": 900.0, "servers": {
+                                            f"127.0.0.1:{glm.port}": {"inflight": 3, "via": None, "calls": 41, "ok": 38, "errors": 2,
+                                                                       "cancelled": 1, "error_kinds": {"http_4xx": 2},
+                                                                       "first_ms": {"n": 20, "p50": 640, "p95": 1800},
+                                                                       "total_ms": {"n": 38, "p50": 12000, "p95": 47000},
+                                                                       "last_error": {"kind": "http_4xx", "status": 400,
+                                                                                      "error": "BadRequestError", "at": time.time() - 120}},
+                                            "192.0.2.60:18800": {"inflight": 0, "via": None, "calls": 0, "ok": 0, "errors": 0,
+                                                                 "cancelled": 0, "error_kinds": {},
+                                                                 "first_ms": {"n": 0, "p50": None, "p95": None},
+                                                                 "total_ms": {"n": 0, "p50": None, "p95": None}, "last_error": None}}}})})
     rt = FakeJson({"/health": (200, {"status": "ok", "upstreams_total": 1, "upstreams_up": 1, "inflight": 2, "models": {"match": True}}),
                    "/stats": (200, [{"url": glm.base, "up": True, "reachable": True, "running": 2.0, "waiting": 1.0, "kv": 0.25,
                                      "inflight": 2, "sent": 40, "connect_fail": 0, "models": "ok"}])})
@@ -284,3 +296,14 @@ def test_수집기가_답하지_않거나_꺼져_있으면_그렇게_말한다(s
 def test_관리자가_아니면_보이지_않고_부르지도_않는다(seen):
     s = seen("not_admin")
     assert "관리자(portal-admin)만" in s["text"] and not [c for c in s["calls"] if "llm-status" in c]
+
+
+def test_에이전트_서버가_부른_쪽의_서버별_지연_오류_도는_수가_표로_보인다(seen):
+    """에이전트 서버 /health.llm_servers(docs/ops-dashboard M5) — 수집기 대상과 같은 서버면 그 이름이 붙고, 오류는 종류와 함께 · 마지막 오류는 상태와 때."""
+    s = seen("ok")
+    text = s["text"]
+    assert "LLM 서버별 — 에이전트 서버가 부른 쪽 · 최근 15분" in text
+    row = next(ln for ln in text.splitlines() if "GLM-1" in ln and "4xx" in ln)
+    assert "41 · 38" in row and "2 · 1" in row and "640ms · 1.8초" in row and "12초 · 47초" in row, row
+    assert "4xx 400 (BadRequestError) · 2분 전" in row, row
+    assert any("192.0.2.60:18800" in ln and "없음" in ln for ln in text.splitlines()), "이름 없는 서버 줄도 보인다"

@@ -8,6 +8,7 @@ import {
   type Cell,
   type ContextDiff,
   type LlmSeries,
+  type LlmServers,
   type LlmSnapshot,
   type LlmTarget,
   type ModelRow,
@@ -450,6 +451,91 @@ function Tile({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+const ERR_KIND_LABEL: Record<string, string> = { timeout: '시간 초과', connect: '연결 실패', http_4xx: '4xx', http_5xx: '5xx', other: '그 밖' };
+
+/** 에이전트 서버가 부른 쪽에서 본 서버별 지연 · 오류 · 도는 수 — 서버 /metrics 에 없는 실패(연결 · 시간 초과 · 4xx)와 HWAX 가 건 수(M5) */
+function LlmServersTable({ c }: { c?: Cell }) {
+  const v = (c?.value as LlmServers | null) ?? null;
+  if (!v) {
+    return (
+      <p className="adm-hint">
+        LLM 서버별(에이전트 서버가 부른 쪽) — <V c={c} f={() => ''} />
+      </p>
+    );
+  }
+  const win = num(v.window_s);
+  const sec = (x: number | null) => (num(x) === null ? '—' : fmtSec(Number(x) / 1000));
+  const n = (x: number | null) => (num(x) === null ? '—' : fmtInt(x));
+  return (
+    <div className="adm-sec">
+      <h3>
+        LLM 서버별 — 에이전트 서버가 부른 쪽{win === null ? '' : ` · 최근 ${nf0.format(win / 60)}분`}
+      </h3>
+      <p className="adm-hint">
+        서버의 지표에 없는 것 — 연결 실패 · 시간 초과 · 4xx · 묶음 주소와 라우터를 지나는 기다림 · 지금 HWAX 가 건 수. 첫 조각은 흘려 받는 호출만,
+        지연은 성공한 호출만이다. 취소(사람이 멈춤 · 시간 초과로 끊음)는 오류로 세지 않는다.
+      </p>
+      {v.servers.length === 0 ? (
+        <p className="adm-hint">이번 기동 뒤 부른 LLM 호출이 아직 없다.</p>
+      ) : (
+        <div className="adm-table-wrap">
+          <table className="adm-table lls-llm-servers">
+            <thead>
+              <tr>
+                <th>서버</th>
+                <th className="adm-num">도는</th>
+                <th className="adm-num">호출 · 성공</th>
+                <th className="adm-num">오류 · 취소</th>
+                <th className="adm-num">첫 조각 p50 · p95</th>
+                <th className="adm-num">끝까지 p50 · p95</th>
+                <th>마지막 오류</th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.servers.map((r) => {
+                const kinds = Object.entries(r.error_kinds ?? {})
+                  .map(([k, x]) => `${ERR_KIND_LABEL[k] ?? k} ${fmtInt(x)}`)
+                  .join(' · ');
+                const le = r.last_error;
+                const leAt = num(le?.at);
+                return (
+                  <tr key={r.server}>
+                    <td className="adm-nowrap">
+                      <code>{r.server}</code>
+                      {r.target && <span className="adm-meta"> · {r.target}</span>}
+                      {r.via && <span className="adm-meta"> · 라우터 {r.via.join(', ')} 경유</span>}
+                    </td>
+                    <td className="adm-num">{n(r.inflight)}</td>
+                    <td className="adm-num">
+                      {n(r.calls)} · {n(r.ok)}
+                    </td>
+                    <td className="adm-num" title={kinds || undefined}>
+                      {n(r.errors)} · {n(r.cancelled)}
+                      {(r.errors ?? 0) > 0 && <span className="lls-badge is-warn">{kinds}</span>}
+                    </td>
+                    <td className="adm-num">
+                      {sec(r.first_ms?.p50)} · {sec(r.first_ms?.p95)}
+                    </td>
+                    <td className="adm-num">
+                      {sec(r.total_ms?.p50)} · {sec(r.total_ms?.p95)}
+                    </td>
+                    <td>
+                      {le
+                        ? `${ERR_KIND_LABEL[le.kind ?? ''] ?? '오류'}${le.status ? ` ${le.status}` : ''}${le.error ? ` (${le.error})` : ''}` +
+                          (leAt === null ? '' : ` · ${ago(Date.now() / 1000 - leAt)}`)
+                        : '없음'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AgentPanel({ a }: { a: SideView }) {
   const v = a.values;
   const chat = (v.chat?.value as ChatLoad | null) ?? null;
@@ -502,6 +588,7 @@ function AgentPanel({ a }: { a: SideView }) {
           <V c={v.context_tokens} f={(x) => `${fmtInt(x)} 토큰`} />
         </Tile>
       </div>
+      <LlmServersTable c={v.llm_servers} />
     </section>
   );
 }

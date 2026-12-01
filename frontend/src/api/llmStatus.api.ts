@@ -57,6 +57,35 @@ export interface SideView {
   caption?: string;
 }
 
+export interface LatencyDist {
+  n: number | null;
+  p50: number | null;
+  p95: number | null;
+}
+
+/** 에이전트 서버가 부른 쪽에서 본 LLM 서버 한 줄(에이전트 /health.llm_servers — docs/ops-dashboard M5). 지연은 ms · 성공한 호출만 */
+export interface LlmServerRow {
+  /** 호스트:포트(라우터를 지났으면 라우터가 알린 실제 서버) */
+  server: string;
+  /** 같은 호스트:포트의 수집기 대상 이름 — 없으면 null */
+  target: string | null;
+  via: string[] | null;
+  inflight: number | null;
+  calls: number | null;
+  ok: number | null;
+  errors: number | null;
+  cancelled: number | null;
+  error_kinds: Record<string, number>;
+  first_ms: LatencyDist;
+  total_ms: LatencyDist;
+  last_error: { kind: string | null; status: number | null; error: string | null; at: number | null } | null;
+}
+
+export interface LlmServers {
+  window_s: number | null;
+  servers: LlmServerRow[];
+}
+
 export interface StubSection extends Cell<null> {
   rows: unknown[];
   milestone: string;
