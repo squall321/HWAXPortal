@@ -327,6 +327,10 @@ STATE_LABEL = {"pending": "아직", "running": "도는 중", "ok": "끝남", "em
 RA_ITEM_MAX = 1900                     # 에이전트 서버 _RA_ITEM_MAX 와 같다(서버 상한 2,000 에 여유) — 계약 시험이 맞댄다
 _RA_SPLIT_RE = re.compile(r"(?<=[.!?。])\s+|\n")
 _CALL_REF = re.compile(r"\[([a-z][a-z0-9_]{0,23}\.c\d+)\]")
+# 게이트웨이 그림 보관이 도구 결과 끝에 덧붙이는 글(HWAXMcpGateway _fig_note) — 「그림 저장 — fig_… (png · 12 KB), fig_… (svg · 3 KB) · 파일로 받기 …」.
+# 루틴 원장은 결과 글만 두므로(그림 블록은 남지 않는다) 단계가 받은 그림은 이 줄의 ref 로만 남는다(docs/report-figures RF-44).
+_FIG_NOTE_HEAD = "그림 저장 — "
+_FIG_REF = re.compile(r"(?<![A-Za-z0-9_-])(fig_[A-Za-z0-9_-]{22}) \(")
 
 
 class Finding(BaseModel):
@@ -545,6 +549,27 @@ def team_report_line(ps: dict | None, top, state: str | None, top_why: str = "")
     if team in (False, None) and why:
         return f"이 단계는 팀 없이 돌았다 — {why}"
     return ""
+
+
+def figures_of(steps: list[dict], calls: list[dict]) -> list[dict]:
+    """원장 호출의 결과 글에서 게이트웨이가 둔 그림 — [{ref, step, title, tool, call_id}] 원장 차례 · ref 마다 하나(성공한 호출의 '그림 저장 —' 줄만).
+    RA 초안을 만드는 게이트웨이가 이 ref 들을 그 사람 명의로 올려 그림 칸으로 싣는다(docs/report-figures RF-44). 주인 · 형식 · 기한은 게이트웨이가 그
+    그림의 곁 JSON 으로 다시 본다 — 이 줄은 도구 결과 글 안이라 앱이 흉내 낼 수 있다(남의 ref 를 적어도 게이트웨이의 주인 검사에서 빠진다)."""
+    titles = {ps["id"]: ps["title"] for ps in steps}
+    out: list[dict] = []
+    seen: set[str] = set()
+    for c in calls:
+        if not c.get("ok"):
+            continue
+        for line in str(c.get("result") or "").splitlines():
+            if not line.startswith(_FIG_NOTE_HEAD):
+                continue
+            for ref in _FIG_REF.findall(line):
+                if ref not in seen:
+                    seen.add(ref)
+                    out.append({"ref": ref, "step": c["step_id"], "title": titles.get(c["step_id"], c["step_id"]),
+                                "tool": f"{c['backend']}:{c['tool']}", "call_id": c["call_id"]})
+    return out
 
 
 def render_report(*, spec: RoutineSpec, run: dict, steps: list[dict], stages: list[dict], calls: list[dict],

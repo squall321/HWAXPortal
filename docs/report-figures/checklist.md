@@ -62,7 +62,11 @@
 - [x] 업데이트 이력(`docs/changelog.md`) 항목 — `9468bef4`(날짜는 `86caab20` 에서 KST 11-03 으로 — 쓴 때가 한국 날짜로 11-03)
 - [x] CLAUDE.md 문서 표 한 줄 — `8ac1be8c`
 - [x] `/ai-data-hub/attachments/…` 그림(AIDataHub 첨부)은 아직 싣지 않는다(RF-13) — **11-22 싣는다**(사용자 결정 `docs/leftovers-1121` L21-10 ④ — 에이전트 서버 `a291297` · `fd6a4fc` · `26c78f2`: 래스터 · 8 MB · 호스트가 붙은 주소는 건드리지 않음 · 받기가 잇달아 늦게 실패하면 남은 첨부는 받지 않음, 끄기 `REPORT_FIG_ATTACHMENTS=0`)
-- [ ] 분석 루틴의 RA 초안 · 챗에 사람이 올린 그림은 이 길을 타지 않는다(RF-13)
+- [x] 분석 루틴의 RA 초안 · 챗에 사람이 올린 그림은 이 길을 타지 않는다(RF-13) — **12-01 싣는다**(사용자 결정 「짓는다」 — 가지 `wt1201/rf13`):
+  올린 그림은 포털이 그 사람의 그 대화 서버 사본(답 meta.user_images)에서 확인한 주소만 '/보고서' 그림 칸으로(RF-43 — 에이전트 서버 `1c5844a` · 포털 `1c8556c2`,
+  끄기 `REPORT_FIG_UPLOADS=0`), 루틴은 원장 결과 끝 '그림 저장 —' 줄의 ref 를 게이트웨이가 실행 주인의 것만 올려 RA 초안 extra_blocks 로(RF-44 — 포털 `843d10ca` ·
+  게이트웨이 `80beca3`, 끄기 `GATEWAY_ROUTINE_REPORT_FIGS=0`)
+  - [ ] 반영 — 세 리포 가지 병합 · push · 재기동(포털 · 게이트웨이 · 에이전트 서버 — 어느 차례로 올려도 남의 그림이 실리는 판은 없다, RF-43)
 - [x] 포털 잠금 밖의 RA 쓰기가 그림 칸을 지우는 경합 — 게이트웨이가 보고서마다 RA 쓰기를 줄 세우거나 RA 가 expected_revision 을(RF-6 · F3) — 게이트웨이 몫으로 닫음(11-24, RF-42), 게이트웨이 밖의 쓰기는 아래 RA 몫
   - [x] 포털 그림 칸 — outline 이 판을 주면 `expected_revision` 으로 싣고 어긋나면 세 번까지 다시 읽어 다시 붙임 · 같은 칸이 생겼으면 붙이지 않음(11-22, RF-41)
   - [x] 게이트웨이 — 같은 보고서의 RA 본문 쓰기 다섯(`update_report_draft` · `append_rows` · `patch_cells` · `remove_rows` · `restore_version` — 별칭 · invoke_tool 길 포함)과
