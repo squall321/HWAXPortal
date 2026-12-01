@@ -28,13 +28,14 @@ loc_extras() { # $1=id
   case "$1" in
     # report-archive: 첨부 동영상 1GB·AI 작성 최대 10분·스트리밍 응답 — 없으면 413·504·「중단」 불능(RA 요청서 §3-3)
     # odb-hub: ODB++ 수십~수백 MB · MCP streamable-http 스트리밍 · 뷰어 기하 요청 수십 초
-    # 상한 10GB — 템플릿의 전역 상한과 같다(사용자 결정 10-24, 종전 둘 다 2048m). 이 묶음은 request_buffering off 라 본문을 /tmp 에
-    # 쌓지 않고 흘린다. 뒤쪽 서비스가 따로 거는 상한(ste 의 STE_MAX_UPLOAD_MB — 같은 날 10GB 로 올렸다 등)은 그쪽 몫이다.
+    # 상한 없음(0) — 템플릿의 전역 값과 같다(사용자 결정 12-01 — docs/local-workspace LW-13, 종전 10240m · 그 앞 2048m). 이 묶음은
+    # request_buffering off 라 본문을 /tmp 에 쌓지 않고 흘린다. 뒤쪽 서비스가 따로 거는 상한(ste 의 STE_MAX_UPLOAD_MB · RA 의 업로드 상한 등)은
+    # 그쪽 몫이다 — 여기서 걷지 못한다.
     # ste 는 묶음과 같되 읽기 시한만 손잡이다(NGINX_STE_READ_TIMEOUT, 기본 600s — 아래 _nginx_time). cae00 은 3600s 를 conf 를 다시
     #만들 때마다 손으로 다시 넣고 있었다(docs/request-1027 HP-12). 결과 파일 제한 두 줄은 손잡이가 있을 때만 생긴다(HP-47 · 기본 끔).
     ste)
       cat <<'EOF'
-            client_max_body_size 10240m;
+            client_max_body_size 0;
             proxy_request_buffering off;
             proxy_buffering off;
             proxy_read_timeout {{STE_READ_TIMEOUT}};
@@ -44,7 +45,7 @@ EOF
       ;;
     apps|heax-hub|report-archive|odb-hub)
       cat <<'EOF'
-            client_max_body_size 10240m;
+            client_max_body_size 0;
             proxy_request_buffering off;
             proxy_buffering off;
             proxy_read_timeout 600s;
@@ -70,8 +71,8 @@ EOF
       ;;
     # aireadyportal: 해석결과 업로드 최대 6GB · Abaqus 추출 동기 요청 최대 40분.
     # ⚠ proxy_request_buffering off 가 핵심이다 — 없으면 6GB 가 /tmp 에 쌓여 디스크를 채운다.
-    # 상한은 **이 location 에서만** 푼다(0 = 무제한). 템플릿의 전역 상한(10240m)을 0 으로 풀면 버퍼링이 켜진 다른 경로
-    # (/agent/ · /mcp-gw/ · 포털 `/` · arm 이 없는 라우트)의 본문도 제한 없이 /tmp 에 쌓인다 — / 파티션이 95% 찬 박스가 있다.
+    # 상한 0(무제한)은 이제 템플릿의 전역 값과 같다(사용자 결정 12-01 — LW-13, 종전엔 이 location 에서만 풀었다). 버퍼링이 켜진 다른 경로
+    # (/agent/ · /mcp-gw/ · 포털 `/` · arm 이 없는 라우트)의 본문도 제한 없이 /tmp 에 쌓인다 — / 파티션이 95% 찬 박스가 있었다(server-setup).
     aireadyportal)
       cat <<'EOF'
             client_max_body_size 0;

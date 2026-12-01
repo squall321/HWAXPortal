@@ -50,13 +50,18 @@ def _box(monkeypatch, tmp_path, size: int, slides: int = 3):
 
 
 def test_HP02_목적지_목록이_RA_크기_한도를_싣고_0_이면_끈다():
+    """기본은 상한 없음(사용자 결정 12-01 — docs/local-workspace LW-13, 종전 25 MB). 박스가 값을 적으면 종전처럼 싣는다."""
     from app.agent import upload as U
-    s = _settings(upload_allowed_groups="g")
+    from app.config import Settings
+    assert Settings.model_fields["ra_import_max_mb"].default == 0, "기본값은 상한 없음이다(LW-13)"
+    s = _settings(upload_allowed_groups="g", ra_import_max_mb=25)
     by = {d["id"]: d for d in U.allowed_destinations(s, ["g"], "pptx")}
     assert by["reportarchive"]["max_bytes"] == 25 * 1024 * 1024
     assert all("max_bytes" not in d for k, d in by.items() if k != "reportarchive"), "한도 없는 목적지에는 칸이 없다"
     off = {d["id"]: d for d in U.allowed_destinations(_settings(upload_allowed_groups="g", ra_import_max_mb=0), ["g"], "pptx")}
     assert "max_bytes" not in off["reportarchive"]
+    dflt = {d["id"]: d for d in U.allowed_destinations(_settings(upload_allowed_groups="g"), ["g"], "pptx")}
+    assert all("max_bytes" not in d for d in dflt.values()), "기본 설정에서는 어느 목적지에도 한도 칸이 없다"
 
 
 @pytest.mark.anyio
@@ -266,7 +271,9 @@ def test_HP15_SimFlow_목적지는_설정_확장자_권한_게이트웨이_도�
     assert ids(_sf_settings(upload_allowed_groups="g", simflow_upload_exts=".X_T, x_b"), "x_b", None) == ["simflow"], "설정 확장자"
     assert ids(_sf_settings(upload_allowed_groups="g", simflow_upload_exts="x_b"), "x_t", None) == []
     (d,) = U.allowed_destinations(s, ["g"], "x_t", None)
-    assert d["max_bytes"] == 500 * 1024 * 1024 and d["label"] == "SimFlow — 워크플로우 입력 파일"
+    assert "max_bytes" not in d and d["label"] == "SimFlow — 워크플로우 입력 파일", "기본은 상한 없음(LW-13)"
+    (d,) = U.allowed_destinations(_sf_settings(upload_allowed_groups="g", simflow_upload_max_mb=500), ["g"], "x_t", None)
+    assert d["max_bytes"] == 500 * 1024 * 1024, "박스가 적으면 종전처럼 싣는다"
     assert "x_t" in U.upload_exts(s, ["g"], None) and "x_t" not in U.upload_exts(s, ["g"], frozenset({"x"}))
     assert U.upload_exts(s, [], None) == [], "보낼 곳이 없으면 빈 목록"
     assert not U._dest_ok(s, ["feat:upload"], "simflow") and U._dest_ok(s, ["feat:upload", "plat:simflow"], "simflow")

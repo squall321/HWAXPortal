@@ -2,8 +2,9 @@
 """왜 — 라우트는 routes(.local).env 한 줄로 생기지만 업로드 상한·버퍼링·읽기 시한은 gen-nginx-conf.sh 의 loc_extras 에 이름이
 있어야 붙는다. 없으면 ODB++ 수백 MB 가 버퍼링돼 /tmp 에 쌓이고, ARP 의 해석결과(최대 6GB · 더 커질 수 있다)는 전역 상한에서 잘린다.
 
-전역 상한(hwax.conf.tmpl 의 http 레벨)은 10240m 이다(사용자 결정 10-24, 종전 2048m — docs/change-request-8-10 D-6 덧붙임). **무제한(0)은
-aireadyportal location 안에서만** 푼다 — 전역을 0 으로 풀면 버퍼링이 켜진 다른 경로의 본문이 크기 제한 없이 /tmp 에 쌓인다.
+전역 상한(hwax.conf.tmpl 의 http 레벨)은 0(상한 없음)이다 — 사용자 결정 12-01(docs/local-workspace LW-13 「파일 용량 제한 같은 건 모두
+없애라」, 종전 10240m · 그 앞 2048m). 큰 파일 묶음(ste · apps · heax-hub · report-archive · odb-hub)과 aireadyportal 도 0 이다. 버퍼링이 켜진
+다른 경로의 본문은 크기 제한 없이 /tmp 에 쌓인다 — 디스크가 바깥 경계다(server-setup 에 적었다).
 
 생성기를 임시 리포에서 **실제로 돌려** 만들어진 conf 를 본다(스크립트·템플릿은 사본, 라우트·infra/.env 는 지어낸 값).
 주소는 문서용 예약 대역(TEST-NET)만 쓴다.
@@ -79,32 +80,32 @@ def test_odb_hub_는_기존_큰_업로드_묶음에_든다(conf):
     blocks = _locations(text, "odb-hub")
     assert len(blocks) == servers
     for b in blocks:
-        assert "client_max_body_size 10240m;" in b and "proxy_request_buffering off;" in b
+        assert "client_max_body_size 0;" in b and "proxy_request_buffering off;" in b
         assert "proxy_buffering off;" in b and "proxy_read_timeout 600s;" in b
 
 
-def test_큰_파일_묶음은_10GB_까지_디스크에_쌓지_않고_흘린다(conf):
-    """상한 10GB(사용자 요청 10-24, 종전 2048m). 올려도 되는 까닭은 request_buffering off 다 — 이 줄이 빠지면 10GB 가 /tmp 에 쌓인다."""
+def test_큰_파일_묶음은_상한_없이_디스크에_쌓지_않고_흘린다(conf):
+    """상한 없음(사용자 결정 12-01 — LW-13, 종전 10240m). 풀어도 되는 까닭은 request_buffering off 다 — 이 줄이 빠지면 큰 본문이 /tmp 에 쌓인다."""
     text, servers = conf
     for rid in ("ste", "apps", "heax-hub", "report-archive", "odb-hub"):
         blocks = _locations(text, rid)
         assert len(blocks) == servers, rid
         for b in blocks:
-            assert "client_max_body_size 10240m;" in b and "proxy_read_timeout 600s;" in b, rid
-            assert "proxy_request_buffering off;" in b, f"{rid} — 버퍼링이 켜지면 10GB 본문이 /tmp 에 쌓인다"
+            assert "client_max_body_size 0;" in b and "proxy_read_timeout 600s;" in b, rid
+            assert "proxy_request_buffering off;" in b, f"{rid} — 버퍼링이 켜지면 큰 본문이 /tmp 에 쌓인다"
 
 
-def test_상한이_풀린_곳은_aireadyportal_뿐이고_전역_상한은_10GB_다(conf):
-    """전역은 10GB(사용자 결정 10-24) — 무제한(0)이 되면 버퍼링이 켜진 /agent/·/mcp-gw/·포털 `/` 의 본문이 제한 없이 /tmp 에 쌓인다."""
+def test_전역_상한은_없고_묶음_없는_라우트는_그것을_물려받는다(conf):
+    """전역은 0(상한 없음 — 사용자 결정 12-01, LW-13). 상한을 다시 거는 값(1m 기본 · 10240m 같은 옛 값)이 http 레벨에 남지 않는다."""
     text, servers = conf
-    assert text.count("client_max_body_size 0;") == servers, "aireadyportal location 밖에서 상한이 풀렸다"
     http_level = [ln for ln in text.splitlines() if ln.startswith("    client_max_body_size")]
-    assert http_level == ["    client_max_body_size 10240m;"], "http 레벨 전역 상한이 바뀌었다"
+    assert http_level == ["    client_max_body_size 0;"], "http 레벨 전역 값이 상한 없음(0)이 아니다"
+    assert "client_max_body_size 10240m" not in text, "옛 10GB 상한이 남았다"
     for rid in ("ai-data-hub", "signalforge/api", "knox-bridge"):
         blocks = _locations(text, rid)
         assert len(blocks) == servers, rid
         for b in blocks:
-            assert "client_max_body_size" not in b and "proxy_request_buffering" not in b, f"{rid} 는 전역 상한(10240m)을 물려받는다"
+            assert "client_max_body_size" not in b and "proxy_request_buffering" not in b, f"{rid} 는 전역 값(0)을 물려받는다"
     for fixed in ("location /agent/ {", "location /mcp-gw/ {", "location / {"):
         i = text.index(fixed)
         assert "client_max_body_size" not in text[i:text.index("}", i)], fixed
