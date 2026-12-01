@@ -22,6 +22,17 @@
 
 entries:
   - date: 2026-12-01
+    title: 챗 그림 · PC 문서 도우미의 8 MB 상한도 걷었습니다
+    tag: 기술
+    items:
+      - "챗에 붙이는 그림 한 장의 8 MB 상한과 PC 문서 도우미(DRM 문서를 PowerPoint 로 풀어 올리기)의 글 · 슬라이드 그림 8 MB 상한을 걷었습니다. 그림은 그대로 저장하고, 모델에 싣지 못할 만큼 크면 싣지 않고 그렇다고 알립니다. 긴 변을 1,568px 로 줄이는 것은 모델이 읽는 크기에 맞추는 일이라 그대로입니다."
+      - "기술 — 포털 ChatImage 길이 상한 · PC 도우미 받기 Content-Length · 크기 검사 걷음(이미 깔린 도우미는 표에서 받은 상한과 견주므로 늘 통과하는 큰 수를 준다), 에이전트 서버 도구 그림 · 올린 그림 저장의 VISION_MAX_BYTES 거르기 걷음(모델에 싣는 상한은 vision.py 에 그대로 — 59f0185). docs/local-workspace LW-19."
+  - date: 2026-12-01
+    title: 기술 — 웹 챗 폴더 · PC GLM 길의 셈이 update-all 끝 요약과 LLM · GPU 현황에 섭니다
+    tag: 기술
+    items:
+      - "update-all 끝 요약에 「웹 챗 폴더:」(호출 · 기한 넘김 · 거절된 답 · 기다리는 중) · 「PC GLM 길:」(호출 · 오류 · 한도 429 · 지금 · 모델별) 두 줄. 관리 › LLM · GPU 현황의 서버별 표에 PC GLM 길의 GLM 호출도 든다(에이전트 서버 llm_stats 의 직접 부르는 길 — ed1bcbc). docs/local-workspace LW-20."
+  - date: 2026-12-01
     title: 웹 챗에서 내 PC 폴더를 열어 챗이 읽고 · 찾고 · 쓰고 · 받고 · 올릴 수 있습니다
     tag: 챗
     items:
