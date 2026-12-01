@@ -1,0 +1,43 @@
+# PC 폴더 · PC 에이전트 GLM 길 — 체크리스트
+
+계획 `PLAN.md` · 결정 `context-notes.md`. 갈래마다 가지(`wt1201/lw-*`)에서 짓고 메인 세션이 차례로 합친다.
+
+## A. 웹 챗 「내 PC 폴더」
+
+### A-서버 (HWAXAgentServer — 가지 wt1201/lw-a)
+- [ ] `local_folder.py` — 기다리는 호출 표 · 도구 넷 · 턴 맥락 · 셈
+- [ ] `ChatRequest.local_folder` · 턴 맥락 걸기 · 에이전트 묶음에 도구(캐시 열쇠 칸) · 시스템 프롬프트 한 줄
+- [ ] `on_custom_event` `local_call` → SSE `local_call`
+- [ ] 확인 관문이 `local_*` 를 막지 않음
+- [ ] `POST /local/result` · `/health.local_folder`
+- [ ] 시험 — 왕복 · 기한 · 남의 id · 두 번 답 · 쓰기 없는 턴에 local_write 없음 · 폴더 없는 턴의 열쇠 · 묶음 그대로
+
+### A-포털 (HWAXPortal — 가지 wt1201/lw-c)
+- [ ] `LOCAL_FOLDER_ENABLED` · 기능 `local-folder`
+- [ ] `ChatRequest.local_folder` · 중계 조건(스위치 · 권한 · 세션)
+- [ ] `POST /agent/local/result`(세션 + CSRF) → 에이전트 서버
+- [ ] 화면 — 폴더 열기 · 막대 · 최근 폴더 · 쓰기 허락 카드 · Claude 알림 · 잠금 까닭
+- [ ] 브라우저 실행기 — 경로 검사 · list · read(곁 파일 · DRM) · search · write
+- [ ] 시험 — 백엔드 계약 · 소스 단언 · 화면 캡처
+
+## B. PC 에이전트 GLM 길
+
+### B-서버 (HWAXAgentServer — 가지 wt1201/lw-b)
+- [ ] `anthropic_compat.py` — 요청 · 답 · 스트림 번역, 비스트리밍 상류, 오류 꼴
+- [ ] `POST /pc-llm/v1/messages` · `/count_tokens` · X-HWAX-User
+- [ ] 한도 · 관문 역할 `pc` · 사람별 토큰 종류 `pc` · `/health.pc_llm`
+- [ ] 시험 — 번역 표 · 도구 왕복 · 스트림 사건 차례 · 비스트리밍 · 창 넘침 문구 · 한도 429
+
+### B-포털 (HWAXPortal — 가지 wt1201/lw-d)
+- [ ] `PC_LLM_ENABLED` · 기능 `pc-llm`(grant_only)
+- [ ] `/agent/pc-llm/v1/messages` · `/count_tokens` 중계(자격 두 머리 · 오류 꼴 · 감사)
+- [ ] 토큰 페이지 실행기 배치 · 셸 꼴 안내
+- [ ] `server-setup.md`(cae00 켜는 절차 · 견주기 절차)
+- [ ] 시험 — 창구 · 배치 산출물
+
+## 합치기 · dev 반영 (메인 세션)
+- [ ] 네 가지 합침(--no-ff) · 각 리포 전체 시험
+- [ ] dev 반영 — 에이전트 서버 재기동 · 포털 빌드 · 재기동
+- [ ] A 서버 반쪽 손 시험(SSE 받고 결과 넣기) · 화면 캡처
+- [ ] B 손 시험 — Claude Code CLI 를 실행기 환경으로(파일 훑기 · 고치기 · MCP 도구)
+- [ ] 업데이트 이력 · CLAUDE.md 문서 표 · 받은 편지함
