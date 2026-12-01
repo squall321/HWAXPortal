@@ -30,6 +30,7 @@ from app.agent import report_figures as agent_figures  # 도구 그림을 그 �
 from app.agent import risk_report as agent_risk_report  # 리스크 심사 종합 보고서 판을 그 사람 명의로 RA 초안으로(docs/risk-review-redesign — 리스크 앱의 스위치가 기본 꺼짐)
 from app.agent import mcp_delib as agent_mcp_delib  # MCP 로 연 심의를 잡 주인의 포털 대화로 · 진행 카드 상태(docs/request-1125 WD-03 · WD-13)
 from app.agent import team_routes as agent_teams  # 전문가 팀 — 미리 만든 주 1 + 보조 4 조합(docs/expert-teams — 저장소는 절차 저장소의 연결을 같이 쓴다)
+from app.agent import pc_llm as agent_pc_llm  # PC 에이전트 GLM 길 — PC 의 Claude Code 가 부르는 Anthropic 창구 중계(docs/local-workspace §3.2 — 박스 스위치 PC_LLM_ENABLED 기본 꺼짐)
 from app.agent.audit import AuditLog
 from app.agent.conv_store import ConversationStore
 from app.interactions import collector as interactions_collector  # 상호작용 기록 수집기(docs/interaction-data — 박스 스위치 INTERACTIONS_ENABLED 기본 꺼짐)
@@ -174,6 +175,12 @@ async def lifespan(app: FastAPI):
         timeout=_agent_timeout(settings),
         limits=httpx.Limits(max_connections=settings.card_review_max_streams + 4),
     )
+    # PC 에이전트 GLM 길(/agent/pc-llm/*) 전용 — PC 의 Claude Code 요청이 몰려도 챗 중계의 연결을 빼앗지 않는다(카드 대조와 같은 까닭). 한도는
+    # 요청마다 따로 준다(pc_llm.py — 챗 턴의 침묵 한도). 줄을 세우는 곳은 에이전트 서버(PC_LLM_MAX_INFLIGHT · PC_LLM_PER_USER)다.
+    app.state.pc_llm_client = httpx.AsyncClient(
+        timeout=_agent_timeout(settings),
+        limits=httpx.Limits(max_connections=agent_pc_llm.POOL_MAX),
+    )
     # 절차(업무 절차 인벤토리) — 챗과 자원을 공유하지 않는 격리 모듈(docs/procedures/PLAN.md §3).
     # ⚠ 여기서 터져도 포털은 떠야 한다. W-10 의 "영향 0" 은 런타임 자원 얘기이고 **기동 실패는
     #   공유되므로** 모듈만 끄고 챗 릴레이(/agent/)는 살린다.
@@ -271,6 +278,7 @@ async def lifespan(app: FastAPI):
     await agent_panel.close_all()          # 열린 패널의 게이트웨이 MCP 세션 — 게이트웨이는 세션 유휴 만료가 없다
     await app.state.agent_client.aclose()
     await app.state.card_review_client.aclose()
+    await app.state.pc_llm_client.aclose()
     app.state.agent_audit.close()
     if app.state.notice_store is not None:
         app.state.notice_store.close()
@@ -346,6 +354,7 @@ app.include_router(agent_figures.router)
 app.include_router(agent_risk_report.router)
 app.include_router(agent_teams.router)
 app.include_router(agent_mcp_delib.router)
+app.include_router(agent_pc_llm.router)       # 꺼진 박스에서는 404(PC_LLM_ENABLED)
 app.include_router(notice_routes.router)
 app.include_router(interactions_routes.router)   # 꺼진 박스에서는 모든 창구가 404(contract §1)
 

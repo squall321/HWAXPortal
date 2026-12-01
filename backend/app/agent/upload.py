@@ -358,8 +358,8 @@ def sweep_aidh_inbox(settings: Settings) -> int:
 async def stage_upload(settings: Settings, sub: str, file: UploadFile) -> dict:
     """업로드 파일을 디스크로 스트리밍 저장(메모리 안전)하고 staging 메타를 반환한다.
 
-    앱 하드 크기 상한은 두지 않는다 — nginx 2GB 가 바깥 경계고, 진짜 위험은 메모리라
-    디스크 스트리밍으로 막는다. (docs/upload/PLAN.md 결정 참조.)
+    앱 하드 크기 상한은 두지 않는다 — nginx 도 상한을 두지 않는다(사용자 결정 12-01 — docs/local-workspace LW-13, 종전 10 GB).
+    진짜 위험은 메모리라 디스크 스트리밍으로 막는다 — 바깥 경계는 스테이징 디스크다. (docs/upload/PLAN.md 결정 참조.)
     """
     sweep_expired(settings)
     sweep_aidh_inbox(settings)

@@ -356,14 +356,15 @@ class Settings(BaseSettings):
     # 같게 보인다). 비면 형제 리포 ../HEAXHub/var/app_data/doc_forge(비컨테이너 실행) — start.sh 가 호스트 경로로 넘긴다.
     docforge_package_root: str = ""
     docforge_ra_file_max_mb: int = 25                 # RA upload_max_bytes 기본(25MB) — 넘는 리소스는 올리지 않고 알린다
-    # 'Report Archive 로' 보내기(RA /api/imports/pptx)의 크기 한도 — 넘으면 RA 를 부르지 않고 413 과 사유를 돌려주고, 목적지 목록에 실어 화면이
-    # 미리 막는다(docs/request-1027 HP-02). 실측 26.2 MB 통과 · 27.5 MB 거절이라 25 MB 로 둔다 — 정확한 값은 RA 회신(RP-16) 뒤. 0 = 끔.
-    ra_import_max_mb: int = 25
-    # SimFlow 업로드 목적지(docs/request-1027 HP-15) — 받을 확장자(쉼표, 점 없이)와 크기 한도(MB, 넘으면 SimFlow 를 부르지 않고 413 · 0 = 끔).
-    # SimFlow 쪽 확인(14-Partner-apps PA-12 — 확장자 목록 · 500 MB 와 600 MB 중 어느 것인지) 전이라 요청서의 예(.x_t)와 MCP 업로드 U2 의
-    # 500 MB 로 둔다 — 박스에서 바꾼다. DRM 문서는 SimFlow 가 drm_pending → ready 로 푼다 — 그동안 이만큼(초) 기다린다(0 = 기다리지 않음).
+    # 'Report Archive 로' 보내기(RA /api/imports/pptx)의 크기 미리 막기(MB) — 값이 있으면 넘는 파일은 RA 를 부르지 않고 413 과 사유를 돌려주고, 목적지
+    # 목록에 실어 화면이 미리 막는다(docs/request-1027 HP-02). 기본 0 = 상한 없음(사용자 결정 12-01 — docs/local-workspace LW-13, 종전 25). RA 가 스스로
+    # 거는 상한은 그쪽 설정이라 그대로다 — 넘으면 RA 의 거절이 화면에 그대로 간다. 박스가 미리 막고 싶으면 RA_IMPORT_MAX_MB 에 적는다.
+    ra_import_max_mb: int = 0
+    # SimFlow 업로드 목적지(docs/request-1027 HP-15) — 받을 확장자(쉼표, 점 없이)와 크기 미리 막기(MB — 값이 있으면 넘는 파일은 SimFlow 를 부르지 않고
+    # 413). 기본 0 = 상한 없음(사용자 결정 12-01 — LW-13, 종전 500). SimFlow 쪽 상한은 그쪽 설정이다. 확장자는 요청서의 예(.x_t) — 박스에서 바꾼다.
+    # DRM 문서는 SimFlow 가 drm_pending → ready 로 푼다 — 그동안 이만큼(초) 기다린다(0 = 기다리지 않음).
     simflow_upload_exts: str = "x_t"
-    simflow_upload_max_mb: int = 500
+    simflow_upload_max_mb: int = 0
     simflow_ready_wait_s: int = 120
     # 정밀 변환 잡 기록(맡긴 사람)을 두는 날 수 — DocForge 잡 보존 기한(기본 7일)과 같게. 스테이징 청소(6시간)에서 빠지고, 그 안에는 창을 닫아
     # 넣지 못한 잡을 입력창 위 '끝나지 않은 정밀 변환' 에서 다시 열어 넣는다(DocForge E15).
@@ -444,6 +445,10 @@ class Settings(BaseSettings):
     # 못 얻고, 카드 대조 수천 건이 챗을 막는다(P-14). 줄을 세우는 곳은 엔진 관문(CARD_REVIEW_CONCURRENCY 4) 하나이고, 리스크 앱
     # 검토 워커(HWAXRISK_REVIEW_CONCURRENCY 4)보다 넉넉히 둔다(docs/risk-review-redesign/M2.md 4.5).
     card_review_max_streams: int = 12
+    # PC 에이전트 GLM 길(docs/local-workspace PLAN §3 · LW-8) — 박스 스위치. 기본 꺼짐 — 끄면 /agent/pc-llm/* 가 404 이고 토큰 화면에 실행기 칸이 없다.
+    # PC 의 Claude Code 가 요청마다 긴 시스템 프롬프트 · 도구 정의를 보내 공용 GLM 에 심의 못지않은 부하를 준다 — 켜는 것은 운영자다(infra/.env 의
+    # PC_LLM_ENABLED=1 — start.sh 가 넘긴다). 켜도 권한 feat:pc-llm(grant_only — 사람마다)이 있는 사람만 쓴다. 한도는 에이전트 서버(PC_LLM_*)가 건다.
+    pc_llm_enabled: bool = False
     agent_audit_log_path: str = "secrets/agent_audit.sqlite"  # who/when/which tool (Phase 1)
     # 정문 nginx 접근 로그(회전본은 같은 이름 뒤에 붙는다) — 관리자 접속 이력이 계정별 요청을 찾는다(docs/access-history).
     # 컨테이너에서는 리포가 /workspace 라 backend 기준 상대경로로 닿는다.

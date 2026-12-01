@@ -34,6 +34,10 @@ export interface Snippets {
   claudeDesktopSnippet: (token: string, certPath: string | null, view?: string | null) => string;
   chatCurlSnippet: (token: string) => string;
   certGuide: (token: string | null) => CertStep[];
+  // PC 에이전트 GLM 길(docs/local-workspace PLAN §3.4) — Claude Code 를 사내 GLM 으로 띄우는 실행기(%USERPROFILE%\.hwax\hwax-glm.cmd)를 쓰는 배치와
+  // macOS · Linux 의 같은 환경(셸 함수 — 파일 없음). pem 은 설정 배치와 같다(인증서가 드는 포털이면 같은 자리 · 같은 묶음을 심는다).
+  buildGlmBat: (token: string, name: string, pem: string | null) => string;
+  glmShellSnippet: (token: string, withCert: boolean) => string;
 }
 
 export function makeSnippets(origin: string): Snippets {
@@ -521,6 +525,46 @@ export function makeSnippets(origin: string): Snippets {
   // 안 하면 그 줄이 파일에 안 들어가고 지금 여기서 실행돼 버린다.
   const echoEsc = (s: string) => s.replace(/([&<>|^])/g, '^$1');
 
+  /** [1] 포털 인증서 설치 — 설정 배치와 실행기 배치(buildGlmBat)가 같은 자리 · 같은 묶음을 쓴다. 실행기의 NODE_EXTRA_CA_CERTS 가 이 묶음이다
+   * (MCP 등록이 쓰는 그 파일 — 두 배치를 어느 차례로 돌려도 같은 파일이 된다). */
+  const certInstallLines = (pem: string): string[] => {
+    const L: string[] = [
+      'echo  [1] 포털 인증서 설치...',
+      `if not exist "${CERT_DIR}" mkdir "${CERT_DIR}"`,
+      `if exist "${CERT_FILE}" del "${CERT_FILE}"`,
+    ];
+    // PEM 한 줄씩 append. base64 와 -----BEGIN----- 은 배치 특수문자(^ & < > |)를 포함하지 않는다.
+    for (const line of pem.split('\n')) {
+      if (line.trim()) L.push(`>>"${CERT_FILE}" echo ${line.trim()}`);
+    }
+    // 회사 인증서(10-20 요청 3, TB-D1) — 사람마다 다른 경로를 묻지 않고 윈도우 신뢰 저장소에서 꺼낸다(Node 의 --use-system-ca 와 같은 효과).
+    //   지문으로 겹침을 빼고 64자 줄로 PEM 을 쓴다. 못 읽으면 포털 인증서만 담아 종전과 같게 간다.
+    const caPs = [
+      "$ErrorActionPreference='Stop';",
+      'try{',
+      ...PS_BUNDLE_BODY,
+      'if($seen.Count -eq 0){exit 1};',
+      PS_WRITE_BUNDLE,
+      "Write-Host ('     윈도우 신뢰 인증서 '+$seen.Count+'개를 포털 인증서와 묶었습니다');exit 0",
+      '}catch{exit 1}',
+    ].join(' ');
+    L.push(
+      `echo      ${CERT_FILE}`,
+      `set "HWAX_PORTAL_CRT=${CERT_FILE}"`,
+      `set "HWAX_CA_FILE=${CA_BUNDLE}"`,
+      `powershell -NoProfile -ExecutionPolicy Bypass -Command "${caPs}"`,
+      'if errorlevel 1 goto :ca_portal_only',
+      `echo      ${CA_BUNDLE}`,
+      'goto :ca_done',
+      ':ca_portal_only',
+      `copy /y "${CERT_FILE}" "${CA_BUNDLE}" >nul`,
+      'echo      [!] 윈도우 인증서 저장소를 읽지 못해 포털 인증서만 씁니다 - 사내 프록시 뒤라면 npx 가 실패할 수 있습니다',
+      ':ca_done',
+      '',
+    );
+    return L;
+  };
+
   /** `claude|gemini|codex mcp add` 를 **별도 .cmd 로 분리해 start /wait 로 격리 실행**한다.
    *
    * ⚠ 이게 없으면 배치가 그 줄에서 조용히 죽는다. 사내 PC 실측(2026-09-04 리포트): `claude mcp
@@ -555,8 +599,6 @@ export function makeSnippets(origin: string): Snippets {
   ): string {
     const CORP_PROXY = fallbackProxy(proxy);
     const vv = viewValue(view);
-    const certDir = CERT_DIR;
-    const certFile = CERT_FILE;
     const caFile = CA_BUNDLE;
     // 등록 뒤 "이 토큰으로 갱신됐는지" 를 되읽어 확인할 표식. 재발급했는데 옛 토큰이 그대로
     // 남는 것이 이 스크립트의 가장 조용한 실패라, 존재 확인만으로는 부족하다.
@@ -705,42 +747,7 @@ export function makeSnippets(origin: string): Snippets {
       'echo.',
       '',
     ];
-    if (pem) {
-      L.push(
-        'echo  [1] 포털 인증서 설치...',
-        `if not exist "${certDir}" mkdir "${certDir}"`,
-        `if exist "${certFile}" del "${certFile}"`,
-      );
-      // PEM 한 줄씩 append. base64 와 -----BEGIN----- 은 배치 특수문자(^ & < > |)를 포함하지 않는다.
-      for (const line of pem.split('\n')) {
-        if (line.trim()) L.push(`>>"${certFile}" echo ${line.trim()}`);
-      }
-      // 회사 인증서(10-20 요청 3, TB-D1) — 사람마다 다른 경로를 묻지 않고 윈도우 신뢰 저장소에서 꺼낸다(Node 의 --use-system-ca 와 같은 효과).
-      //   지문으로 겹침을 빼고 64자 줄로 PEM 을 쓴다. 못 읽으면 포털 인증서만 담아 종전과 같게 간다.
-      const caPs = [
-        "$ErrorActionPreference='Stop';",
-        'try{',
-        ...PS_BUNDLE_BODY,
-        'if($seen.Count -eq 0){exit 1};',
-        PS_WRITE_BUNDLE,
-        "Write-Host ('     윈도우 신뢰 인증서 '+$seen.Count+'개를 포털 인증서와 묶었습니다');exit 0",
-        '}catch{exit 1}',
-      ].join(' ');
-      L.push(
-        `echo      ${certFile}`,
-        `set "HWAX_PORTAL_CRT=${certFile}"`,
-        `set "HWAX_CA_FILE=${caFile}"`,
-        `powershell -NoProfile -ExecutionPolicy Bypass -Command "${caPs}"`,
-        'if errorlevel 1 goto :ca_portal_only',
-        `echo      ${caFile}`,
-        'goto :ca_done',
-        ':ca_portal_only',
-        `copy /y "${certFile}" "${caFile}" >nul`,
-        'echo      [!] 윈도우 인증서 저장소를 읽지 못해 포털 인증서만 씁니다 - 사내 프록시 뒤라면 npx 가 실패할 수 있습니다',
-        ':ca_done',
-        '',
-      );
-    }
+    if (pem) L.push(...certInstallLines(pem));
 
     // ── 실행 중인 Claude Desktop 이면 아무것도 바꾸지 않고 멈춘다(10-20 요청 5) ─────────
     // 창만 닫으면 트레이에 남고, 종료될 때 자기 메모리의 옛 설정으로 파일을 덮어써 등록이 되돌아간다. Claude Code 사용자 설정도 같은 앱이 쓴다.
@@ -1348,7 +1355,248 @@ export function makeSnippets(origin: string): Snippets {
     ];
   }
 
-  return { buildSetupBat, claudeCodeSnippet, claudeCodeSnippetSelfSigned, claudeDesktopSnippet, chatCurlSnippet, certGuide };
+  // ── PC 에이전트 GLM 길(docs/local-workspace PLAN §3.4 · LW-6 ~ LW-9) ─────────────────────────────────────────────
+  // 실행기는 그 창에만 환경을 건다 — 보통 `claude` 는 그대로 Claude 다(사용자 설정 settings.json 의 env 에 넣으면 모든 창이 GLM 이 되어 「둘 다」가
+  // 깨진다 — LW-9). 모델 이름은 하나(hwax-glm)로 다섯 자리를 다 채운다 — 서브에이전트 · 빠른 모델 호출이 Claude 이름으로 나가 에이전트 서버가 모르는
+  // 이름을 받지 않게. ANTHROPIC_API_KEY 는 그 창에서 지운다(사람 셸에 남은 진짜 Anthropic 키가 x-api-key 로 함께 나가지 않게 — 포털은 둘 다 와도
+  // PAT 쪽을 쓰지만 키를 사내로 보낼 까닭이 없다).
+  const GLM_BASE = `${ORIGIN}/agent/pc-llm`;
+  const GLM_MODEL = 'hwax-glm';
+  const GLM_MODEL_VARS = [
+    'ANTHROPIC_MODEL',
+    'ANTHROPIC_DEFAULT_OPUS_MODEL',
+    'ANTHROPIC_DEFAULT_SONNET_MODEL',
+    'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+    'ANTHROPIC_SMALL_FAST_MODEL',
+  ];
+  const GLM_FILE = `${CERT_DIR}\\hwax-glm.cmd`;
+  // 실행기가 claude 를 못 찾았을 때의 안내 — 실행기는 **ASCII 만** 쓴다. 사람의 터미널은 보통 949 코드페이지라 UTF-8 한글 줄이 깨지고(줄 경계까지
+  //   어긋날 수 있다), chcp 65001 을 실행기에 넣으면 그 창의 코드페이지가 실행기가 끝난 뒤에도 바뀐 채 남는다. 그래서 한글은 base64 로 싣고
+  //   PowerShell 이 유니코드로 찍는다(콘솔 코드페이지와 무관 — 이 길로만 오고, 정상 실행에는 PowerShell 을 띄우지 않는다).
+  const GLM_NOCLI = [
+    '[X] Claude Code(CLI)를 찾지 못했습니다 - PATH · %USERPROFILE%\\.local\\bin · %APPDATA%\\npm 을 봤습니다.',
+    '    설치: PowerShell 에서  irm https://claude.ai/install.ps1 | iex   를 실행한 뒤 새 터미널에서 hwax-glm 을 다시 부르세요.',
+  ].join('\n');
+  // 실행기 본문(줄마다) — 설치 배치가 `>>파일 echo` 로 쓴다. 그때 % 를 겹치고(wrap) & < > | ^ 를 막는다(echoEsc). 흐름은 goto 로만(괄호 블록 없음).
+  //   claude 를 부르는 줄 끝의 `& exit /b` 는 같은 줄에서 끝낸다 — cmd 는 배치를 줄마다 파일에서 다시 읽으므로, claude 가 도는 동안 배치를 다시
+  //   받아 실행기가 바뀌면 끝난 뒤 새 파일의 엉뚱한 줄을 이어 읽는다. `exit /b` 는 claude 의 끝 코드를 그대로 돌려준다.
+  //   .cmd(npm 설치)는 call 로 부른다 — call 없이 부르면 제어가 넘어가 돌아오지 않는다. .exe 는 call 없이(call 은 인자의 % 를 한 번 더 푼다).
+  const glmLauncher = (token: string): string[] => [
+    '@echo off',
+    'rem hwax-glm - Claude Code on the HWAX in-house GLM (written by the HWAX portal token page).',
+    'rem Only windows started with hwax-glm use GLM - plain claude stays Claude. Holds your portal token: do not share this file.',
+    'setlocal',
+    `set "ANTHROPIC_BASE_URL=${GLM_BASE}"`,
+    `set "ANTHROPIC_AUTH_TOKEN=${token}"`,
+    'set "ANTHROPIC_API_KEY="',
+    ...GLM_MODEL_VARS.map((v) => `set "${v}=${GLM_MODEL}"`),
+    'set "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"',
+    // 포털 인증서 묶음 — MCP 설정 배치 · 이 배치의 [1] 이 심는 그 파일. 없으면(공개 루트에 닿는 포털) 사람의 값을 그대로 둔다.
+    `if exist "${CA_BUNDLE}" set "NODE_EXTRA_CA_CERTS=${CA_BUNDLE}"`,
+    // 포털은 프록시 없이 — 설정 배치 [0] 과 같은 꼴로 덧붙인다(hwax 연결의 NO_PROXY 와 같은 값). Windows 의 환경 이름은 대소문자를 가리지 않는다.
+    'set "_NP=%NO_PROXY%"',
+    `if not defined _NP set "NO_PROXY=${NOPROXY}"`,
+    `if defined _NP set "NO_PROXY=%_NP%,${NOPROXY}"`,
+    'set "no_proxy=%NO_PROXY%"',
+    'set "_NP="',
+    // claude 찾기 — 설정 배치 [2] 와 같은 자리(PATH → 네이티브 설치 → npm 전역). %%~$PATH:X 는 PATH 에서 찾은 전체 경로(없으면 빈 값)다.
+    'set "HWAX_CLAUDE="',
+    'for %%X in (claude.exe) do set "HWAX_CLAUDE=%%~$PATH:X"',
+    'if not defined HWAX_CLAUDE if exist "%USERPROFILE%\\.local\\bin\\claude.exe" set "HWAX_CLAUDE=%USERPROFILE%\\.local\\bin\\claude.exe"',
+    'if not defined HWAX_CLAUDE if exist "%APPDATA%\\npm\\claude.exe" set "HWAX_CLAUDE=%APPDATA%\\npm\\claude.exe"',
+    'if defined HWAX_CLAUDE goto :run_exe',
+    'for %%X in (claude.cmd) do set "HWAX_CLAUDE=%%~$PATH:X"',
+    'if not defined HWAX_CLAUDE if exist "%APPDATA%\\npm\\claude.cmd" set "HWAX_CLAUDE=%APPDATA%\\npm\\claude.cmd"',
+    'if defined HWAX_CLAUDE goto :run_cmd',
+    'goto :no_cli',
+    ':run_exe',
+    '"%HWAX_CLAUDE%" %* & exit /b',
+    ':run_cmd',
+    'call "%HWAX_CLAUDE%" %* & exit /b',
+    ':no_cli',
+    `powershell -NoProfile -Command "Write-Host ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${b64(GLM_NOCLI)}')))"`,
+    'exit /b 9009',
+  ];
+  // 사용자 PATH 에 %USERPROFILE%\.hwax 를 더한다 — 사용자 범위만(관리자 권한 불필요). setx PATH 는 쓰지 않는다(시스템 PATH 를 섞어 넣고 1024자에서
+  //   자른다). 레지스트리 값을 **풀지 않고** 읽어(%VAR% 그대로) 끝에 더하고 REG_EXPAND_SZ 로 쓴다 — [Environment]::Get/SetEnvironmentVariable 로
+  //   읽고 쓰면 사람 PATH 의 %VAR% 가 풀린 글자로 굳는다. 이미 있으면(풀어서 견준다) 건드리지 않는다. 새로 여는 창이 보게 설정 바뀜 알림을 한 번
+  //   보낸다(빈 사용자 변수를 쓰고 지우는 것 — .NET 이 그때 WM_SETTINGCHANGE 를 보낸다). cmd 의 "…" 안이라 큰따옴표를 쓰지 않는다 · 배치 안이라
+  //   %USERPROFILE% 은 %% 로 겹친다(cmd 가 풀지 않고 글자로 넘긴다).
+  const GLM_PATH_PS = [
+    "$ErrorActionPreference='Stop';",
+    'try{',
+    "$k=[Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment');",
+    "$raw=[string]$k.GetValue('Path','',[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames);",
+    "$want='%%USERPROFILE%%\\.hwax';$full=[Environment]::ExpandEnvironmentVariables($want).TrimEnd('\\');",
+    "foreach($p in ($raw -split ';')){if($p -and ([Environment]::ExpandEnvironmentVariables($p).TrimEnd('\\') -ieq $full)){Write-Host '     이미 들어 있습니다';exit 0}};",
+    "$new=$want;if($raw.Trim()){$new=$raw.TrimEnd(';')+';'+$want};",
+    "$k.SetValue('Path',$new,[Microsoft.Win32.RegistryValueKind]::ExpandString);$k.Close();",
+    "[Environment]::SetEnvironmentVariable('HWAX_PATH_BUMP','1','User');[Environment]::SetEnvironmentVariable('HWAX_PATH_BUMP',$null,'User');",
+    "Write-Host '     더했습니다 - 새로 여는 터미널부터 hwax-glm 으로 부릅니다';exit 0",
+    "}catch{Write-Host ('     failed: '+$_.Exception.GetType().Name);exit 1}",
+  ].join(' ');
+  // 포털 창구 확인 — 토큰 · 권한 · 박스 스위치를 한 번에 본다(count_tokens — 에이전트 서버가 상류에 묻지 않고 센다). Claude Code 와 같은 Node 로
+  //   잰다 — PowerShell 은 윈도우 인증서 저장소를 믿어 Node 와 판정이 다르다(점검 도구 ≠ 실행 도구). Node 의 fetch 는 프록시 환경을 보지 않아
+  //   포털에 곧바로 간다(실행기가 포털을 NO_PROXY 에 넣는 것과 같은 길). 토큰은 환경변수로만 넘긴다. 끝 코드 0 맞음 · 2 토큰 · 3 권한 · 4 꺼짐 ·
+  //   5 그 밖의 HTTP · 6 닿지 못함 · 1 Node 가 fetch 를 모름(18 미만). cmd 의 "…" 안이라 큰따옴표 · % · ! 를 쓰지 않는다.
+  const GLM_CHECK_JS =
+    "fetch(process.env.HWAX_GLM_URL,{method:'POST',headers:{'content-type':'application/json','anthropic-version':'2023-06-01'," +
+    "authorization:'Bearer '+process.env.HWAX_AUTH},body:JSON.stringify({model:'hwax-glm',messages:[{role:'user',content:'ping'}]})," +
+    "signal:AbortSignal.timeout(20000)}).then(r=>{console.log('     HTTP '+r.status);" +
+    'process.exit(r.status===200?0:r.status===401?2:r.status===403?3:r.status===404?4:5)})' +
+    ".catch(e=>{console.log('     '+(e.cause&&e.cause.code||e.name||String(e)));process.exit(6)})";
+
+  /** 「Claude Code 를 사내 GLM 으로」 배치 — [1] 인증서(설정 배치와 같은 것, 드는 포털만) · [2] 실행기 쓰기 · [3] 사용자 PATH · [4] Claude Code 확인 ·
+   * [5] 포털 창구 확인. 토큰은 화면에 찍지 않는다(파일로 쓰는 echo 와 환경변수에만). 실행기는 임시 파일에 쓰고 토큰 꼬리를 되읽어 확인한 뒤 바꿔 넣는다. */
+  function buildGlmBat(token: string, name: string, pem: string | null): string {
+    const tokenTail = token.slice(-8);
+    const wrap = (l: string) => echoEsc(l.split('%').join('%%'));
+    const safeName = echoEsc(name.split('%').join('%%').replace(/!/g, ''));
+    const L: string[] = [
+      // ⚠ 첫 줄은 희생용이다 — BOM 을 cmd.exe 가 첫 줄에 섞어 읽는다(설정 배치와 같은 까닭).
+      '@rem HWAX GLM launcher setup',
+      '@echo off',
+      'setlocal',
+      'chcp 65001 >nul',
+      'echo.',
+      'echo  HWAX 포털 - Claude Code 를 사내 GLM 으로 ^(hwax-glm 실행기^)',
+      `echo  토큰 이름: ${safeName}`,
+      'echo.',
+      ...(IS_PLAINTEXT
+        ? [
+            'echo  [!] 경고: 이 포털에 http 로 접속했습니다.',
+            `echo      ${ORIGIN}`,
+            'echo      실행기가 보내는 토큰과 대화가 암호화되지 않은 채 네트워크를 지나갑니다.',
+            'echo      https 주소로 다시 접속해 새 토큰을 받는 것을 권합니다.',
+            'echo.',
+          ]
+        : []),
+      // 관리자 권한이면 %USERPROFILE% · 사용자 PATH 가 관리자 프로필 것이다 — 평소 계정의 터미널이 실행기를 못 찾는다(설정 배치와 같은 판정).
+      'whoami /groups 2>nul | find "S-1-16-12288" >nul 2>nul',
+      'if errorlevel 1 goto :not_admin',
+      'echo  [!] 관리자 권한으로 실행 중입니다.',
+      'echo      실행기와 PATH 가 지금 사용자^(%USERNAME%^) 프로필에 들어갑니다. 평소 쓰는 계정과 다르면',
+      'echo      관리자 권한 없이 그냥 더블클릭해 다시 실행하는 것을 권합니다.',
+      'echo.',
+      ':not_admin',
+      '',
+      ...(pem ? certInstallLines(pem) : []),
+      'echo  [2] 실행기 쓰기...',
+      `set "HWAX_GLM=${GLM_FILE}"`,
+      `set "HWAX_GLM_TMP=${GLM_FILE}.hwax-tmp"`,
+      `if not exist "${CERT_DIR}" mkdir "${CERT_DIR}"`,
+      'if exist "%HWAX_GLM_TMP%" del "%HWAX_GLM_TMP%" >nul 2>nul',
+      ...glmLauncher(token).map((l) => `>>"%HWAX_GLM_TMP%" echo ${wrap(l)}`),
+      // 이 토큰으로 썼는지 되읽어 본다 — 다시 받은 배치가 옛 토큰을 남기는 것이 가장 조용한 실패다(설정 배치와 같은 표식).
+      `findstr /C:"${tokenTail}" "%HWAX_GLM_TMP%" >nul 2>nul`,
+      'if errorlevel 1 goto :glm_fail',
+      'move /y "%HWAX_GLM_TMP%" "%HWAX_GLM%" >nul',
+      'if errorlevel 1 goto :glm_fail',
+      'echo      %HWAX_GLM%',
+      'goto :glm_path',
+      ':glm_fail',
+      'del "%HWAX_GLM_TMP%" >nul 2>nul',
+      'echo      [X] 실행기를 쓰지 못했습니다 - %USERPROFILE%\\.hwax 에 쓸 수 있는지, 그 파일을 연 창이 없는지 확인하세요.',
+      'echo.',
+      'pause',
+      'exit /b 1',
+      ':glm_path',
+      'echo  [3] 사용자 PATH 에 %USERPROFILE%\\.hwax 더하기...',
+      `powershell -NoProfile -ExecutionPolicy Bypass -Command "${GLM_PATH_PS}"`,
+      'if errorlevel 1 echo      [!] PATH 에 더하지 못했습니다 - 부를 때 "%HWAX_GLM%" 처럼 전체 경로로 부르세요.',
+      'echo  [4] Claude Code ^(CLI^) 확인...',
+      'where claude >nul 2>nul',
+      'if not errorlevel 1 goto :glm_cli_ok',
+      'if exist "%USERPROFILE%\\.local\\bin\\claude.exe" goto :glm_cli_ok',
+      'if exist "%APPDATA%\\npm\\claude.cmd" goto :glm_cli_ok',
+      'if exist "%APPDATA%\\npm\\claude.exe" goto :glm_cli_ok',
+      'echo      [!] Claude Code ^(CLI^)를 찾지 못했습니다 - 실행기는 만들었습니다. 설치한 뒤 새 터미널에서 hwax-glm 을 부르세요.',
+      'echo          설치: PowerShell 에서  irm https://claude.ai/install.ps1 ^| iex',
+      'goto :glm_check',
+      ':glm_cli_ok',
+      'echo      Claude Code 를 찾았습니다',
+      ':glm_check',
+      'echo  [5] 포털 창구 확인...',
+      'where node >nul 2>nul',
+      'if errorlevel 1 goto :glm_chk_skip',
+      `set "HWAX_AUTH=${token}"`,
+      `set "HWAX_GLM_URL=${GLM_BASE}/v1/messages/count_tokens"`,
+      `if exist "${CA_BUNDLE}" set "NODE_EXTRA_CA_CERTS=${CA_BUNDLE}"`,
+      `node -e "${GLM_CHECK_JS}"`,
+      'if errorlevel 6 goto :glm_chk_net',
+      'if errorlevel 5 goto :glm_chk_other',
+      'if errorlevel 4 goto :glm_chk_off',
+      'if errorlevel 3 goto :glm_chk_perm',
+      'if errorlevel 2 goto :glm_chk_tok',
+      'if errorlevel 1 goto :glm_chk_node',
+      'echo      [O] 포털이 답했습니다 - 토큰 · 권한 · 박스 스위치가 모두 맞습니다.',
+      'goto :glm_done',
+      ':glm_chk_tok',
+      'echo      [!] 토큰이 거부됐습니다^(만료 또는 폐기^) - 토큰 화면에서 새로 발급해 이 배치를 다시 받으세요.',
+      'goto :glm_done',
+      ':glm_chk_perm',
+      "echo      [!] 이 길의 권한^(PC 에이전트 GLM 길^)이 없습니다 - 포털 '내 권한' 에서 요청하세요. 운영자가 사람마다 줍니다.",
+      'goto :glm_done',
+      ':glm_chk_off',
+      'echo      [!] 이 포털 박스가 이 길을 켜지 않았거나 에이전트 서버가 아직 이 길을 모릅니다 - 운영자에게 문의하세요.',
+      'goto :glm_done',
+      ':glm_chk_other',
+      'echo      [!] 포털이 위 HTTP 코드로 답했습니다 - 실행기는 만들었습니다. 되풀이되면 운영자에게 알리세요.',
+      'goto :glm_done',
+      ':glm_chk_net',
+      'echo      [!] 포털에 닿지 못했습니다^(주소 · 방화벽 · 인증서 - 위 코드^). 사내망^(VPN^)을 확인하세요.',
+      'goto :glm_done',
+      ':glm_chk_node',
+      'echo      [!] Node.js 가 오래돼^(18 미만^) 확인하지 못했습니다 - hwax-glm 을 띄워 첫 질문으로 확인하세요.',
+      'goto :glm_done',
+      ':glm_chk_skip',
+      'echo      Node.js 가 없어 건너뜁니다 - hwax-glm 을 띄워 첫 질문으로 확인하세요.',
+      ':glm_done',
+      'echo.',
+      'echo  [O] 완료. 새 터미널^(명령 프롬프트 · PowerShell^)을 열고 hwax-glm 으로 Claude Code 를 띄우세요.',
+      'echo      hwax-glm 으로 띄운 창만 사내 GLM 이고, 보통 claude 는 그대로 Claude 입니다.',
+      'echo      HWAX MCP 도구는 지금 등록 그대로 붙습니다 - 바뀌는 것은 모델뿐입니다.',
+      'echo      Claude Desktop 은 모델을 바꿀 수 없어 이 길에 없습니다 - Claude Code 만입니다.',
+      'echo      토큰을 새로 발급하면 토큰 화면에서 이 배치를 다시 받아 실행하세요.',
+      'echo.',
+      'pause',
+    ];
+    // CRLF + BOM — 설정 배치와 같다(BOM 이 있어야 위 한글 안내가 UTF-8 로 읽힌다).
+    return '﻿' + L.join('\r\n') + '\r\n';
+  }
+
+  /** macOS · Linux — 같은 환경을 셸 함수로(bash · zsh). 몸통이 ( ) 라 하위 셸에서만 걸린다 — 부른 셸의 환경은 그대로고 보통 claude 는 Claude 다.
+   * withCert — 포털 인증서가 공개 루트에 닿지 않으면(needs_ca) 화면의 '인증서 내려받기' 로 받은 파일을 ~/.hwax 에 두라고 하고 그 자리를 알린다. */
+  function glmShellSnippet(token: string, withCert: boolean): string {
+    return [
+      '# ~/.zshrc 또는 ~/.bashrc 에 붙여 넣고 새 셸에서 hwax-glm 으로 띄운다 — 보통 claude 는 그대로 Claude 다',
+      'hwax-glm() (',
+      '  unset ANTHROPIC_API_KEY',
+      `  export ANTHROPIC_BASE_URL='${GLM_BASE}'`,
+      `  export ANTHROPIC_AUTH_TOKEN='${token}'`,
+      ...GLM_MODEL_VARS.map((v) => `  export ${v}=${GLM_MODEL}`),
+      '  export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1',
+      '  _np="${NO_PROXY:-${no_proxy:-}}"',
+      `  export NO_PROXY="\${_np:+\$_np,}${NOPROXY}"`,
+      '  export no_proxy="$NO_PROXY"',
+      ...(withCert
+        ? ['  export NODE_EXTRA_CA_CERTS="$HOME/.hwax/hwax-portal.crt"   # 토큰 화면의 \'인증서 내려받기\' 로 받은 파일을 이 자리에 둔다']
+        : []),
+      '  exec claude "$@"',
+      ')',
+    ].join('\n');
+  }
+
+  return {
+    buildSetupBat,
+    claudeCodeSnippet,
+    claudeCodeSnippetSelfSigned,
+    claudeDesktopSnippet,
+    chatCurlSnippet,
+    certGuide,
+    buildGlmBat,
+    glmShellSnippet,
+  };
 }
 
 /** PC 문서 도우미 설치 배치 — 웹 챗의 'PC 의 PowerPoint 로 열어 가져오기' 단추가 이 PC 의 추출기(-Url 모드)를 부르게 한다(docs/chat-ppt B5).

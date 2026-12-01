@@ -429,6 +429,16 @@ async def share_box(
     return {"portal": bool(settings.interactions_enabled), "capture": _flag(gw.get("interactions"))}
 
 
+@router.get("/pc-llm")
+def pc_llm_box(
+    principal: Principal = Depends(get_current_principal),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """토큰 화면의 「Claude Code 를 사내 GLM 으로」 칸(docs/local-workspace PLAN §3.4) — 박스 스위치(PC_LLM_ENABLED)와 그 사람의 지금 권한
+    (feat:pc-llm — grant_only). 둘 다 참일 때만 화면이 칸을 그린다. 창구(/agent/pc-llm/*)가 다시 본다."""
+    return {"enabled": bool(settings.pc_llm_enabled), "eligible": "feat:pc-llm" in principal.groups}
+
+
 @router.post("/service", response_model=ServicePatCreated)
 def create_service_pat(
     body: ServicePatCreate,

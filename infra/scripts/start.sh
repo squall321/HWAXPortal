@@ -140,6 +140,11 @@ else
   for k in AGENT_STREAM_IDLE_TIMEOUT_S AGENT_UNARY_TIMEOUT_S CHAT_PAT_TTL_S CONV_STORE_BUSY_TIMEOUT_S; do
     [ -n "${!k:-}" ] && TIME_ENVS+=(--env "$k=${!k}")
   done
+  # PC 에이전트 GLM 길(docs/local-workspace §3.2) — 박스 스위치도 같은 까닭으로 **값이 있을 때만** 명시해서 넘긴다. 없으면 꺼짐(지금과 같다).
+  PCLLM_ENVS=()
+  for k in PC_LLM_ENABLED; do
+    [ -n "${!k:-}" ] && PCLLM_ENVS+=(--env "$k=${!k}")
+  done
   # LLM/GPU 현황 수집기(docs/ops-dashboard) — infra/.env 에 LLM_STATUS 가 **있을 때만** 그 주소를 넘긴다(관리자 화면이 수집기를 대신 묻는다).
   #   켜는 줄 하나(LLM_STATUS)로 수집기와 화면이 함께 켜진다 — backend/.env 에 주소를 따로 적지 않는다(적은 값은 LLM_STATUS 가 없을 때만 산다).
   #   포트는 수집기와 같은 값이다(LLM_STATUS_PORT, 기본 8760). 수가 아니면 넘기지 않는다 — 화면은 '꺼져 있다'(503), 수집기는 그 값으로 뜨지 않는다.
@@ -217,6 +222,7 @@ else
     ${LF_ENVS[@]+"${LF_ENVS[@]}"} \
     ${IDENT_ENVS[@]+"${IDENT_ENVS[@]}"} ${TIME_ENVS[@]+"${TIME_ENVS[@]}"} ${LLMST_ENVS[@]+"${LLMST_ENVS[@]}"} \
     ${PROXY_ENVS[@]+"${PROXY_ENVS[@]}"} ${IX_ENVS[@]+"${IX_ENVS[@]}"} ${AP_ENVS[@]+"${AP_ENVS[@]}"} ${DF_ENVS[@]+"${DF_ENVS[@]}"} \
+    ${PCLLM_ENVS[@]+"${PCLLM_ENVS[@]}"} \
     --bind "$REPO_ROOT:/workspace" \
     --bind "$STAGING_HOST:/var/upload-staging" \
     --env "UPLOAD_STAGING_DIR=/var/upload-staging" \

@@ -35,9 +35,10 @@ http {
     # /report-archive/, /agent/, /mcp-gw/ 가 3MB 에서 전부 413 이었다.
     # 백엔드가 아무리 크게 받아도 여기서 먼저 잘리므로 원인이 앱처럼 보인다.
     # 개별 경로는 필요하면 location 에서 더 낮추거나 스트리밍 옵션을 얹는다.
-    # 10GB — 사용자 결정 2026-10-24(종전 2048m, docs/change-request-8-10 D-6 덧붙임). 버퍼링이 켜진 경로는 본문을 아래
-    # client_body_temp_path(/tmp/hwax-nginx-body)에 다 받은 뒤 넘긴다 — 큰 업로드는 그만큼 / 파티션을 쓴다.
-    client_max_body_size 10240m;
+    # 0 = 상한 없음 — 사용자 결정 2026-12-01(docs/local-workspace LW-13 「파일 용량 제한 같은 건 모두 없애라」, 종전 10240m · 그 앞 2048m).
+    # 버퍼링이 켜진 경로(/agent/ · /mcp-gw/ · 포털 `/` · 묶음이 없는 라우트)는 본문을 아래 client_body_temp_path(/tmp/hwax-nginx-body)에 다 받은
+    # 뒤 넘긴다 — 큰 업로드는 그만큼 / 파티션을 쓴다(상한이 없으니 디스크가 바깥 경계다). 뒤쪽 앱이 스스로 거는 상한은 그 앱 설정이다.
+    client_max_body_size 0;
 
     client_body_temp_path /tmp/hwax-nginx-body;
     proxy_temp_path       /tmp/hwax-nginx-proxy;
