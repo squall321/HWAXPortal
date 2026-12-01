@@ -4191,9 +4191,24 @@ try:
                                    for k, v, n in rest)
         print("  · 목적 예산: " + line)
 
+    # PC 폴더 · PC 에이전트 GLM 길(docs/local-workspace) — 웹 챗 폴더 왕복의 셈과 Claude Code → GLM 번역 창구의 셈. PC GLM 길을 켜는 것은 포털
+    # infra/.env PC_LLM_ENABLED 다(에이전트 서버 칸은 켜든 끄든 있다 — 끈 박스는 호출 0 이 맞다).
+    def _local(lf):
+        print("  · 웹 챗 폴더: %s · 호출 %s · 기한 넘김 %s · 거절된 답 %s · 기다리는 중 %s" % (
+            "켬" if lf.get("on") else "꺼짐(에이전트 서버 CHAT_LOCAL_FOLDER=0)", format(int(lf.get("calls") or 0), ","),
+            int(lf.get("timeouts") or 0), int(lf.get("rejected") or 0), int(lf.get("pending") or 0)))
+
+    def _pc(pc):
+        bm = sorted((pc.get("by_model") or {}).items(), key=lambda kv: -kv[1])
+        print("  · PC GLM 길: 호출 %s · 오류 %s · 한도 429 %s · 지금 %s%s" % (
+            format(int(pc.get("calls") or 0), ","), int(pc.get("errors") or 0), int(pc.get("rate_limited") or 0), int(pc.get("inflight") or 0),
+            (" (" + " · ".join("%s %s" % kv for kv in bm[:4]) + ")") if bm else " — 켜는 것은 포털 infra/.env PC_LLM_ENABLED(server-setup)"))
+
     _hline("MCP 세대", _mcp, gh.get("mcp"))
     _hline("읽기/쓰기 한 판정", _tool_class, gh.get("contract"))
     _hline("목적 예산", _purpose, ah.get("purpose"))
+    _hline("웹 챗 폴더", _local, ah.get("local_folder"))
+    _hline("PC GLM 길", _pc, ah.get("pc_llm"))
 except Exception:
     pass
 PY

@@ -386,3 +386,18 @@ def test_MM16_옛_판은_세_줄을_말하지_않고_꼴이_다르면_그_줄만
     for name in ("MCP 세대", "읽기/쓰기 한 판정", "목적 예산"):
         assert "⚠ %s: /health 칸의 꼴이 이 구획과 다르다" % name in out, out
     assert "검색 손잡이: 지문 abc" in out, "앞 줄들은 그대로 찍힌다"
+
+
+def test_LW_웹_챗_폴더와_PC_GLM_길_두_줄을_찍는다():
+    """PC 폴더 · PC 에이전트 GLM 길(docs/local-workspace) — cae00 이 손으로 묻지 않게 끝 요약이 두 길의 셈을 찍는다(MM-16 과 같은 태도). 칸 꼴은 dev
+    12-01 에이전트 서버 /health 그대로다. 호출이 없으면 PC GLM 길은 켜는 곳을 말한다."""
+    ah = {"local_folder": {"on": True, "pending": 0, "calls": 1234, "timeouts": 2, "rejected": 1},
+          "pc_llm": {"inflight": 1, "calls": 40, "errors": 3, "rate_limited": 2, "by_model": {"hwax-glm": 38, "hwax-qwen": 2}}}
+    out = _run(ah, {})
+    assert "· 웹 챗 폴더: 켬 · 호출 1,234 · 기한 넘김 2 · 거절된 답 1 · 기다리는 중 0" in out, out
+    assert "· PC GLM 길: 호출 40 · 오류 3 · 한도 429 2 · 지금 1 (hwax-glm 38 · hwax-qwen 2)" in out, out
+    out = _run({"local_folder": {"on": False, "calls": 0}, "pc_llm": {"calls": 0, "by_model": {}}}, {})
+    assert "· 웹 챗 폴더: 꺼짐(에이전트 서버 CHAT_LOCAL_FOLDER=0)" in out and "PC_LLM_ENABLED(server-setup)" in out, out
+    out = _run({"pc_llm": {"by_model": [1]}}, {})
+    assert "⚠ PC GLM 길: /health 칸의 꼴이 이 구획과 다르다" in out, out
+    assert "웹 챗 폴더:" not in _run({}, {}), "옛 판은 칸이 없어 말하지 않는다"
