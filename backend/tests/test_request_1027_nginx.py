@@ -85,12 +85,12 @@ def test_HP13_simflow_와_stcx_llm_은_흘리고_오래_기다린다(tmp_path, t
     simflow = _locations(conf, "simflow")
     assert len(simflow) == servers
     for b in simflow:
-        for line in ("client_max_body_size 600m;", "proxy_request_buffering off;", "proxy_buffering off;", "proxy_read_timeout 3600s;"):
+        for line in ("client_max_body_size 0;", "proxy_request_buffering off;", "proxy_buffering off;", "proxy_read_timeout 3600s;"):
             assert line in b, line
     llm = _locations(conf, "stcx-llm")
     assert len(llm) == servers
     for b in llm:
-        for line in ("client_max_body_size 200m;", "proxy_buffering off;", "proxy_read_timeout 3600s;"):
+        for line in ("client_max_body_size 0;", "proxy_buffering off;", "proxy_read_timeout 3600s;"):
             assert line in b, line
 
 

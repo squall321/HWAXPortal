@@ -51,20 +51,22 @@ EOF
             proxy_read_timeout 600s;
 EOF
       ;;
-    # simflow: 입력 묶음 업로드 최대 600MB(파트너 타일 T3) · /simflow/mcp 스트리밍 — 없으면 600MB 가 nginx 임시 디스크에 통째로
-    # 쌓이고 스트리밍이 60초 침묵에 끊긴다(docs/request-1027 HP-13). aireadyportal 과 같은 처리.
+    # simflow: 입력 묶음 업로드(파트너 타일 T3) · /simflow/mcp 스트리밍 — 버퍼링을 끄지 않으면 큰 묶음이 nginx 임시 디스크에 통째로
+    # 쌓이고 스트리밍이 60초 침묵에 끊긴다(docs/request-1027 HP-13). aireadyportal 과 같은 처리. 본문 크기 상한은 두지 않는다 — SimFlow 가
+    # 스스로 거는 상한(종전 600MB 를 여기 베껴 두었다)이 그대로 막는다(사용자 결정 12-01 「파일 용량 제한 모두 없애라」, docs/local-workspace LW-13).
     simflow)
       cat <<'EOF'
-            client_max_body_size 600m;
+            client_max_body_size 0;
             proxy_request_buffering off;
             proxy_buffering off;
             proxy_read_timeout 3600s;
 EOF
       ;;
-    # stcx-llm: 비스트리밍 생성이 60초를 넘는다(실측 60.1초에 504) · 요청 본문이 그림 base64 라 수십 MB 다(HP-13).
+    # stcx-llm: 비스트리밍 생성이 60초를 넘는다(실측 60.1초에 504) · 요청 본문이 그림 base64 라 수십 MB 다(HP-13). 본문 크기 상한은 두지
+    # 않는다(종전 200m — 사용자 결정 12-01, docs/local-workspace LW-13).
     stcx-llm)
       cat <<'EOF'
-            client_max_body_size 200m;
+            client_max_body_size 0;
             proxy_buffering off;
             proxy_read_timeout 3600s;
 EOF
