@@ -47,7 +47,7 @@
 - [x] 평가셋 내보내기 — 도구 검색 정답 후보(게이트웨이 pairs.jsonl 줄 꼴 · 사람이 /search-review 로 올린다) · A/B 재생 질문(delib_ab --questions 꼴)(IX-27)
 - [x] 실패 지도 보고 → 플랫폼별 요청서 초안(가린 사례 · 분석가만 · 감사)(IX-27)
 - [x] 지식 후보 큐 → AIDataHub 승인 흐름(분석가가 올리고 승인자 feat:interaction-knowledge-approver — 다른 사람 — 가 승인한 뒤에만 보낸다)(IX-27)
-- [ ] 지식 후보를 AIDataHub 의 무엇으로 넣을지 · 쓰기 키 · 승인자 지정 — **사람**(IX-29 Q-1)
+- [ ] 지식 후보를 AIDataHub 의 무엇으로 넣을지 · 쓰기 키 · 승인자 지정 — **사람**(IX-29 Q-1) — 무엇으로는 12-01 사용자 결정 「권장안대로」(IX-30 — faq · approved), 남은 것은 team/group 값 · 쓰기 키 · 승인자(켤 때 운영)
 
 ## M7 운영
 - [x] 용량 추세(날마다 한 줄 · 차는 날 어림) · 상태판(disk_low · 가공층 실패를 같은 줄에) · 복구 연습(restore-rehearsal.sh interactions)(IX-28)
