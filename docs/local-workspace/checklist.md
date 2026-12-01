@@ -5,7 +5,8 @@
 ## A. 웹 챗 「내 PC 폴더」
 
 ### A-서버 (HWAXAgentServer — 가지 wt1201/lw-a)
-- [ ] `local_folder.py` — 기다리는 호출 표 · 도구 넷 · 턴 맥락 · 셈
+- [ ] `local_folder.py` — 기다리는 호출 표 · 도구 여섯(list · read · search · upload, 쓰기 허용이면 write · download) · 턴 맥락 · 셈
+- [ ] 크기 상한 없음 — 큰 결과는 루프 맞추기로(LW-13)
 - [ ] `ChatRequest.local_folder` · 턴 맥락 걸기 · 에이전트 묶음에 도구(캐시 열쇠 칸) · 시스템 프롬프트 한 줄
 - [ ] `on_custom_event` `local_call` → SSE `local_call`
 - [ ] 확인 관문이 `local_*` 를 막지 않음
@@ -17,7 +18,9 @@
 - [ ] `ChatRequest.local_folder` · 중계 조건(스위치 · 권한 · 세션)
 - [ ] `POST /agent/local/result`(세션 + CSRF) → 에이전트 서버
 - [ ] 화면 — 폴더 열기 · 막대 · 최근 폴더 · 쓰기 허락 카드 · Claude 알림 · 잠금 까닭
-- [ ] 브라우저 실행기 — 경로 검사 · list · read(곁 파일 · DRM) · search · write
+- [ ] 브라우저 실행기 — 경로 검사 · list · read(곁 파일 · DRM) · search · write · download(같은 출처) · upload(지금 올리기 흐름) · 크기 상한 없음
+- [ ] 받기는 연 폴더로 — `downloadBlob` · 챗 영역 `<a download>` · 이름 겹침 ` (1)` (LW-11)
+- [ ] 「폴더 파일 올리기」 — 폴더 파일 목록 → 올리기 흐름 (LW-12)
 - [ ] 시험 — 백엔드 계약 · 소스 단언 · 화면 캡처
 
 ## B. PC 에이전트 GLM 길
@@ -30,7 +33,8 @@
 
 ### B-포털 (HWAXPortal — 가지 wt1201/lw-d)
 - [ ] `PC_LLM_ENABLED` · 기능 `pc-llm`(grant_only)
-- [ ] `/agent/pc-llm/v1/messages` · `/count_tokens` 중계(자격 두 머리 · 오류 꼴 · 감사)
+- [ ] `/agent/pc-llm/v1/messages` · `/count_tokens` 중계(자격 두 머리 · 오류 꼴 · 감사 · 본문 상한 없음)
+- [ ] 올리기 크기 상한 걷기 — 목적지별 `*_max_mb` 기본 없음 · nginx `client_max_body_size 0` (LW-13)
 - [ ] 토큰 페이지 실행기 배치 · 셸 꼴 안내
 - [ ] `server-setup.md`(cae00 켜는 절차 · 견주기 절차)
 - [ ] 시험 — 창구 · 배치 산출물
