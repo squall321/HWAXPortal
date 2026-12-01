@@ -37,6 +37,7 @@
 - [x] S7 리스크 앱 읽기 창구 · 편입 — 지음 · 꺼 둠(11-30 사용자 결정): 리스크 앱 `GET /api/internal/interactions`(가지 wt1130/ix-read — 끝난 잡 · 보고서 판, 비밀 없으면 503 · 틀리면 401 · 사람 머리 403) · 포털 수집기 원천 risk(설정 셋 · off 상태) — contract §10 · IX-21 ~ IX-23
 - [ ] S7 켜기(cae00 — 사람) — 회사 규정 확인 뒤 INTERACTIONS_ENABLED 와 함께: 비밀 두 곳 · 허브 토큰 · 확인(context-notes 끝 절)
 - [x] S7 폐기 전하기 — 리스크 앱이 쪽마다 폐기 목록(purged — 과제 id · 대상 열쇠, 커서 purged_since · purged_after)을 싣고(HWAXRisk `808e073`, 계약 낱말 그대로) 포털이 source risk 의 그 대상 줄을 원문 · 가공본 · 임베딩 · 지식 후보까지 지운다 — 가지 wt1201/ix-m5(IX-24)
+- [x] S7 폐기 보고서의 포털 원장 층 — 리스크 앱이 창구 비밀이 있을 때만 remaining 에 portal_interactions(next_collection — 다음 수집 때 지운다), 끈 박스 보고서는 바이트까지 그대로(시험) — HWAXRisk 가지 wt1201/small2 `cc4b7e6`(IX-30 ③ · IX-31)
 
 ## M5 가공층
 - [x] 밤 배치 — 가림(게이트웨이 규칙 사본 · 형제 소스와 맞대는 시험) · 가명(HMAC — 박스 비밀 키) · 앱 · 결과 신호(규칙) · 요지 · 주제 · 의도(GLM — 심의 · 띵킹 · 카드 대조 없는 때 · 동시 수 손잡이) · 요지 임베딩(AIDataHub) — 스위치 INTERACTIONS_PROCESS_S 기본 0(IX-25 · IX-26)
