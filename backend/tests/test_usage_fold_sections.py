@@ -331,6 +331,23 @@ def test_서버에_맡긴_일은_종류_offload_로_접고_모르는_종류는_�
     assert "서버에 맡긴 일" in sec["note"]
 
 
+def test_PC_에이전트_GLM_길은_종류_pc_로_접고_그_밖_앞에_둔다(tmp_path):
+    """PC 에이전트 GLM 길(docs/local-workspace §3.3) — 에이전트 서버가 pc 로 단 줄은 pc 로 접는다(그 밖으로 뭉개지 않는다). 차례는 offload 뒤 · 그 밖 앞."""
+    box = _box(tmp_path)
+    rem = Remote(tmp_path)
+    rem.llm_since = D19.isoformat()
+    rem.llm = [_tok(D19, A, "pc", "hwax-glm", 3, tin=9000, tout=300), _tok(D19, A, "offload", "glm-5", 1, tin=70, tout=7),
+               _tok(D19, A, "other", "glm-5", 1, tin=50, tout=5), _tok(D20, A, "chat", "qwen-chat", 1, tin=10, tout=1)]
+    _fold(box, handler=rem)
+    assert sorted({k for _d, _e, k, *_r in _q(box, "SELECT * FROM usage_llm_daily")}) == ["chat", "offload", "other", "pc"]
+    sec = box.build(days=7, now=NOW)["sections"]["llm_tokens"]
+    rows = {(r["kind"], r["model"]): r for r in sec["rows"]}
+    assert rows[("pc", "hwax-glm")]["tokens_in"] == 9000 and rows[("pc", "hwax-glm")]["calls"] == 3
+    assert rows[("other", "glm-5")]["tokens_in"] == 50, "pc 는 그 밖에 더하지 않는다"
+    assert [r["kind"] for r in sec["rows"]] == ["chat", "offload", "pc", "other"], "pc 는 offload 뒤 · 그 밖 앞"
+    assert "PC 에이전트 GLM" in sec["note"]
+
+
 def test_LLM_종류는_접기_통계_화면_에이전트_서버가_같은_목록이다():
     """종류 목록은 네 곳에 있다 — 에이전트 서버 usage_tokens.KINDS(단다) · usage_fold(접는다) · usage_stats(차례) · 화면 이름표. 하나만 더하면 그 종류가 그 밖으로
     뭉개지거나 화면에 날것으로 뜬다. 에이전트 서버 쪽은 형제 리포 원문(AST)으로 본다."""

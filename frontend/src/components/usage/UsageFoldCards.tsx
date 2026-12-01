@@ -22,6 +22,7 @@ const LLM_KIND: Record<string, string> = {
   routine: '분석 루틴',
   card_review: '카드 대조',
   offload: '서버에 맡긴 일',
+  pc: 'PC 에이전트 GLM',
   other: '그 밖',
 };
 const VIA: Record<string, string> = {
