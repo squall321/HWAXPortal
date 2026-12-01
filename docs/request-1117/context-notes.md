@@ -88,3 +88,29 @@ backend/.env 에 적고 env-sync 는 infra/.env 몫이다. 시험(conftest)과 �
 `interference_recheck` 를 넣지 않은 채 그대로다. ② **dev AXWB 의 죽은 인스턴스를 이 세션이 되살린다** — squashfuse 사고(11-17)로 목록에만 남았던
 `axwb_redis` · `axwb_caddy` 를 그 리포의 `stop.sh` → `start.sh` 로 다시 띄웠다(PONG · caddy admin · `/health` 200). `axwb_postgres` 도 같은 꼴(이미지가 끊겨 새 연결이
 곧바로 비정상 종료 — 떠 있는 postmaster 만 남음)인데, 재기동은 자동 모드가 막아 사용자에게 넘겼다.
+
+**R-15 DL-01 의 넷째 kind `dynaforge_report` 를 열었다(12-01 — 사용자 지시 「남은 개발 또 있으면 계속 진행」, 에이전트 서버 가지 wt1201/small2).**
+기다리던 'DF-01(리포트를 근거로 내는 도구)' 은 DynaForge 쪽 번호가 달라졌다 — DF-01 은 캠페인 적재(KooRemapper `6c179266`)로 지어졌고, 리포트 숫자를
+근거로 내는 꼴은 DF-13 보고서용 묶음(`build_report_bundle` · `report_bundle` · `report_bundle_diff`, KooRemapper `87632b12`, 11-22)이다. 그것으로 연다.
+① **이름은 C1 낱말 그대로 `dynaforge_report`(이 세션 결정 12-01).** DynaForge 는 제 인용(citation)의 `source_kind` 를 `dynaforge_bundle` 로 새로 지었다
+(`campaigns/services._citation`). C1 은 엔진 kind 와 RA 인용 낱말을 하나로 맞춘 결정이라 엔진 낱말을 바꾸지 않고, `dynaforge_bundle` 은 **받는 쪽
+별칭**으로 받는다(`delib_refs.KIND_ALIASES` — 그 인용을 옮겨 적은 참조도 풀린다). 기록 · 인용 · 이어하기는 늘 `dynaforge_report` 로 적는다. DynaForge 는
+바꾸지 않는다 — RA 가 DynaForge 인용을 그대로 받을 때 두 낱말이 같은 것을 가리킨다는 것은 RA-02 형식 초안의 주인(ReportArchive)이 정할 일로 남긴다.
+② **푸는 길은 다른 열린 kind 와 같은 꼴** — 그 사람 신원으로 게이트웨이 호출 전용 별칭 `heaxkooremapper_mcp_report_bundle` 을 한 번. dev `/tools-map`
+(12-01)에서 `report_bundle` → 백엔드 `heax-kooremapper_mcp` · 읽기(app_annotation) · `orig` 에 없음(dev 는 맨 이름)을 확인했다. `/tools-map` 의 `orig` 로
+노출 이름을 찾지 않은 까닭 — 호출 전용 별칭 `<백엔드 키에서 하이픈 뺀 것>_<원래 이름>` 은 게이트웨이가 겹침과 상관없이 늘 등록하고(`alias_route`) 목록의
+접두와 무관하다(포털 autopipe 는 목록 이름으로 부르는 GatewaySession 이라 orig 가 필요했다). 백엔드 키는 두 박스 모두 `heax-kooremapper_mcp` 이다
+(게이트웨이 사건 표 · 엔진 좌석 도구 영역이 같은 키를 쓴다, 옛 키 `dynaforge-prod` 따위는 GW-05 별칭 표가 안내).
+③ **id 는 `<bundle_id>`(마지막 판) 또는 `<bundle_id>:<판>`(그 판).** 묶음은 한 주소에 판을 쌓는다 — 판을 고르지 않으면 이어하기가 그 사이 생긴 새 판을
+싣고 `previous.same` 거짓으로 알린다(리스크 묶음은 판마다 새 id 라 이 일이 없다). 꼴이 틀린 판(0 · 글 · 두 번)은 잡을 만들기 전에 거절한다.
+④ **싣는 것은 항목 하나** — 답의 머리 · 기준 줄(basis — 「유효 n / 전체 N · 제외 까닭」) · 명세 · 표(tables — 숫자 전부와 리포트 · 케이스 · 파트 열이라
+출처 경로를 되짚을 수 있다) · 그림 인용 · 바뀐 수 · `latest_version`(옛 판을 고른 참조면 더 새 판이 있다는 표지)만. 앞 판 대비 바뀐 숫자 목록(`changes` —
+크다, 수는 `changes_counts`) · 판 목록 · 출처 목록(표 · basis 와 겹친다)은 뺀다. 숫자 항목 쪽(`items=true`)은 부르지 않는다 — 표와 같은 숫자를 줄마다
+되풀이한다. 표가 크면 엔진의 항목 천장 · 합계 예산이 덜어내고 그렇다고 적는다(미리 보기 `deliberate_resolve_evidence` 가 크기를 먼저 보여 준다).
+⑤ **인용** — `source_platform: dynaforge`(DynaForge 제 인용의 낱말) · `source_kind: dynaforge_report` · `source_id`: 묶음 주소(참조 id 의 `:<판>` 은 떼고 —
+DynaForge 제 인용과 같은 꼴) · `source_version`: 답의 `version` · `scope`: 묶음 인용의 `{campaign_ids}`(없으면 답의 campaign_ids, 둘 다 없으면 null).
+scope 가 객체인 것은 이 kind 뿐이다 — 묶음 하나가 캠페인 여럿을 담아 글 하나로 줄이면 지어내게 된다.
+⑥ **남긴 것** — 실호출 확인은 못 했다(dev 게이트웨이 PAT 만료 · dev 에 묶음 실물 없음 — 시험은 KooRemapper `bundle_view` 꼴의 가짜). 운영 박스는
+DynaForge 가 DF-13 판으로 떠 있어야 하고, 아니면 그 참조는 '게이트웨이에 그 도구가 없다' 로 빠진다(심의는 연다). 묶음 주인 확인(남의 묶음 404)은
+게이트웨이의 사람별 위임이 DynaForge 사용자로 이어진다는 전제다 — 처음 실제로 쓸 때 본인 묶음이 실리는지 한 번 본다. GW-03(캠페인 적재 상태)은 이 일과
+따로다(체크리스트 그대로). 리스크 심사 좌석 울타리(D-18)는 건드리지 않았다 — 참조 풀이는 시작 전 근거 싣기이고 좌석 조회가 아니다.

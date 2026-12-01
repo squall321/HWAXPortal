@@ -62,9 +62,15 @@
 - **열린 kind 셋(C2)** — `risk_bundle` → 게이트웨이 별칭 `heaxhwax_risk_risk_get_evidence_bundle(bundle_id)` · `reportarchive_file` →
   `reportarchive_download_file(file_id)`(글 파일만 — text/* · JSON · XML · YAML · CSV 이고 UTF-8 로 풀리는 것, 그림 · 이진은 까닭과 함께 뺀다) ·
   `stepforge_job` → `heaxstep_forge_job_status(job_id, full=true)`(status done 만, 결과와 낡음 표지 — 서버 경로 · 실행기 · 로그 칸은 뺀다).
-  `dynaforge_report` 는 DF-01 뒤 — 지금은 잡을 만들기 전에 'kind not opened yet' 로 거절.
+  `dynaforge_report` 는 DF-01 뒤 — 지금은 잡을 만들기 전에 'kind not opened yet' 로 거절(→ 12-01 열림, 아래 줄).
+- **넷째 kind(12-01 · R-15)** — `dynaforge_report` → `heaxkooremapper_mcp_report_bundle(bundle_id[, version])`(DynaForge DF-13 보고서용 묶음 — DF-01 은
+  캠페인 적재가 됐다). id 는 `<bundle_id>`(마지막 판) 또는 `<bundle_id>:<판>`. 항목 하나 — 머리 · basis · spec · tables · figures · changes_counts ·
+  latest_version(changes · versions · sources 는 뺀다). DynaForge 가 제 인용에 지은 `source_kind: dynaforge_bundle` 은 받는 쪽 별칭이다(엔진 kind 는 C1
+  낱말 그대로). 이름만 정하고 열지 않은 kind 는 지금 없다(`NOT_OPENED` 비었음 — 새 kind 를 이름부터 정할 때 다시 쓴다).
 - **인용(cite) 값** — `source_platform`: `hwax_risk` · `reportarchive` · `step_forge` · `source_version`: 리스크 묶음은 묶음의 `cite.source_version`,
   StepForge 잡은 `result.job.geo_key`, RA 파일은 null · `scope`: 리스크 묶음은 묶음의 `cite.scope`(없으면 target_key), StepForge 는 `project_id`, RA 는 null.
+  DynaForge 묶음(12-01) — `source_platform: dynaforge` · `source_id` 는 묶음 주소(참조 id 의 `:<판>` 은 뗀다) · `source_version` 은 답의 `version` ·
+  `scope` 는 묶음 인용의 `{campaign_ids}`(이 kind 만 객체).
 - **HTTP 창구(엔진)** — `POST /deliberate/result/decision` · `/deliberate/evidence/resolve` · `/deliberate/batch/{start,status,stop}` · `/deliberate/verify`.
   아직 포털 · 게이트웨이가 이 창구를 중계하지 않는다(MCP 도구로는 닿는다).
 

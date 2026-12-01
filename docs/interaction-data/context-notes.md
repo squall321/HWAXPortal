@@ -310,3 +310,17 @@
 3. **리스크 앱 폐기 보고서의 포털 원장 층** — 비밀(`HWAXRISK_INTERACTIONS_SECRET`)이 있을 때만 적는다. 꺼진 박스의 보고서 바이트는 그대로다(아직 짓지 않음 — 켤 때 함께).
 4. **이미 보낸 지식 후보의 근거를 본인이 지웠을 때** — 화면 표시까지(지금 판). AI 데이터 허브 기록은 사람이 거둔다(허브에 지우기 API 가 없다).
 5. **가명 키 회전** — 돌리지 않는다(돌리면 사람별 추세가 끊긴다). 새는 일이 있으면 그때 사람이 정한다.
+
+## IX-31 IX-30 ③ 을 지었다 — 리스크 앱 폐기 보고서의 포털 원장 층(2026-12-01, HWAXRisk 가지 wt1201/small2 `cc4b7e6`)
+
+- 리스크 앱 `purge_project` 가 보고서 `remaining` 끝에 `{"layer": "portal_interactions", "reason": "next_collection", "detail": "포털 상호작용 원장에 이미
+  옮긴 줄은 포털이 다음 수집 때 지운다(이 앱이 창구의 폐기 목록으로 전한다)."}` 를 **창구 비밀(secrets.env 의 `HWAXRISK_INTERACTIONS_SECRET`)이 있을 때만**
+  더한다. 판정은 폐기하는 그때의 `config.interactions_secret()` — 창구 문(503 · 401)과 같은 읽기다(요청마다 파일을 읽으니 재기동이 필요 없다).
+- **끈 박스는 바이트까지 종전 그대로** — 시험이 같은 과제를 두 원장에서 같은 시각으로 폐기해 견준다: 끈 쪽 `remaining` 은 adh · ra · portal_conversations ·
+  drive 넷 그대로이고, 켠 쪽에서 그 층 하나를 빼면 원장에 적힌 보고서(`purge_report_json`)가 끈 쪽과 바이트까지 같다. RA 층을 다시 적는 동기 주기
+  (`ra_client.refresh_purge_report`)는 RA 층만 갈아 끼우므로 이 층을 지우지 않는다(시험).
+- **까닭 낱말 `next_collection`** — 다른 층의 낱말(`delete_api_absent` · `not_owned` · `retention_window` · `personal_space`)처럼 「왜 아직 남았나」 를 말한다.
+  지워지는 때는 폐기한 지 SETTLE_S(120초)가 지난 뒤 포털의 다음 수집이고(IX-24), 포털이 수집을 켜지 않았으면 원장에 옮긴 줄도 없다.
+- **이미 폐기한 과제의 보고서는 다시 쓰지 않는다** — 비밀을 나중에 넣은 박스에서 그 전에 폐기한 과제의 보고서에는 이 층이 없다(그때는 창구가 꺼져 옮긴 줄도
+  없었다). 비밀을 뺀 뒤의 폐기도 이 층이 없다 — 그때 포털에 남은 옛 줄은 창구가 꺼져 폐기 목록이 가지 않으므로 「다음 수집 때 지운다」 가 거짓이 된다.
+- 패널 대화(S1)는 IX-30 ② 대로 원장에서 지우지 않는다 — 보고서의 `portal_conversations: not_owned` 그대로다.
