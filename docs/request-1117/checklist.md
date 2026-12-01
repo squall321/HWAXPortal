@@ -17,6 +17,8 @@
 ## 포털 — 심의 엔진(HWAXAgentServer — 가지 wt1117/dl)
 - [x] DL-03 구조화 결정 · 합의/표결 대조 — main 에 있다(에이전트 서버 병합 `7da623d`, 11-21 커밋 대조)
 - [x] DL-01 참조 근거(risk_bundle 먼저 · 확인된 kind 만) · 미리 보기 · 이어하기 재실음 — main 에 있다(에이전트 서버 병합 `7da623d`, 11-21 커밋 대조)
+- [x] DL-01 넷째 kind `dynaforge_report` 열기 — DynaForge DF-13 `report_bundle`(KooRemapper `87632b12`)을 별칭 `heaxkooremapper_mcp_report_bundle` 로 · id `<bundle_id>[:<판>]` · C1 낱말 유지, DynaForge 의 `dynaforge_bundle` 은 받는 쪽 별칭(R-15) — 에이전트 서버 가지 wt1201/small2 `4cfa386`(병합 전)
+- [ ] `dynaforge_report` 실호출 한 번 — 본인이 지은 묶음이 실리는지(게이트웨이 사람별 위임 → DynaForge 주인 대조) · 운영 박스 DynaForge 가 DF-13 판인지(R-15 ⑥)
 - [x] DL-02 묶음 실행(중복 0 · 끝난 것 안 함 · 멈춤 · 재시작 · 좌석 유실 표지 · 끝남 알림) — main 에 있다(에이전트 서버 병합 `7da623d`, 11-21 커밋 대조)
 - [x] DL-04 원천 대조(num · id · part · net · 쪽 이음) — main 에 있다(에이전트 서버 병합 `7da623d`, 11-21 커밋 대조)
 - [x] DL-05 preset — main 에 있다(에이전트 서버 병합 `7da623d`, 11-21 커밋 대조)
