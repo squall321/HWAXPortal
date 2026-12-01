@@ -26,7 +26,8 @@ from app.procedures.models import SpecError
 from app.procedures.routes import RA_BACKEND, _gw, _runner, _tools_map
 from app.procedures.routine_store import RESULT_MAX, CallRefused
 from app.procedures.routines import (CLOSED, CONTRACT, Envelope, RoutineSpec, allowed_tools, delib_is_risk, first_states,
-                                     is_write_tool, parse_spec, plan_steps, render, render_report, started_kst, write_reason)
+                                     figures_of, is_write_tool, parse_spec, plan_steps, render, render_report, started_kst,
+                                     write_reason)
 from app.procedures.runner import GatewaySession
 
 logger = logging.getLogger(__name__)
@@ -772,10 +773,15 @@ def report(request: Request, run_id: str, body: ReportIn, principal: Principal =
     if raw is None:
         raise AuthError("이 실행의 루틴 판을 찾을 수 없습니다", status_code=404)
     spec = RoutineSpec.model_validate(raw)
-    out = render_report(spec=spec, run=run, steps=run["plan"]["steps"], stages=stages, calls=store.calls(run_id),
+    # 결과 글까지 읽는다 — 단계가 받은 그림은 결과 끝의 '그림 저장 —' 줄로만 남는다(figures_of, RF-44). 보고서는 실행마다 한 번이다
+    calls = store.calls(run_id, with_result=True)
+    out = render_report(spec=spec, run=run, steps=run["plan"]["steps"], stages=stages, calls=calls,
                         sections=body.sections, title=body.title)
     saved = {"coverage": out["coverage"], "warnings": out["warnings"],
              "ra": {"upload": spec.report.ra.upload, "title": out["title"], "blocks": out["blocks"], "tags": out["tags"]}}
+    figs = figures_of(run["plan"]["steps"], calls)
+    if figs:      # 단계가 받은 그림(RF-44) — 게이트웨이가 RA 초안에 그림 칸으로 싣는다. 저장본에도 남아 'ask' 의 나중 올리기가 같은 그림을 쓴다
+        saved["ra"]["figures"] = figs
     store.set_run(run_id, state="done", report_md=out["report_md"], report_json=json.dumps(saved, ensure_ascii=False))
     return {"report_md": out["report_md"], **saved, **_ra_state(run)}
 
