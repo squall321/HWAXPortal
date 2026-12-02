@@ -3649,8 +3649,7 @@ async def chat(
                                       ("pinned_agent_name", body.pinned_agent_name)) if v}
             if body.pinned_agents:
                 _pin["pinned_agents"] = list(body.pinned_agents)
-            if body.target is not None and _chat_target.FEATURE in principal.groups:
-                # 대화 대상 핀(WD-10) — 고른 전문가와 같은 까닭으로 발화에 남긴다(다른 기기에서 열면 마지막 사람 발화의 것으로 되살린다)
+            if body.target is not None and _chat_target.FEATURE in principal.groups:  # 대화 대상 핀(WD-10) — 같은 까닭
                 _pin["target"] = body.target.model_dump(exclude_none=True)
             # 소유자 대화가 아니면 조용히 저장 스킵(스트림은 정상). 주인부터 본다 — 남의 대화를 도는 턴으로 세면 저장소를 기다리는 동안 그 주인의
             # 발표자료 알림이 밀렸다(docs/wda-deck WD-D82).

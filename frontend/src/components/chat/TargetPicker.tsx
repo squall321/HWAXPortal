@@ -6,6 +6,9 @@ import type { ChatTargetWire } from '../../types/chat';
 import { Modal } from '../ui/Modal';
 import { IconTarget } from './icons';
 
+// 리스크 앱 과제 역할 낱말 → 화면 글(모르는 낱말은 그대로)
+const ROLE: Record<string, string> = { owner: '주인', editor: '편집자', viewer: '보기' };
+
 const HELP =
   '이 대화의 리스크 과제 · 보드 판 · 넷을 고정합니다. 고정하면 모델이 도구를 부를 때 이 값을 쓰고, 질문이 다른 대상을 가리키면 먼저 묻습니다. ' +
   '도구 권한 · 확인 카드는 그대로입니다.';
@@ -168,7 +171,7 @@ function TargetDialog({ current, onPick, onClose }: {
                                 disabled={busy} onClick={() => void choose(r.id)}>
                           <span className="pp-row-body">
                             <span className="pp-row-name">{[r.code, r.name].filter(Boolean).join(' ') || r.id}</span>
-                            <span className="pp-row-sub">{[r.stage, r.my_role && `내 역할 ${r.my_role}`].filter(Boolean).join(' · ')}</span>
+                            <span className="pp-row-sub">{[r.stage, r.my_role && `내 역할 ${ROLE[r.my_role] ?? r.my_role}`].filter(Boolean).join(' · ')}</span>
                           </span>
                         </button>
                       </li>
