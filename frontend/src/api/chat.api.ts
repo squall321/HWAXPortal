@@ -1,6 +1,6 @@
 import { apiFetch } from './client';
 import { rejectedMessage, streamCutMessage } from '../lib/chatErrors';
-import type { AgentCatalog, ConfirmCard, ConfirmEditWire, DelibEvent, ErrorEvent, LocalCallEvent, LocalFolderWire, ResultBlock, RoutineEvent, RoutineRequest, StatusEvent, ThinkEvent, TokenEvent, ToolCatalog, TurnMeta, UiResourceEvent } from '../types/chat';
+import type { AgentCatalog, ChatTargetWire, ConfirmCard, ConfirmEditWire, DelibEvent, ErrorEvent, LocalCallEvent, LocalFolderWire, ResultBlock, RoutineEvent, RoutineRequest, StatusEvent, ThinkEvent, TokenEvent, ToolCatalog, TurnMeta, UiResourceEvent } from '../types/chat';
 
 // Streaming chat client. EventSource cannot be used here: POST /agent/chat needs the
 // X-CSRF-Token header (double-submit) and EventSource only does GET with cookies.
@@ -701,11 +701,13 @@ export async function streamChat(
     confirmEdit?: ConfirmEditWire;
     /** 사람이 연 PC 폴더(docs/local-workspace) — 폴더가 열려 있을 때만. 포털이 스위치 · 권한 · 세션을 다시 본다. */
     localFolder?: LocalFolderWire;
+    /** 대화 대상 핀(docs/request-1125 WD-10) — 고정했을 때만. 포털이 칸을 닫고(extra=forbid) 리스크 권한을 다시 본다. */
+    target?: ChatTargetWire;
   } & StreamHandlers = {},
 ): Promise<void> {
   // Default = real relay (Agent Server → vLLM). Pass mode:'echo' only for local UI debugging
   // when the chat stack isn't up.
-  const { systemId, mode, history, conversationId, delibOpts, pinnedTools, pinnedApps, pinnedAgent, pinnedAgentName, pinnedAgents, searchSources, thinking, documents, images, routine, uiHost, claudeModel, claudeEffort, confirmEdit, localFolder, signal, ...handlers } = opts;
+  const { systemId, mode, history, conversationId, delibOpts, pinnedTools, pinnedApps, pinnedAgent, pinnedAgentName, pinnedAgents, searchSources, thinking, documents, images, routine, uiHost, claudeModel, claudeEffort, confirmEdit, localFolder, target, signal, ...handlers } = opts;
   const csrf = getCookie('hwax_csrf');
   const qs = mode ? `?mode=${encodeURIComponent(mode)}` : '';
 
@@ -750,6 +752,8 @@ export async function streamChat(
       ...(confirmEdit && Object.keys(confirmEdit.set).length ? { confirm_edit: confirmEdit } : {}),
       // 사람이 연 PC 폴더(docs/local-workspace §2.2) — 이름 · 쓰기 허용. 포털 칸은 모르는 칸을 422 로 거절한다(extra=forbid) — 두 칸만 싣는다
       ...(localFolder ? { local_folder: { name: localFolder.name, write: localFolder.write } } : {}),
+      // 대화 대상 핀(WD-10) — 고정했을 때만. 칸은 포털 ChatTarget 과 같다(모르는 칸은 422)
+      ...(target ? { target } : {}),
       // 분석 루틴(R3) — 포털 RoutineReq 는 모르는 칸을 422 로 거절한다(extra=forbid). 아는 칸만 골라 싣는다 — 이어서는 run_id 하나(다른 칸은
       // 서버가 안 본다 — RA 초안 올리기만 upload_ra 를 참으로 더한다), 새 실행은 id · version · inputs · 덧붙인 말(note, 비면 싣지 않는다).
       ...(routine?.run_id

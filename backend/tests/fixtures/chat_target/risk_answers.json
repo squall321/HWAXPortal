@@ -1,0 +1,195 @@
+{
+ "_source": "HWAXRisk 30c2aac 의 risk_next_step · risk_list_projects 를 그 리포 시험 하네스(tests/test_ecad_person_pat — 보드 + mcad 카드를 붙인 과제)로 불러 받아 적은 답 — 12-02, docs/request-1125 WD-10",
+ "risk_next_step": {
+  "acting_as": {
+   "email": "ecad-pat@example.com",
+   "source": "sso",
+   "delegated": true,
+   "note": "게이트웨이 위임으로 확인된 신원이다 — 쓰기 도구는 이 사람으로 쓰고 이 사람의 웹 목록에 뜬다."
+  },
+  "project": {
+   "id": "da62ec06f312451d8aa03bf36bc517a7",
+   "code": "CAP-1",
+   "name": "ECAD 자격",
+   "stage": "DV1",
+   "predecessor_project_id": null,
+   "my_role": "owner"
+  },
+  "web": {
+   "settings": "/#/settings",
+   "project": "/#/projects/da62ec06f312451d8aa03bf36bc517a7"
+  },
+  "where": "capture",
+  "blocked": [
+   {
+    "code": "rest_channel_absent",
+    "message": "이 호출에는 소스 앱 REST 를 읽을 자격이 없다 — 게이트웨이 REST 다리(그 사람의 포털 PAT)를 못 쓰고(그 사람의 포털 PAT 의 aud 에 게이트웨이 REST 사이트(step-forge)가 없다 — 포털 토큰 화면에서 step-forge 를 포함한(모든 청중) 포털 PAT 를 새로 발급해 Claude 에 넣는다 — 그러면 다음 Claude 호출에서 이 앱에 등록된 PAT 가 저절로 바뀐다), 게이트웨이를 거친 호출에는 웹 로그인 토큰이 없으며, 이 박스에는 서비스 자격(HWAXRISK_HEAX_SERVICE_PAT)도 없다. Claude 에서 캡처하면 mcad 가 MCP 폴백으로 읽혀 G6 이 unit_unknown 으로 막힌다.",
+    "fix": "mcad 를 REST(/tree)로 읽지 못해 단위를 검문할 수 없었다 — 그 사람의 등록된 포털 PAT 에 step-forge 청중이 없어 게이트웨이 REST 다리가 닫혀 있다 — 포털 토큰 화면에서 step-forge 를 포함한(모든 청중) 포털 PAT 를 새로 발급해 Claude 에 넣는다 — 그러면 다음 Claude 호출에서 이 앱에 등록된 PAT 가 저절로 바뀐다. 그 뒤 risk_capture_snapshot 을 다시 부른다. 아니면 웹 과제 화면(/#/projects/da62ec06f312451d8aa03bf36bc517a7)에서 다시 캡처하거나(로그인 토큰으로 REST 를 읽는다), 운영자가 앱 secrets.env 에 HWAXRISK_HEAX_SERVICE_PAT 를 넣은 뒤 risk_capture_snapshot 을 다시 부른다."
+   }
+  ],
+  "next": [
+   {
+    "tool": "risk_next_step",
+    "args": {
+     "project_id": "da62ec06f312451d8aa03bf36bc517a7"
+    },
+    "write": false,
+    "why": "웹에서 캡처한 뒤 다시 본다."
+   }
+  ],
+  "notes": [],
+  "facts": {
+   "sources": [
+    {
+     "id": "523574e6c4fc4c3585aacf59ddc5b6c2",
+     "kind": "ecad",
+     "app_key": "odb-hub",
+     "ref": {
+      "odb_job_id": "c839098f46a23a50"
+     },
+     "bridge_declared": false,
+     "probe": {
+      "board": {
+       "board_type": "Main",
+       "job_id": "c839098f46a23a50",
+       "model": "SM-X100",
+       "name": "PRJ-ALPHA / SM-X100 / Main / 0.7",
+       "original_filename": "alpha_main_r07.tgz",
+       "project": "PRJ-ALPHA",
+       "revision": "0.7",
+       "uploaded_at": "2026-10-20T01:02:03+00:00"
+      },
+      "capture_mode": "mcp",
+      "detail": "find_job_ok app_key=odb-hub",
+      "reachable": true,
+      "status": "linked"
+     },
+     "probe_at": 1796183176,
+     "status": "linked"
+    },
+    {
+     "id": "71b164ce0ece4bf59a3cdf465a28e2ad",
+     "kind": "mcad",
+     "app_key": "heax-step_forge",
+     "ref": {
+      "detect_job_id": "01JDET",
+      "stepforge_project_id": "001a02ba21cd51064a68c35"
+     },
+     "bridge_declared": false,
+     "probe": {
+      "capture_mode": "rest_primary",
+      "detail": "tools_ok app_key=heax-step_forge",
+      "reachable": true,
+      "status": "linked"
+     },
+     "probe_at": 1796183176,
+     "status": "linked"
+    }
+   ],
+   "snapshots": [],
+   "snapshot_jobs": [],
+   "credentials": {
+    "portal_pat": {
+     "registered": true,
+     "usable": true,
+     "seconds_left": 2591999,
+     "revoked_at": null
+    },
+    "runner": {
+     "kind": "owner",
+     "email": "ecad-pat@example.com"
+    },
+    "runner_note": null,
+    "roster": true,
+    "capture_rest": null,
+    "capture_rest_note": "그 사람의 포털 PAT 의 aud 에 게이트웨이 REST 사이트(step-forge)가 없다 — 포털 토큰 화면에서 step-forge 를 포함한(모든 청중) 포털 PAT 를 새로 발급해 Claude 에 넣는다 — 그러면 다음 Claude 호출에서 이 앱에 등록된 PAT 가 저절로 바뀐다",
+    "capture_rest_code": "no_site_audience",
+    "capture_mcp": "user_pat"
+   }
+  },
+  "provenance": {
+   "project_id": "da62ec06f312451d8aa03bf36bc517a7",
+   "snapshot_id": null,
+   "snapshot_at": null,
+   "basis": "source_cards",
+   "dyna": {
+    "attached": false
+   },
+   "mcad": {
+    "attached": true,
+    "app_key": "heax-step_forge",
+    "stepforge_project_id": "001a02ba21cd51064a68c35",
+    "project_name": null,
+    "detect_job_id": "01JDET",
+    "app_version": null,
+    "stage": null,
+    "stage_code": null,
+    "revision": null,
+    "copy_stage": null,
+    "env": "unknown",
+    "env_raw": null,
+    "instance": null,
+    "build": null,
+    "signals": null,
+    "unknown": {
+     "stage": "이 과제에 동결된 스냅샷이 없다 — 원천 카드의 ref 만 있다",
+     "revision": "이 과제에 동결된 스냅샷이 없다 — 원천 카드의 ref 만 있다",
+     "copy_stage": "이 과제에 동결된 스냅샷이 없다 — 원천 카드의 ref 만 있다",
+     "env": "이 스냅샷의 캡처가 StepForge 환경 표지를 남기지 않았다(system_status 를 못 읽었거나 env 를 내기 전 판)",
+     "signals": "이 과제에 동결된 스냅샷이 없다 — 원천 카드의 ref 만 있다"
+    }
+   },
+   "ecad": {
+    "attached": true,
+    "app_key": "odb-hub",
+    "job_id": "c839098f46a23a50",
+    "board_name": null,
+    "revision": null,
+    "unknown": {
+     "revision": "스냅샷에 보드 노드가 없다(동결 전이거나 보드를 못 읽었다)"
+    }
+   },
+   "warnings": [],
+   "checks": [
+    {
+     "check": "mcad_stage",
+     "status": "unknown",
+     "why": "스냅샷이 없다"
+    }
+   ],
+   "needs": []
+  }
+ },
+ "risk_list_projects": {
+  "projects": [
+   {
+    "id": "da62ec06f312451d8aa03bf36bc517a7",
+    "code": "CAP-1",
+    "name": "ECAD 자격",
+    "stage": "DV1",
+    "targets": [],
+    "last_snapshot_id": null,
+    "sources": [
+     {
+      "kind": "ecad",
+      "app_key": "odb-hub",
+      "status": "linked"
+     },
+     {
+      "kind": "mcad",
+      "app_key": "heax-step_forge",
+      "status": "linked"
+     }
+    ],
+    "last_snapshot_at": null,
+    "open_targets": 0,
+    "coverage_pct": null,
+    "level": null,
+    "classification": "internal",
+    "lifecycle": "active",
+    "corpus_excluded": false,
+    "my_role": "owner"
+   }
+  ]
+ }
+}

@@ -35,7 +35,7 @@ from urllib.parse import quote
 import anyio
 import httpx
 import jwt
-from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, StrictBool, StringConstraints, field_validator, model_validator
 
@@ -56,6 +56,7 @@ from app.agent import mcp_delib as _mcp_delib
 from app.agent import pc_upload as _pc
 from app.agent import ra_post as _ra_post
 from app.agent import subject as _subject
+from app.agent import chat_target as _chat_target
 from app.agent import upload as _upload
 from app.agent import wiki_send as _wiki
 from app.insights import cards as _insight_cards
@@ -463,6 +464,9 @@ class ChatRequest(BaseModel):
     # 사람이 연 PC 폴더(docs/local-workspace §2.2) — {name, write}. 넓게 받고 좁게 옮긴다 — 박스 스위치 · feat:local-folder · 세션 쿠키 요청일 때만
     # 에이전트 서버에 싣는다(_local_folder.relay_value). 에이전트 서버 ChatRequest 에도 같은 칸이 있다.
     local_folder: _local_folder.LocalFolderIn | None = None
+    # 사람이 고정한 대화 대상(docs/request-1125 WD-10 (가)) — 리스크 과제와 그 사실 · 넷. 칸은 닫혀 있다(extra=forbid). 권한 plat:risk 가 있을 때만
+    # 에이전트 서버에 싣고(이 턴의 안내 한 단락 — 도구 인자는 바꾸지 않는다), 서버 대화의 사람 발화 meta.target 에 남긴다(다른 기기에서 되살림).
+    target: _chat_target.ChatTarget | None = None
 
 
 # ── 서버 대화 저장소 REST ─────────────────────────────────────────────────────
@@ -1402,6 +1406,8 @@ async def _relay_stream(
         payload["ui_host"] = _panel.UI_HOST_TOKEN
     if local_folder is not None:  # 사람이 연 PC 폴더 — 부르는 쪽(_local_folder.relay_value)이 스위치 · 권한 · 세션을 다 봤다
         payload["local_folder"] = local_folder
+    if body.target is not None and _chat_target.FEATURE in principal.groups:  # 대화 대상 핀(WD-10) — 리스크 권한이 있을 때만, 채운 칸만
+        payload["target"] = body.target.model_dump(exclude_none=True)
     if routine:  # 분석 루틴 — 채운 칸만(새 실행은 id · version · inputs · note, 이어서는 run_id, RA 초안 올리기는 run_id · upload_ra).
         # version 은 1 이상이라 참거짓으로 걸러도 된다. 빈 note · 거짓 upload_ra 도 싣지 않는다 — 칸이 없으면 실행기는 종전 그대로다
         payload["routine"] = {k: v for k, v in body.routine.model_dump().items() if v}
@@ -3080,6 +3086,53 @@ async def deliberate_voc(
         return {"items": [], "keywords": [], **_unary_fail(exc, settings, "deliberate/voc")}
 
 
+@router.get("/target/projects")
+async def target_projects(
+    request: Request,
+    principal: Principal = Depends(principal_pat_or_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """웹 챗 대화 대상 고르기의 후보(docs/request-1125 WD-10 (가)) — 그 사람의 PAT 로 리스크 앱 risk_list_projects 를 한 번 불러 과제 행을 준다.
+    포털은 과제 목록을 쥐지 않는다(심의 주제 고르기와 같은 길). 권한은 plat:risk — 그 과제를 볼 수 있는지는 리스크 앱이 본다."""
+    ensure(principal, _chat_target.FEATURE)
+    pat = _chat_user_pat(request.app.state.keystore, settings, principal)
+    if not pat:
+        raise AuthError("사용자 자격증명을 만들지 못했습니다.", status_code=401)
+    try:
+        out = await _upload.mcp_call(settings.mcp_gateway_url, pat, _chat_target.LIST_CALL, {}, timeout=30.0)
+    except (httpx.HTTPError, ValueError) as exc:
+        # 빈 목록으로 바꾸면 '과제가 없다' 로 읽힌다 — 502 로 까닭을 말한다(심의 주제 찾기와 같다)
+        raise AuthError(f"리스크 과제 목록을 받을 수 없습니다(게이트웨이 응답 실패 — {type(exc).__name__}).", status_code=502) from exc
+    return {"tool": _chat_target.LIST_CALL, **_chat_target.project_rows(out)}
+
+
+@router.get("/target/resolve")
+async def target_resolve(
+    request: Request,
+    project_id: str = Query(min_length=1, max_length=64),
+    principal: Principal = Depends(principal_pat_or_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """고른 리스크 과제의 대상 값(WD-10 (가)) — 그 사람의 PAT 로 risk_next_step(project_id) 를 불러 과제 · 전작 · ECAD 보드 판 · MCAD · 해석
+    모델 · 비교 스냅숏을 채운다(넷은 사람이 적는다). 화면은 이 값을 칩에 보이고 챗 요청 target 칸으로 싣는다."""
+    ensure(principal, _chat_target.FEATURE)
+    pid = project_id.strip()
+    if not pid:
+        raise AuthError("과제 id 가 비었다.", status_code=422)
+    pat = _chat_user_pat(request.app.state.keystore, settings, principal)
+    if not pat:
+        raise AuthError("사용자 자격증명을 만들지 못했습니다.", status_code=401)
+    try:
+        out = await _upload.mcp_call(settings.mcp_gateway_url, pat, _chat_target.NEXT_CALL, {"project_id": pid}, timeout=30.0)
+    except (httpx.HTTPError, ValueError) as exc:
+        raise AuthError(f"리스크 과제를 읽을 수 없습니다(게이트웨이 응답 실패 — {type(exc).__name__}).", status_code=502) from exc
+    target = _chat_target.target_of(out)
+    if target.get("risk_project_id") != pid:
+        # 다른 과제의 답(목록 답 — 과제가 없을 때 risk_next_step 은 projects 를 준다)을 이 과제의 값으로 쓰지 않는다
+        raise AuthError("그 과제를 찾지 못했습니다 — 목록에서 다시 고릅니다.", status_code=404)
+    return {"tool": _chat_target.NEXT_CALL, "target": target}
+
+
 class SubjectSearchReq(BaseModel):
     model_config = {"extra": "forbid"}
 
@@ -3596,6 +3649,8 @@ async def chat(
                                       ("pinned_agent_name", body.pinned_agent_name)) if v}
             if body.pinned_agents:
                 _pin["pinned_agents"] = list(body.pinned_agents)
+            if body.target is not None and _chat_target.FEATURE in principal.groups:  # 대화 대상 핀(WD-10) — 같은 까닭
+                _pin["target"] = body.target.model_dump(exclude_none=True)
             # 소유자 대화가 아니면 조용히 저장 스킵(스트림은 정상). 주인부터 본다 — 남의 대화를 도는 턴으로 세면 저장소를 기다리는 동안 그 주인의
             # 발표자료 알림이 밀렸다(docs/wda-deck WD-D82).
             if await asyncio.to_thread(store.owner_state, cid, owner) != "mine":

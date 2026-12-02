@@ -35,6 +35,7 @@ import { DeckResume } from './DeckResume';
 import { useOperatorGone } from './useOperatorGone';
 import { ClaudePicker } from './ClaudePicker';
 import { LocalFolderBar, LocalFolderPill } from './LocalFolderBar';
+import { TargetPicker } from './TargetPicker';
 import { registerUploadSink } from './localFolder';
 
 export interface ComposerHandle {
@@ -690,6 +691,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           {can('feat:thinking') && <ThinkToggle />}
           <ClaudePicker />
           {showExpert && can('feat:expert-chat') && <ExpertToggle />}
+          {/* 대화 대상 핀(docs/request-1125 WD-10) — 리스크 과제 · 보드 판 · 넷. 리스크 권한이 있는 사람만 */}
+          {!onSubmitText && can('plat:risk') && <TargetPicker />}
           {routinePill && <RoutineToggle />}
           <span className="composer-tools-gap" />
           {streaming ? (

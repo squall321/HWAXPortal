@@ -37,7 +37,8 @@ def test_사용자_발화에_고른_전문가를_적어_둔다():
     blk = src[src.index('role="user", content=body.message'):]
     assert "meta=" in blk[:200], "발화를 저장하면서 전문가를 안 적으면 서버엔 남지 않는다"
     head = src[:src.index('role="user", content=body.message')]
-    assert '"pinned_agent", body.pinned_agent' in head[-900:]
+    # 창은 가까움만 본다 — 같은 _pin 에 보조 전문가 · 대화 대상 핀(docs/request-1125 WD-10)이 함께 적혀 900 → 1,200자
+    assert '"pinned_agent", body.pinned_agent' in head[-1200:]
 
 
 def test_프론트가_그_meta_로_복원한다():
