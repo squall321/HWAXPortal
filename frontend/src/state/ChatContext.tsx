@@ -26,7 +26,7 @@ import {
 } from '../api/conversations.api';
 import { useAuth } from '../auth/useAuth';
 import { useCan } from '../auth/useCan';
-import type { ActivityItem, AgentCatalog, ConfirmEditWire, Conversation, DelibData, DelibEvent, DelibOpts, DelibTally, DelibTurn, Message, RoutineRequest, SearchSource, ThinkData, ThinkEvent, ThinkSeat, ToolCatalog } from '../types/chat';
+import type { ActivityItem, AgentCatalog, ChatTargetWire, ConfirmEditWire, Conversation, DelibData, DelibEvent, DelibOpts, DelibTally, DelibTurn, Message, RoutineRequest, SearchSource, ThinkData, ThinkEvent, ThinkSeat, ToolCatalog } from '../types/chat';
 import { conversationEvidence, priorGatheredEvidence, EVID_ITEMS, type HandoffEvidence } from '../components/chat/handoff';
 import { isRoutineTerminal, mergeRoutine } from '../components/chat/routine';
 import { subjectFromPrior } from '../components/chat/subject';
@@ -173,6 +173,9 @@ interface ChatContextValue {
   /** 보조 전문가 — 주 전문가와 한 목소리로 답한다(각자 답하는 Thinking 과 다르다). 최대 4명. */
   pinnedHelpers: { key: string; name?: string }[];
   setPinnedHelpers: (list: { key: string; name?: string }[]) => void;
+  /** 대화 대상 핀(docs/request-1125 WD-10) — 리스크 과제와 그 사실 · 넷. 대화 전 고르면 새 대화에 옮겨 심는다. 권한 plat:risk 가 있을 때만 실린다. */
+  chatTarget: ChatTargetWire | null;
+  setChatTarget: (t: ChatTargetWire | null) => void;
   /** 띵킹 모드 — 답할 수 있는 전문가만 각자 답한다(회의 아님). 세션 토글이라 매 발화에 실린다. */
   thinking: boolean;
   setThinking: (v: boolean) => void;
@@ -968,6 +971,8 @@ export function ChatProvider({
       const effHelpers = (effPinnedAgent
         ? (existing ? (existing.pinnedHelpers ?? []) : (draft.helpers ?? []))
         : []).slice(0, 4);
+      // 대화 대상 핀(WD-10) — 대화에 저장된 것, 새 대화는 draft. 리스크 권한이 없으면 싣지 않는다(포털도 다시 본다)
+      const effTarget = can('plat:risk') ? (existing ? existing.target : draft.target) : undefined;
 
       // 붙인 문서 — 이 발화에만 실린다. 본문은 대화에 남기지 않고(쿼터) 이름·길이만 남긴다.
       // 루틴 턴(이어서 · 고른 뒤 잇기 · RA 초안 올리기 · 다시 시도)은 붙인 그림 · 문서를 싣지도 비우지도 않는다 — 실행기가 읽지 않아 그림은 저장되지
@@ -1032,10 +1037,11 @@ export function ChatProvider({
           ...(draft.agent ? { pinnedAgent: draft.agent } : {}),
           ...(draft.agent && draft.agentName ? { pinnedAgentName: draft.agentName } : {}),
           ...(draft.agent && draft.helpers?.length ? { pinnedHelpers: draft.helpers } : {}),
+          ...(draft.target ? { target: draft.target } : {}),
         };
         setConversations((prev) => [conv, ...prev]);
         setActiveId(convId);
-        if (draft.tools.length || draft.apps.length || draft.agent) setDraftPins({ tools: [], apps: [] });
+        if (draft.tools.length || draft.apps.length || draft.agent || draft.target) setDraftPins({ tools: [], apps: [] });
       } else {
         setConversations((prev) =>
           prev.map((c) =>
@@ -1155,6 +1161,8 @@ export function ChatProvider({
           ? { pinnedAgents: [effPinnedAgent, ...effHelpers.map((h: { key: string }) => h.key)] }
           : {}),
         searchSources: effSources,
+        // 대화 대상 핀(WD-10) — 고정했을 때만(에이전트 서버가 이 턴의 안내 한 단락으로 싣는다 — 도구 인자는 바꾸지 않는다)
+        ...(effTarget ? { target: effTarget } : {}),
         // 붙인 문서의 **추출문**만 간다(원본 파일은 브라우저를 떠나지 않는다).
         ...(docs.length ? { documents: docs.map((d) => ({ name: d.name, kind: d.meta?.kind, text: d.text })) } : {}),
         // 올린 그림 — 서버가 저장하고 주소를 user_images 로 돌려준다(아래 onUserImages 가 이 발화에 남긴다).
@@ -1584,6 +1592,19 @@ export function ChatProvider({
     [activeId, setDraftPins],
   );
 
+  // 대화 대상 핀(WD-10) — 고른 전문가와 같은 자리(대화 또는 draft)에 둔다. null 이면 뗀다.
+  const setChatTarget = useCallback(
+    (t: ChatTargetWire | null) => {
+      if (activeId) {
+        // 뗄 때는 undefined — 저장(JSON)에서 칸이 빠진다
+        setConversations((prev) => prev.map((c) => (c.id !== activeId ? c : { ...c, target: t ?? undefined })));
+      } else {
+        setDraftPins({ ...draftPinsRef.current, target: t ?? undefined });
+      }
+    },
+    [activeId, setDraftPins],
+  );
+
   // 보조 전문가 갱신 — 주 전문가와 같은 자리(대화 또는 draft)에 둔다. 주 전문가가 없으면
   // 보조도 의미가 없으므로 보내는 쪽에서 함께 비운다(effHelpers).
   const setPinnedHelpers = useCallback(
@@ -1753,6 +1774,8 @@ export function ChatProvider({
           ? (activeConversation.pinnedHelpers ?? [])
           : (draftPins.helpers ?? [])),
         setPinnedHelpers,
+        chatTarget: activeConversation ? (activeConversation.target ?? null) : (draftPins.target ?? null),
+        setChatTarget,
         thinking,
         setThinking,
         armedRoutine,

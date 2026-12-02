@@ -1,5 +1,5 @@
 // 대화 이력 localStorage 영속 계층 — 저장 스키마(role/content/ts)와 런타임 Message를 상호 변환
-import type { ActivityItem, ConfirmCard, Conversation, DelibData, DelibOpts, EmbedPointer, JobCard, Message, PanelPointer, Role, RoutineState, ThinkData, TurnMeta } from '../types/chat';
+import type { ActivityItem, ChatTargetWire, ConfirmCard, Conversation, DelibData, DelibOpts, EmbedPointer, JobCard, Message, PanelPointer, Role, RoutineState, ThinkData, TurnMeta } from '../types/chat';
 
 // prefix 로 이력 네임스페이스를 가른다 — 일반 챗 'hwax.chat', 심의 페이지 'hwax.delib'.
 const DEFAULT_PREFIX = 'hwax.chat';
@@ -505,6 +505,8 @@ export interface DraftPins {
   helpers?: { key: string; name?: string }[];
   tools: string[];
   apps: string[];
+  /** 대화 대상 핀(docs/request-1125 WD-10) — 새 대화에 옮겨 심는다. 화면의 고르기만 적는다(리스크 앱이 채운 아는 칸 + 넷). */
+  target?: ChatTargetWire;
 }
 
 export function loadDraftPins(prefix: string = DEFAULT_PREFIX): DraftPins {
@@ -518,6 +520,7 @@ export function loadDraftPins(prefix: string = DEFAULT_PREFIX): DraftPins {
       ...(Array.isArray(o.helpers) ? { helpers: o.helpers.slice(0, 4) } : {}),
       tools: Array.isArray(o.tools) ? o.tools.slice(0, 12) : [],
       apps: Array.isArray(o.apps) ? o.apps.slice(0, 3) : [],
+      ...(o.target && typeof o.target === 'object' && typeof o.target.risk_project_id === 'string' ? { target: o.target } : {}),
     };
   } catch {
     return { tools: [], apps: [] };

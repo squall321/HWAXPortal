@@ -568,6 +568,27 @@ export interface Conversation {
   pinnedAgentName?: string;
   /** 보조 전문가 — 주 전문가 뒤에 서서 판단 기준·도구만 빌려준다(답은 한 목소리다). */
   pinnedHelpers?: { key: string; name?: string }[];
+  /** 대화 대상 핀(docs/request-1125 WD-10) — 리스크 과제와 그 사실 · 넷. 이후 발화에 target 으로 실린다(이 턴의 안내 한 단락). */
+  target?: ChatTargetWire;
+}
+
+/** 대화 대상 — 포털 ChatTarget · 에이전트 서버 chat_target.FIELDS 와 같은 칸(납작한 글). risk_project_id 만 꼭 있다. */
+export interface ChatTargetWire {
+  risk_project_id: string;
+  code?: string;
+  name?: string;
+  stage?: string;
+  predecessor_project_id?: string;
+  ecad_job_id?: string;
+  ecad_name?: string;
+  ecad_model?: string;
+  ecad_revision?: string;
+  mcad_project_id?: string;
+  dyna_session_id?: string;
+  dyna_file_id?: string;
+  base_snapshot_id?: string;
+  target_snapshot_id?: string;
+  net?: string;
 }
 
 // SSE event payloads (plan §5).

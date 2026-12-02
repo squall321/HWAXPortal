@@ -2815,6 +2815,15 @@ body.dock-open .page-wide {
 .tm-form { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.4rem 0; }
 .tm-check { font-size: 0.74rem; color: var(--muted); display: flex; align-items: center; gap: 0.3rem; }
 
+/* ── 대화 대상 핀(docs/request-1125 WD-10) ─────────────────────────────────────────────── */
+.tg-picked { display: flex; flex-direction: column; gap: 0.5rem; }
+.tg-picked .tm-actions { padding-left: 0; }
+.tg-facts { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.22rem 0.7rem; font-size: 0.76rem; }
+.tg-fact { display: contents; }
+.tg-fact dt { color: var(--muted); }
+.tg-fact dd { margin: 0; color: var(--fg); overflow-wrap: anywhere; }
+.tg-net { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.72rem; color: var(--muted); }
+
 /* ── 전문가 조직도(전창) ────────────────────────────────────────────────────────────── */
 .pv-overlay {
   position: fixed;

@@ -165,6 +165,17 @@ export function IconGrid(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** 대화 대상 핀(WD-10) — 과녁 */
+export function IconTarget(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </svg>
+  );
+}
+
 export function IconLink(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...base(props)}>

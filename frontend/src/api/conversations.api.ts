@@ -1,6 +1,6 @@
 // 서버 대화 저장소 REST 클라이언트 — Claude(MCP) 심의·웹 챗·GLM 이어가기가 공유하는 정본
 import { apiFetch } from './client';
-import type { ActivityItem, Conversation, DelibData, DelibTally, DelibTurn, McpJobRef, Message, RoutineState } from '../types/chat';
+import type { ActivityItem, ChatTargetWire, Conversation, DelibData, DelibTally, DelibTurn, McpJobRef, Message, RoutineState } from '../types/chat';
 import { embedsFromMeta, jobCardsFromMeta, newId, panelsFromMeta } from '../state/chatStore';
 
 export type ConvKind = 'chat' | 'deliberation';
@@ -382,11 +382,13 @@ export function serverConvToLocal(
   // 다른 기기에서 열면 전문가가 조용히 풀리는데, 화면엔 그 전문가의 지난 답이 그대로
   // 있어서 사용자는 여전히 지정된 줄 안다(구 저장분은 meta 가 없어 그대로 비어 온다).
   let pin: Record<string, unknown> = {};
+  let target: ChatTargetWire | undefined;
   for (let i = conv.messages.length - 1; i >= 0; i -= 1) {
     const m = conv.messages[i];
     if (m.role !== 'user') continue;
     const meta = (m.meta ?? {}) as Record<string, unknown>;
     if (typeof meta.pinned_agent === 'string') pin = meta;
+    target = targetFromMeta(meta.target);   // 대화 대상 핀(WD-10) — 같은 발화의 것(뗀 뒤의 발화에는 없다)
     break;   // 가장 최근 발화의 상태가 현재 상태다 — 중간에 바꿨으면 그 뒤가 맞다
   }
   return {
@@ -402,5 +404,25 @@ export function serverConvToLocal(
       ? { pinnedAgentName: pin.pinned_agent_name } : {}),
     ...(Array.isArray(pin.pinned_agents) && pin.pinned_agents.length > 1
       ? { pinnedHelpers: (pin.pinned_agents as string[]).slice(1).map((k) => ({ key: k })) } : {}),
+    ...(target ? { target } : {}),
   };
+}
+
+// 대화 대상 칸 — 포털 ChatTarget 과 같다(모르는 칸을 다시 보내면 422 라 아는 칸만 옮긴다, backend/tests/test_chat_target.py 가 견준다)
+export const TARGET_KEYS = [
+  'risk_project_id', 'code', 'name', 'stage', 'predecessor_project_id', 'ecad_job_id', 'ecad_name', 'ecad_model', 'ecad_revision',
+  'mcad_project_id', 'dyna_session_id', 'dyna_file_id', 'base_snapshot_id', 'target_snapshot_id', 'net',
+] as const;
+
+/** 사람 발화 meta.target → 대화 대상 핀. 아는 글 칸만 옮기고 과제 id 가 없으면 없음이다(옛 저장분 · 다른 꼴). */
+export function targetFromMeta(raw: unknown): ChatTargetWire | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.risk_project_id !== 'string' || !o.risk_project_id) return undefined;
+  const out: Record<string, string> = {};
+  for (const k of TARGET_KEYS) {
+    const v = o[k];
+    if (typeof v === 'string' && v) out[k] = v;
+  }
+  return out as unknown as ChatTargetWire;
 }
