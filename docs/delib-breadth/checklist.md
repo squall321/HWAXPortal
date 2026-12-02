@@ -13,10 +13,11 @@
 - [ ] 리스크 심사 계열 제외
 
 ## W3 · 의장 해설 (HWAXAgentServer + HWAXPortal — 가지 wt1202/db-w3)
-- [ ] 엔진 commentary 단계 — 모델 고르기(Claude 허가 · 박스 LLM) · 입력 · 꼴 · 결정문 절 · 사건
-- [ ] `DELIB_COMMENTARY` auto · llm · off · 실패 알림 · 리스크 제외
-- [ ] 포털 — `delib_opts` 칸(있으면) · 화면 카드 · 저장된 심의 다시 열 때도 보임
-- [ ] 시험
+- [x] 엔진 commentary 단계 — 모델 고르기(Claude 허가 · 박스 LLM) · 입력 · 꼴 · 결정문 절 · 사건(`delib_commentary.py` · DB-5 ~ DB-7)
+- [x] `DELIB_COMMENTARY` auto · llm · off · 실패 알림 · 리스크 제외
+- [x] 포털 — `delib_opts` 칸(없음 — 손잡이는 박스 env 뿐) · 화면 카드 · 저장된 심의 다시 열 때도 보임(답 `meta.delib_commentary` — DB-8) · `feat:chat-claude` 설명
+- [x] 시험 — 에이전트 `tests/test_delib_commentary.py` · 포털 `backend/tests/test_delib_commentary.py`
+- [ ] 실제 Claude 호출로 해설 한 번(대역으로만 시험했다 — dev 반영 뒤 사람이 웹 심의 하나로 본다)
 
 ## 합치기 · dev 반영 (메인 세션)
 - [ ] 세 가지 합침 · 두 리포 전체 시험 · dev 재기동 · 업데이트 이력 · 편지함

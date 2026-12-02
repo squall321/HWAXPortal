@@ -453,7 +453,8 @@ const ANON1R = MOD_LIST.includes('anon1r')
 const baseFor = k => (CONT && (ANON1R || originOf(k) === 'new') ? BASE_BLIND : BASE)
 // 좌석 구성 — 결정문이 커버리지를 스스로 밝히게 한다.
 const SEAT_NOTE = (() => {
-  const label = { primary: '주 도메인', counter: '반대 도메인', adversary: '지정 반대석', carry: '유임', new: '이어하기 신규' }
+  // generalist — 엔진의 일반 시각 지정석(docs/delib-breadth W2b). 이 워크플로는 앉히지 않고 호출자가 그 좌석을 넘겼을 때 이름만 붙인다
+  const label = { primary: '주 도메인', counter: '반대 도메인', adversary: '지정 반대석', generalist: '일반 시각 지정석', carry: '유임', new: '이어하기 신규' }
   const by = {}
   pk.forEach(k => { (by[originOf(k)] = by[originOf(k)] || []).push(k) })
   const doms = [...new Set(pk.map(k => (k.includes('-') ? k.split('-')[0] : k)))].sort()
