@@ -22,6 +22,11 @@
 
 entries:
   - date: 2026-12-02
+    title: DynaForge 리포트 반입 안내가 캠페인 묶음 적재를 말합니다
+    tag: 기술
+    items:
+      - "게이트웨이 적재 경로 카탈로그(rest_catalog part=ingest)가 DynaForge 리포트 반입을 「묶음 적재 없음」 으로 안내하던 것을 고쳤습니다. 이제 캠페인을 만들고 런 목록을 먼저 올린 뒤 리포트마다 campaign_id · run_key 를 붙이면 같은 내용은 건너뛴다는 것과 적재 상태를 읽는 곳(campaign_ingest_status)을 함께 알려 줍니다."
+  - date: 2026-12-02
     title: 단면 · 적층 비교 묶음에 두 과제 단면 비교가 붙습니다
     tag: 기술
     items:

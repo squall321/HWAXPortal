@@ -29,7 +29,8 @@
 - [x] GW-01 적재 경로 카탈로그 — 게시만(결정 문서 C3 · R-8, 중계 없음 — `d84c700`) · DynaForge 선언은 그쪽 공식 답(D4) 뒤
 - [x] 게이트웨이 가지 반대 검토(M1 · L1 ~ L9 고침 — `ff54acb` · `7e63cfa` · `7d4d8ed`) · 병합 `4c85945`(합친 판 1,082 통과) · 올림 · dev 재기동(dev 박스 `app_keys.local.json` default_env dev) · cae00 할 일 받은 편지함 11-17
 - [x] GW-04 점검표 문서 · 훑기 보고(`431b2d1`) · D1 항목
-- [ ] GW-03 — DynaForge 캠페인 적재 상태(DF-01)를 읽는다(C4) · DF-01 뒤 — 12-01 대조: DF-01 착지(KooRemapper `6c179266` — `campaign_ingest_status` · `GET /campaigns/{id}/ingest-status`, 11-20) — 이제 지을 수 있다
+- [x] GW-03 — DynaForge 캠페인 적재 상태(DF-01)를 읽는다(C4) · DF-01 뒤 — 12-01 대조: DF-01 착지(KooRemapper `6c179266` — `campaign_ingest_status` · `GET /campaigns/{id}/ingest-status`, 11-20) — 12-02: 읽는 길은 서 있다 — `campaign_ingest_status` 는 게이트웨이의 확인된 읽기(루틴 · 좌석 `panel_read` 둘 다 — dev `/tools-map`)이고, 적재 경로 카탈로그의 DynaForge 줄이 낡게 「묶음 적재 없음」이던 것을 그 앱 선언대로 고쳐 캠페인 만들기 · 런 목록 · 상태 경로와 `campaign_id` · `run_key` 칸을 싣는다(게이트웨이 `c2b057d` — 시험이 그 앱 선언의 batch 와 맞댄다). 게이트웨이가 stcx 를 세지 않는다(C4)
+- [ ] GW-03 남은 것 — 좌석이 본 「실적 0」 이 어느 도구 · 칸이었나(받은 편지함 11-17 Q2, 급하지 않음) 답이 오면 그 도구의 안내를 고친다
 
 ## 다른 세션에 보낸 것(11-17 결정 문서)
 - [x] DynaForge(kooremapper-4a) · KooChainRun · stcx(KooSlurm -35 · -de 를 거쳐 pyKooCAE -88 · -53 이 받음 — KC-01 매니페스트는 pyKooCAE `Runner/RunProvenance.py` 몫, KooSlurm 대시보드의 return_manifest 는 다른 파일) · ReportArchive(-f6 · -e2) · WebDesignAgents(-7e · -88) — 그쪽 몫만
