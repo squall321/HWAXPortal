@@ -280,6 +280,7 @@ EXPECTED = {
     ("paper-ingest", "PaperIngest", ".env", "GLM_BASE_URL"),
     ("signalforge", "SignalForge", ".env", "OPENAI_BASE_URL"),
     ("webdesignagents", "WebDesignAgents", ".env", "LLM_BASE_URL"),   # 10-24 킷(8deefb0) — 경로 B(vLLM 무인 심의)가 RA 의 LLM_* 를 상속
+    ("kooremapper", "KooRemapper", "platform/.env", "KOORM_LLM_BASE_URL"),   # 12-02 킷 — DynaForge 부품 찾기 LLM 보조(LP-D18)
 }
 
 
@@ -289,8 +290,9 @@ def _copies(root: Path, home: Path) -> set[tuple[str, ...]]:
     return {tuple(ln.split("\t")) for ln in r.stdout.splitlines()}
 
 
-def test_사본_목록은_PLAN_의_여덟_곳이다(tmp_path):
-    """PLAN §1 의 사본 목록과 같다 — 킷의 @FROM_RA:LLM_BASE_URL@ 여섯(+PaperIngest · 10-24 WebDesignAgents) 과 코드가 직접 읽는 LLM_BASE_URL 둘."""
+def test_사본_목록은_PLAN_의_아홉_곳이다(tmp_path):
+    """PLAN §1 의 사본 목록과 같다 — 킷의 @FROM_RA:LLM_BASE_URL@ 일곱(+PaperIngest · 10-24 WebDesignAgents · 12-02 KooRemapper) 과
+    코드가 직접 읽는 LLM_BASE_URL 둘."""
     assert _copies(ROOT, tmp_path) == EXPECTED
 
 

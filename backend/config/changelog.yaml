@@ -22,6 +22,12 @@
 
 entries:
   - date: 2026-12-02
+    title: DynaForge 부품 찾기 LLM 보조의 주소도 LLM 서버 풀을 따라갑니다
+    tag: 기술
+    items:
+      - "설정 킷에 DynaForge(KooRemapper) 칸을 더했습니다. `apply-envs.sh kooremapper` 가 그 앱 platform/.env 에 부품 찾기 LLM 보조의 주소 · 모델 · 키를 포털 LLM 설정에서 채웁니다(없는 키만). 그 파일이 없으면 새로 만들지 않고, NO_PROXY 는 적지 않습니다."
+      - "LLM 서버 풀(LLM_UPSTREAMS)을 켜고 끌 때 update-all 이 이 주소도 다른 사본과 함께 라우터 ↔ 직접 주소로 바꾸고, 같은 실행의 DynaForge 재기동에서 읽힙니다. DynaForge 를 다른 노드로 옮긴 박스는 그 노드의 설정을 손으로 적습니다(라우터는 루프백 주소입니다)."
+  - date: 2026-12-02
     title: 웹 챗에서 대화 대상(리스크 과제 · 보드 판 · 넷)을 고정할 수 있습니다
     tag: 챗
     items:

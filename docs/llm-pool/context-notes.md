@@ -52,3 +52,23 @@
 - **측정용 라우터는 홀로 남지 않는다.** 라우터가 서버가 올라왔다고 답하면 키가 든 설정 파일을 곧바로 지운다(라우터는 파일이 없어지면 마지막으로 읽은 설정으로 계속 보낸다 — LP-D11 ④, 로그 한 줄). ssh 가 끊기면(HUP — 덫이 없으면 bash 가 EXIT 정리를 하지 않고 죽는다, 시험으로 확인) 라우터를 내리고 임시 디렉터리를 지운다. 스크립트가 KILL 로 죽어도 라우터는 `timeout`(변형 하나의 최대 시간) 뒤에 내려간다 — 시험이 기한으로 스크립트를 KILL 하던 동안 dev 에 측정용 라우터 아홉이 남았었다(손으로 내렸다 · 이제 시험 정리가 내린다).
 - **받지 않은 것** — 측정 중의 waiting 을 따로 떠서 규칙에 넣는 것(LP-D7 의 판단법과 같은 축이지만 단계 시각을 맞춰야 한다 — 적용 뒤 `/stats` 로 사람이 본다), 챗·심의 섞인 부하.
 - **딸린 것** — `images-to-drive.sh` 가 올릴 때마다 약 440MB 가 더 간다(보관 3벌). deploy-all 의 포털 지문(`infra/apptainer/*.sif`)에 이 이미지가 들지만, 이미지가 바뀌는 때가 곧 포털 커밋(판 상수)이라 재기동이 따로 늘지 않는다.
+
+## LP-D18 — DynaForge 부품 찾기 LLM 보조의 주소를 관리 사본에(12-02, KooRemapper 세션 요청)
+
+- **무엇.** KooRemapper 가 3D 뷰어 · 부품 찾기에 「사전 + LLM 보조」(사용자 결정 12-02 — 사전으로 못 찾을 때만 LLM 에 파트 이름 목록을 준다)를 달며
+  새 설정 `KOORM_LLM_BASE_URL` · `_MODEL` · `_API_KEY`(KooRemapper `platform/.env`)를 냈다. 설정 킷 `infra/env-kits/kooremapper.env` 를 새로 두고
+  `apply-envs.sh` 의 MAP 에 `[kooremapper]="KooRemapper:platform/.env"` 를 더했다. 1i 의 사본 목록은 킷 · MAP 에서 유도하므로(LP-D4) 따로 적을 곳이
+  없다 — 사본은 아홉이 된다. `_llm_restart_by` 에 kooremapper 갈래(§2 deploy-all 의 지문에 `platform/.env` 가 든다 — 시험이 대조한다).
+- **새로 만들지 않는다(`NO_CREATE`).** 다른 킷은 대상 `.env` 가 없으면 600 으로 만든다. KooRemapper 의 `_common.sh` 는 `platform/.env` 가 없으면
+  '`.env.example` 로 만들라' 고 멈추는데, 킷이 LLM 줄 셋만 든 파일을 만들면 그 안내를 지나쳐 DB 비밀번호 칸 없이 뜨려 한다(deploy-all 은 레포가 없으면
+  clone 한다 — 설정 전의 박스가 실제로 있다). 그래서 이 서비스만 없으면 ⚠ 로 건너뛴다.
+- **NO_PROXY 는 넣지 않는다.** 그 파일의 `NO_PROXY` 는 KooRemapper 가 정한다(`.env.example` HP-71 — 스크립트가 먼저 넣은 루프백을 덮으니 빼지 말라는 주석).
+  킷이 없는 키를 더하면 그 앱의 다른 바깥 호출까지 바뀐다. 프록시 박스에서 LLM 주소를 우회하는 것은 그 앱 몫으로 알렸다(코어 받기처럼 `trust_env=False`
+  또는 그쪽 NO_PROXY 에 LLM 호스트).
+- **키 줄도 넣었다.** 요청은 주소 · 모델이었지만 다른 LLM 킷(SignalForge · PaperIngest)처럼 `@FROM_RA:LLM_API_KEY@` 를 함께 둔다 — 정본에 키가 없으면
+  그 줄은 건너뛰고(종전 규칙), 키가 있는 서버인데 빠지면 그 기능만 401 로 조용히 사전으로 떨어진다.
+- **닿지 않는 곳.** 라우터는 `127.0.0.1` 에만 듣는다. cae00 은 DynaForge 를 운영 노드로 옮겨(`KOORM_LOCAL_PARKED`, 11-12) 이 박스의 KooRemapper 는 멈춰 둔
+  되돌림 사본이다 — 킷 · 1i 는 그 사본만 고치고 운영 노드에는 닿지 않는다. 운영 노드의 `platform/.env` 에는 직접 주소 · 모델을 손으로 적는다(그 세션의
+  cae00 점검 절에 적으라고 알렸다). 다른 노드에서 루프백 라우터 주소를 쓰면 안 된다.
+- **dev 에 적용하지 않았다.** 이 세션은 다른 리포의 박스 파일을 고치지 않는다 — dev 에서 켜려면 그 세션이 `bash ../HWAXPortal/infra/env-kits/apply-envs.sh -n kooremapper`
+  로 보고 `-n` 없이.

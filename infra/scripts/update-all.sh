@@ -1030,6 +1030,7 @@ _llm_restart_by() {  # $1=서비스(apply-envs 의 이름)
     heax-hub)       echo "§2 deploy-all 이 허브를 다시 띄우며 읽고 앱도 새로 뜬다(도는 심의가 있으면 미루고 ○ 로 말한다)" ;;
     signalforge)    echo "§2 deploy-all(signalforge) · §4 update-sites(signalforge-mcp) 가 다시 띄우며 읽는다" ;;
     mx-white-paper) echo "§2 deploy-all 이 mxwp 를 다시 띄우며 읽는다" ;;
+    kooremapper)    echo "§2 deploy-all 이 DynaForge 를 다시 띄우며 읽는다(도는 로컬 작업이 있으면 미루고 ○ 로 말한다 · 멈춰 둔 사본(KOORM_LOCAL_PARKED)은 띄우지 않는다 — 운영 노드의 .env 는 손으로)" ;;
     paper-ingest)   echo "허브 앱 paper_ingest 는 이 파일을 읽지 않는다(앱은 HEAXHub/.env 의 HEAX_APP_LLM_BASE_URL 을 받는다 — §2 허브 재기동). 이 파일로 PaperIngest 를 손으로 띄운 것이 있으면 그 프로세스를 다시 띄운다"; return 1 ;;
     *)              echo "그 서비스를 다시 띄운다: ./infra/scripts/services.sh down $1 && ./infra/scripts/services.sh up $1"; return 1 ;;
   esac

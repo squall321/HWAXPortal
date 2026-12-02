@@ -31,7 +31,11 @@ declare -A MAP=(
   [agent-server]="HWAXAgentServer:.env"
   [paper-ingest]="PaperIngest:.env"
   [webdesignagents]="WebDesignAgents:.env"
+  [kooremapper]="KooRemapper:platform/.env"
 )
+# 대상 .env 가 없으면 새로 만들지 않는 서비스 — 그 앱의 기동 스크립트는 .env 가 없으면 '.env.example 로 만들라' 고 멈춘다. 킷이 LLM 줄만 든
+# .env 를 만들면 그 안내를 지나쳐 DB 비밀번호 같은 칸 없이 뜨려 한다(KooRemapper platform/infra/scripts/_common.sh, LP-D18).
+declare -A NO_CREATE=([kooremapper]=1)
 
 find_repo() {  # $1=디렉토리 이름 → 절대경로 or 실패
   local name="$1" root
@@ -85,6 +89,9 @@ apply_one() {  # $1=서비스명
   target="$dir/$rel"
 
   echo "── $svc → $target"
+  if [ ! -f "$target" ] && [ -n "${NO_CREATE[$svc]:-}" ]; then
+    echo "⚠ $svc: .env 없음 — 이 킷은 새로 만들지 않는다. 그 앱의 .env.example 로 먼저 만든 뒤 다시 돌린다 — skip"; return 0
+  fi
   if [ ! -f "$target" ]; then
     if [ "$DRY" = 1 ]; then echo "   (dry-run) .env 신규 생성 예정"; else
       mkdir -p "$(dirname "$target")"; : > "$target"; chmod 600 "$target"

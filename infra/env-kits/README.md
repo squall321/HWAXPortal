@@ -24,6 +24,7 @@ bash infra/env-kits/apply-envs.sh        # 적용 — 없는 키만 추가, 기�
 | `mx-white-paper.env` | `<MXWhitePaper>/.env` | PORTAL_* + `REFRESH_COOKIE_PATH=/`(sub-path 필수) |
 | `ai-data-hub.env` | `<AIDataHub>/deploy/apptainer/.env` | PORTAL_* + COOKIE_SECURE |
 | `agent-server.env` | `<HWAXAgentServer>/.env` | VLLM_BASE_URL·VLLM_MODEL — **ReportArchive 의 LLM 설정을 상속**(`@FROM_RA:` 마커, playbook §8) + **심의(DELIB_*) 튜닝 시드**(temperature·절단 배율·재시도·타임아웃 — cae00 권장 리터럴, dev 미적용) |
+| `kooremapper.env` | `<KooRemapper>/platform/.env` | DynaForge 부품 찾기 LLM 보조 `KOORM_LLM_BASE_URL`·`_MODEL`·`_API_KEY` — 포털 LLM 설정 상속(`@FROM_RA:`). **그 파일이 없으면 새로 만들지 않는다**(`NO_CREATE` — 그 앱의 기동 검사가 `.env.example` 로 만든 파일을 전제한다). `NO_PROXY` 는 적지 않는다(그 앱이 정한다). DynaForge 를 다른 노드로 옮긴 박스(`KOORM_LOCAL_PARKED`)는 그 노드에 손으로 |
 
 - **시크릿 없음**: 킷엔 로컬 URL/aud/경로만. 박스 로컬 시크릿(`SF_SESSION_SECRET`)은
   `@GENERATE_HEX32@` 마커로 표시되어 적용 시점에 openssl 로 생성된다.

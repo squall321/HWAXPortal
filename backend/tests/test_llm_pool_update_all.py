@@ -34,7 +34,8 @@ SIBLINGS = {"agent-server": ("HWAXAgentServer", ".env", "VLLM_BASE_URL"),
             "heax-hub": ("HEAXHub", ".env", "HEAX_APP_LLM_BASE_URL"),
             "signalforge": ("SignalForge", ".env", "OPENAI_BASE_URL"),
             "mx-white-paper": ("MXWhitePaper", ".env", "LLM_BASE_URL"),
-            "paper-ingest": ("PaperIngest", ".env", "GLM_BASE_URL")}
+            "paper-ingest": ("PaperIngest", ".env", "GLM_BASE_URL"),
+            "kooremapper": ("KooRemapper", "platform/.env", "KOORM_LLM_BASE_URL")}   # 12-02 DynaForge 부품 찾기 LLM 보조(LP-D18)
 
 
 def _region(start: str, end: str) -> str:
@@ -198,7 +199,7 @@ def _lines(out: str, tag: str) -> list[str]:
 
 
 ALL_DIRECT = {"agent-server": DIRECT, "aidh-openai": DIRECT, "aidh-llm": f"{DIRECT}/", "heax-hub": S2,
-              "signalforge": DIRECT, "mx-white-paper": DIRECT, "paper-ingest": DIRECT}
+              "signalforge": DIRECT, "mx-white-paper": DIRECT, "paper-ingest": DIRECT, "kooremapper": DIRECT}
 
 
 # ── 풀 켜기 ─────────────────────────────────────────────────────────────────────────────────────────
@@ -214,17 +215,17 @@ def test_라우터가_답하면_사본을_라우터로_바꾸고_무엇이_언�
         want = FOREIGN if which == "heax-hub" else rurl
         assert box.value(which) == want, (which, box.value(which), out)
     assert any("HEAX_APP_LLM_BASE_URL 는 관리하는 주소가 아니다" in ln for ln in _lines(out, "BAD:")), "관리 밖 사본은 ⚠ 로 말한다"
-    assert len([ln for ln in _lines(out, "OK:") if f"→ {rurl}" in ln]) == 6, out
+    assert len([ln for ln in _lines(out, "OK:") if f"→ {rurl}" in ln]) == 7, out
     # 백업 — 파일마다 한 줄(AIDataHub 의 키 둘은 백업 하나), 포털 infra/.state 아래 전체 경로와 그 경로로 되돌리는 명령(H1)
     bak_lines = [ln.strip() for ln in out.splitlines() if ln.startswith("    · 백업 ")]
-    assert len(bak_lines) == 5 and len(box.backups()) == 5, (bak_lines, box.backups())
+    assert len(bak_lines) == 6 and len(box.backups()) == 6, (bak_lines, box.backups())
     for b in box.backups():
         assert any(f"· 백업 {b} — 파일째 되돌리려면 cp '{b}' '" in ln for ln in bak_lines), (b, bak_lines)
     assert box.strays() == [], f"형제 리포에 백업·임시 파일이 남았다 — {box.strays()}"
     assert "되돌리기 — infra/.env 의 LLM_UPSTREAMS 줄을 지우고" in out
     assert "apply-envs 몫" not in out, "키 없는 사본을 3.5 가 더한다는 말은 다섯 사본에서 거짓이다(L6)"
     assert "· agent-server — §4 update-sites" in out and "· ai-data-hub — §2 deploy-all" in out
-    assert "· signalforge — §2" in out and "· mx-white-paper — §2" in out
+    assert "· signalforge — §2" in out and "· mx-white-paper — §2" in out and "· kooremapper — §2 deploy-all 이 DynaForge" in out
     pi = [ln for ln in _lines(out, "BAD:") if ln.startswith("BAD:paper-ingest")]
     assert len(pi) == 1 and "다시 띄우지 않는다" in pi[0] and "바꾸기 전 주소를 쓴다" in pi[0], "이번 실행이 안 띄우는 사본은 따로 말한다"
     assert "RETIRE=[]" in out
@@ -332,7 +333,7 @@ def test_두_번째_실행은_아무것도_바꾸지_않는다(box, router):
     snap, baks = box.snapshot(), box.backups()
     out = box.run()
     assert box.snapshot() == snap and box.backups() == baks, "두 번째 실행이 파일을 쓰거나 백업을 늘렸다"
-    assert "바꿈 0 · 이미 그 주소 7" in out and "되돌리기" not in out, out
+    assert "바꿈 0 · 이미 그 주소 8" in out and "되돌리기" not in out, out
 
 
 def test_사본_바꾸기가_도중에_죽으면_실패로_센다(box, router):
@@ -916,17 +917,18 @@ def test_다시_띄우는_자리라고_말한_곳의_지문에_그_env_가_들�
     for fp in ("hwax_fp infra/apptainer/*.sif .env)",                     # mxwp — MXWhitePaper/.env
                "hwax_fp frontend/dist var/sifs/*.sif var/sifs/*.sif.hash .env ",   # heax — HEAXHub/.env(HEAX_APP_LLM_BASE_URL) · SIF 와 해시만(10-25)
                "hwax_fp apptainer/sif .env)",                             # signalforge — SignalForge/.env
-               "hwax_fp deploy/apptainer/.env)"):                         # aidh — AIDataHub/deploy/apptainer/.env
+               "hwax_fp deploy/apptainer/.env)",                          # aidh — AIDataHub/deploy/apptainer/.env
+               "hwax_fp platform/backend/bin platform/frontend/dist platform/infra/apptainer/*.sif platform/.env)"):   # kooremapper — platform/.env
         assert fp in deploy, f"deploy-all 의 지문이 바뀌었다 — 1i 의 _llm_restart_by 가 거짓말을 할 수 있다: {fp}"
     services = (SCRIPTS / "services.py").read_text(encoding="utf-8")
     assert 'for rel in dict.fromkeys([".env", *idents, *fps]):' in services, "update-sites 지문(services.py fp)이 <dir>/.env 를 넣는다"
     assert '"$SELF_REPO/infra/scripts/update-sites.sh" signalforge-mcp mcp-gateway agent-server' in UA
     script = "\n".join([_region("_llm_restart_by() {", "\n}\n") + "\n}\n",
-                        'for s in agent-server ai-data-hub heax-hub signalforge mx-white-paper paper-ingest new-kit; do',
+                        'for s in agent-server ai-data-hub heax-hub signalforge mx-white-paper kooremapper paper-ingest new-kit; do',
                         '  if _llm_restart_by "$s" >/dev/null; then echo "$s 0"; else echo "$s 1"; fi; done'])
     got = dict(ln.split() for ln in subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout.splitlines())
     assert got == {"agent-server": "0", "ai-data-hub": "0", "heax-hub": "0", "signalforge": "0", "mx-white-paper": "0",
-                   "paper-ingest": "1", "new-kit": "1"}, got
+                   "kooremapper": "0", "paper-ingest": "1", "new-kit": "1"}, got
 
 
 def test_lib_의_0_아닌_값은_받아서_쓴다():
