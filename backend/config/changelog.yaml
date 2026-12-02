@@ -22,6 +22,11 @@
 
 entries:
   - date: 2026-12-02
+    title: 단면 · 적층 비교 묶음에 두 과제 단면 비교가 붙습니다
+    tag: 기술
+    items:
+      - "게이트웨이 목적 묶음 「단면 · 적층 비교 그림」에 StepForge 새 판의 두 걸음을 더했습니다. 부품을 이름 · 역할로 찾아(find_parts 의 q) 그 경로를 section_compare 에 넘기면 두 과제를 같은 평면으로 자른 재료 · 파트별 단면 넓이 차를 받습니다. 그림은 웹 챗의 패널이 그립니다."
+  - date: 2026-12-02
     title: DynaForge 부품 찾기 LLM 보조의 주소도 LLM 서버 풀을 따라갑니다
     tag: 기술
     items:
