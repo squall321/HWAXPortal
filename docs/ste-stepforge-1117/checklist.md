@@ -28,7 +28,7 @@
 - [ ] ST-3 주소 넣기 — ste 헤드 `.env` 의 `STE_STEPFORGE_BASE`(사람 — 받은 편지함 Q15, 11-23 아직 · SS-11)
 - [x] BG-3 큰 파일(100 MB 급) · cavity_step 을 dev 에서 한 번 옮겨 보기 — 12-01 진짜 전선 하네스(게이트웨이 시험 · 사람 PAT 없이): 129.7 MB(130 조각 · 21초 · RSS +30 MB) · dev 실제 cavity.step 셋 · 46.6 MB step_export 가 sha256 이 맞고 ste_verified. **찾은 결함** — SDK 2.x 게이트웨이(8차)가 옛 세대 앱의 SSE 사건을 1 MiB 까지만 받아 1.x StepForge 의 조각이 첫 번째에서 멈춘다 → 손잡이 `GATEWAY_BACKEND_MAX_EVENT_BYTES`(기본 128 MiB, 게이트웨이 가지 `wt1201/ste-ops` `187254c` — 올리지 않음, SS-13)
 - [ ] BG-3 사람 PAT 실호출 — 사람이 PAT 를 넣은 셸에서 `infra/scripts/ste-gateway-check.py upload --project <과제> --kind cavity_step|step_export --expect-file <원본>` (SS-13 — dev 는 StepForge 가 새 세대라 고침 없이도 지난다 · cae00 은 8차 게이트웨이 + 이 고침을 받은 뒤)
-- [ ] BG-3 고침 올리기 — 게이트웨이 가지 `wt1201/ste-ops` 를 master 로(사용자 확인 · 8차 게이트웨이와 같은 라운드에 — 고침 없이 8차만 가면 cae00 의 큰 파일 옮기기가 깨진다)
+- [x] BG-3 고침 올리기 — 게이트웨이 가지 `wt1201/ste-ops` 를 master 로(사용자 확인 · 8차 게이트웨이와 같은 라운드에 — 고침 없이 8차만 가면 cae00 의 큰 파일 옮기기가 깨진다) — 12-02 대조: 게이트웨이 master 병합 `0deada8`(`187254c` 포함, 11-30 23:56 UTC) · dev 게이트웨이 12-01 06:27 기동. cae00 은 8차 게이트웨이와 한 판으로 받는다(같은 master)
 - [x] BG-3 · ST-10 업로드에 scenario.json 더하기 — ste 가 받는다(`submit_job` 이 files 와 upload_id 를 함께 · 같은 이름은 400). 게이트웨이에 새 도구 없음 — ste 가 지음(`47ed289` · `23f3245`, 로컬 main · 스테이징에서 part-study cond 1 을 STEP 업로드 + scenario.json files 로 REST · MCP 한 잡씩 — 결로 단계 ok). 운영은 그쪽 사용자 확인 뒤 다음 ste 묶음
 - [ ] BG-4 `gas_transport_lookup` — S = P/D 추정(`derived`) 지음 · 올림(게이트웨이 `b571f36` — 같은 시료 · 온도 1 K 안 · O2 일 때만, dev 게이트웨이 반영 11-22) · 온도 차 칸은 이미 있다(`delta_K`) · 층별 조회는 SF-4 의 material_id 뒤
 - [ ] BG-5 · PT-1 토큰이 없을 때의 답(등록 방법) 확인(받은 편지함 2026-11-22 Q7 — 답 받기) · 공용 프리셋은 만들지 않는다(사용자 결정 11-22 — SS-6 그대로) — 11-23 못 봄(토큰을 등록하지 않은 계정이 있어야 한다 — 사람 몫, SS-11)
