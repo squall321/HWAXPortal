@@ -13,6 +13,7 @@ import { streamChat } from '../api/chat.api';
 import { listRuns } from '../api/routines.api';
 import {
   appendServerMessage,
+  commentaryFromRaw,
   createServerConversation,
   deleteServerConversation,
   fillTrimmed,
@@ -299,6 +300,12 @@ function mergeDelib(prev: DelibData | undefined, e: DelibEvent): DelibData {
     case 'plain':
       d.plain = String(e.text ?? '');
       break;
+    case 'commentary': {
+      // 의장 해설(docs/delib-breadth W3) — 새로고침의 복원(conversations.api)과 같은 함수로 꼴을 본다. 다단 심의는 마지막 단의 것이다.
+      const commentary = commentaryFromRaw(e);
+      if (commentary) d.commentary = commentary;
+      break;
+    }
     case 'outcome':
       d.outcome = {
         report_id: (e.report_id as number | null) ?? null,

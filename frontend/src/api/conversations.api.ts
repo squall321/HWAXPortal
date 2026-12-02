@@ -136,6 +136,19 @@ export function subjectFromRaw(raw: unknown): DelibData['subject'] | undefined {
   };
 }
 
+/** 의장 해설(SSE delib kind=commentary · 답 meta.delib_commentary — docs/delib-breadth W3)을 화면의 꼴로. 글이 없으면 없다. 지은 쪽(by)은 claude ·
+ *  llm 만 둔다. 실시간 사건(ChatContext mergeDelib)과 새로고침의 복원이 이 함수 하나를 지난다(subjectFromRaw 와 같은 까닭 — 이 파일에 둔다). */
+export function commentaryFromRaw(raw: unknown): DelibData['commentary'] | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const c = raw as Record<string, unknown>;
+  if (typeof c.text !== 'string' || !c.text.trim()) return undefined;
+  return {
+    text: c.text,
+    ...(typeof c.model === 'string' && c.model ? { model: c.model } : {}),
+    ...(c.by === 'claude' || c.by === 'llm' ? { by: c.by } : {}),
+  };
+}
+
 /** 결정문 줄의 meta.mcp_delib → delib.mcpJob — 포털이 엔진 잡을 대화로 들인 것(docs/request-1125 WD-03). 잡 id 가 글일 때만. */
 export function mcpJobFromMeta(raw: unknown): McpJobRef | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
@@ -267,6 +280,8 @@ export function serverMessagesToLocal(server: ServerMessage[]): Message[] {
       const subject = subjectFromRaw((m.meta as { subject?: unknown } | null)?.subject);
       // 포털이 대화로 들인 엔진 잡(WD-03) — 이어하기가 엔진으로 잇는 열쇠(WD-05)
       const mcpJob = mcpJobFromMeta((m.meta as { mcp_delib?: unknown } | null)?.mcp_delib);
+      // 의장 해설 — 포털 중계가 답 meta.delib_commentary 로 남긴다(docs/delib-breadth W3). 없으면(옛 사본 · 해설 없이 끝난 심의) 카드가 없다
+      const commentary = commentaryFromRaw((m.meta as { delib_commentary?: unknown } | null)?.delib_commentary);
       // 좌석 발언과 결정문의 도구 활동(WD-04) — 결정문 칸에 모은다
       const acts = [...seatActs, ...activityOf(m.meta)];
       out.push({
@@ -283,6 +298,7 @@ export function serverMessagesToLocal(server: ServerMessage[]): Message[] {
           ...(nx ? { nextStage: true } : {}),
           ...(outcome ? { outcome } : {}),
           ...(subject ? { subject } : {}),
+          ...(commentary ? { commentary } : {}),
           ...(mcpJob ? { mcpJob } : {}),
           totalRounds: Math.max(...local.map((t) => t.round)),
           ...(Array.isArray(ev) && ev.length

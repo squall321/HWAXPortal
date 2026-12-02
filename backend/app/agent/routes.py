@@ -3322,6 +3322,17 @@ def _delib_outcome_of(data: dict) -> dict:
             **({"tally": t} if t else {}), "unanimous": data.get("unanimous") is True}
 
 
+def _delib_commentary_of(data: dict) -> dict | None:
+    """심의 commentary 사건 → 답 meta.delib_commentary {text, model, by} — 화면이 되살리는 delib.commentary 와 같은 칸. 글이 없으면 None.
+    by 는 claude · llm 둘만 남긴다(모르는 값은 빼고 — 화면은 표지 없이 그린다). 글은 자르지 않는다(결정문 끝의 절과 같은 글이다)."""
+    text = data.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return None
+    by = data.get("by")
+    return {"text": text, "model": data["model"][:120] if isinstance(data.get("model"), str) else "",
+            **({"by": by} if by in ("claude", "llm") else {})}
+
+
 def _ra_report_of(v) -> dict | None:
     """'/보고서' result 의 ra_report {id, title} — 번호가 맞을 때만."""
     rid = _report_id_of(v.get("id")) if isinstance(v, dict) else None
@@ -3622,6 +3633,9 @@ async def chat(
         keep_turn = bool(getattr(settings, "interactions_enabled", False))
         cancelled: dict = {}         # 사람이 멈춘 웹 심의의 멈춤 사건(delib kind=cancelled) — 답 meta.delib_cancelled 로 남긴다
         outcome: dict = {}           # 심의 outcome(RA 보고서 번호 · 집계) — 답 meta.delib_outcome 으로 남긴다(docs/wda-deck WD-D12, 새로고침 뒤 단추)
+        # 의장 해설(delib kind=commentary — docs/delib-breadth W3) — 답 meta.delib_commentary 로 남긴다. 글은 결정문 끝에도 절로 붙어 있지만, 칸으로
+        # 남겨야 다른 기기 · 새로고침(서버 사본으로 바뀐 화면)에서도 접힌 카드와 모델 표지가 선다. 다단 심의는 마지막 단의 것이다.
+        commentary: dict = {}
         ra_report: dict = {}         # '/보고서' result 의 ra_report — 답 meta.ra_report 로 남긴다(같은 까닭)
         # 에이전트 서버가 확인한 심의 주제(delib kind=subject — docs/project-insight-graph M1) — 답 meta.subject 로 남긴다. 사람 발화는 스트림 전에
         # 남아 확인한 값을 모른다(그림 주소와 같은 까닭). 브라우저가 보낸 delib_opts.subject 는 남기지 않는다 — 확인되지 않은 값이다.
@@ -3656,7 +3670,7 @@ async def chat(
 
         async def pump() -> None:
             nonlocal final, decision, user_images, cancelled, outcome, ra_report, run_key, stop_rec, next_stage, buf, pending, warned
-            nonlocal finishing, subject
+            nonlocal finishing, subject, commentary
             try:
                 async for frame in source:
                     if store is not None:
@@ -3716,6 +3730,8 @@ async def chat(
                                                  **({"run_id": run_key} if run_key else {})}
                                 elif k == "outcome":
                                     outcome = _delib_outcome_of(data)
+                                elif k == "commentary":
+                                    commentary = _delib_commentary_of(data) or commentary
                                 elif k == "subject":
                                     subject = _subject.subject_of(data.get("subject")) or subject
                                 elif k == "insight" and len(insights) < 16:
@@ -3875,6 +3891,8 @@ async def chat(
                                                          ("job_cards", job_cards)) if v}
                                 if outcome:     # 심의가 낸 보고서 번호 · 집계 — 새로고침 뒤에도 결과 카드와 '발표자료로' 단추가 선다
                                     _am["delib_outcome"] = outcome
+                                if commentary:  # 의장 해설 — 새로고침 · 다른 기기에서도 접힌 카드가 선다(위 commentary)
+                                    _am["delib_commentary"] = commentary
                                 if ra_report:   # '/보고서' 가 만든 보고서 — 그 답 옆에 '발표자료로' 단추가 선다
                                     _am["ra_report"] = ra_report
                                 if subject:     # 에이전트 서버가 확인한 심의 주제(위 subject) — 다른 기기 · 새로고침의 화면 · 이어하기가 읽는다

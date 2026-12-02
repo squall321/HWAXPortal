@@ -5,7 +5,8 @@ import { delibMayStillRun } from '../../lib/chatErrors';
 import { useChat } from '../../state/ChatContext';
 import { decisionAsOf } from '../../state/chatStore';
 import { useCan } from '../../auth/useCan';
-import type { DelibData, DelibTurn, Message } from '../../types/chat';
+import type { DelibCommentary, DelibData, DelibTurn, Message } from '../../types/chat';
+import { withoutCommentary } from './commentary';
 import { DelibGraph } from './DelibGraph';
 import { DeckSpot } from './DeckSpot';
 import { deckReportOf } from './deck';
@@ -30,7 +31,7 @@ const roundNoOf = (stage?: string): number => {
 const roundLabel = (r: number, total: number): string =>
   r === 1 ? '도메인별 초기 입장' : r >= total ? '수렴·최종 입장' : '상호 반박·심화';
 
-function stageList(total: number, seen: string[]): { id: string; label: string }[] {
+function stageList(total: number, seen: string[], hasCommentary: boolean): { id: string; label: string }[] {
   const rounds = Array.from({ length: total }, (_, i) => ({ id: `r${i + 1}`, label: `${i + 1}라운드` }));
   return [
     { id: 'recall', label: '환기' },
@@ -38,8 +39,12 @@ function stageList(total: number, seen: string[]): { id: string; label: string }
     ...rounds,
     { id: 'decide', label: '의결' },
     { id: 'explain', label: '쉬운 설명' },
+    { id: 'commentary', label: '의장 해설' },
     { id: 'report', label: '보고' },
-  ].filter((s) => s.id !== 'recall' || seen.includes('recall'));
+  ]
+    .filter((s) => s.id !== 'recall' || seen.includes('recall'))
+    // 의장 해설은 짓는 심의에만 있다(리스크 심사 · 손잡이 off 는 단계가 없다) — 단계를 지났거나 해설이 있을 때만 그린다(docs/delib-breadth W3)
+    .filter((s) => s.id !== 'commentary' || seen.includes('commentary') || hasCommentary);
 }
 
 function Stepper({ d, live }: { d: DelibData; live: boolean }) {
@@ -49,7 +54,7 @@ function Stepper({ d, live }: { d: DelibData; live: boolean }) {
   // 종전엔 현재 단계를 못 찾아(-1) 끝난 심의의 모든 단계가 '할 일' 빈 점으로 보였다(docs/ui-refresh 단계 4).
   // 그때는 일어났다고 알 수 있는 단계만 남겨 전부 완료로 — 쉬운 설명은 본문이 있을 때, 보고는 보고서 번호가 있을 때.
   const restored = !live && !cur && Boolean(d.decision);
-  const list = stageList(d.totalRounds ?? 3, seen).filter(
+  const list = stageList(d.totalRounds ?? 3, seen, Boolean(d.commentary)).filter(
     (s) => !restored || ((s.id !== 'explain' || Boolean(d.plain)) && (s.id !== 'report' || d.outcome?.report_id != null)),
   );
   const curIdx = restored ? list.length : list.findIndex((s) => s.id === cur);
@@ -564,6 +569,27 @@ function StopBar({ msgId, runId, cut }: { msgId: string; runId: string; cut: boo
   );
 }
 
+// 의장 해설 카드 — 접힘(details). 머리에 지은 모델과 '배경지식 포함 — 결정 근거 아님' 을 늘 보인다.
+function CommentaryCard({ c }: { c: DelibCommentary }) {
+  const who = c.model || (c.by === 'claude' ? 'Claude' : c.by === 'llm' ? '심의 LLM' : '');
+  return (
+    <details className="dv-commentary">
+      <summary className="dv-commentary-sum">
+        <span className="dv-commentary-title">의장 해설</span>
+        {who && (
+          <span className="dv-commentary-model" title={c.by === 'claude' ? '웹 챗 Claude 로 지었다' : '이 심의의 LLM 으로 지었다'}>
+            {who}
+          </span>
+        )}
+        <span className="dv-commentary-note">배경지식 포함 — 결정 근거 아님</span>
+      </summary>
+      <div className="dv-commentary-body">
+        <TextBlock text={c.text} />
+      </div>
+    </details>
+  );
+}
+
 // 엔진 잡의 끝난 상태(delib_jobs) — 화면 낱말
 const MCP_STATUS: Record<string, string> = { error: '오류', cancelled: '접힘', interrupted: '끊김 — 이어가면 남은 라운드만 돈다', failed: '실패' };
 
@@ -572,7 +598,8 @@ export function DelibView({ msg }: { msg: Message }) {
   const live = Boolean(msg.streaming);
   const can = useCan();
   const { messages } = useChat();
-  const decision = useMemo(() => d.decision ?? '', [d.decision]);
+  // 의장 해설 절은 결정문 본문에서 빼고 아래 접힌 카드로만 그린다(docs/delib-breadth W3 — 배경지식이 결정 근거와 한 덩이로 보이지 않게)
+  const decision = useMemo(() => withoutCommentary(d.decision ?? '', d.commentary), [d.decision, d.commentary]);
   // 받기가 끊긴 채 끝나지 않은 대화의 마지막 심의 — 서버에서 아직 돌 수 있다(멈춤 단추를 남긴다). 끝나지 않았다 — 결정문이 아직 없다(한 단 심의는
   // 결정문이 끝이다 — 결정문 뒤에는 단추를 내지 않는다), 또는 다단 심의(/시뮬심의)의 앞 단 결정문 뒤에 다음 단이 열렸다(nextStage).
   const unfinished = (!d.decision && !d.outcome) || Boolean(d.nextStage);
@@ -630,6 +657,9 @@ export function DelibView({ msg }: { msg: Message }) {
           <TextBlock text={d.plain} />
         </section>
       )}
+      {/* 의장 해설 — 정식 단계('commentary')의 산출물(docs/delib-breadth W3). 의장이 배경지식을 덧붙여 결론까지의 논리를 설명한 절이라
+          결정의 근거와 섞이지 않게 기본으로 접어 둔다. 결정문 원문 끝에도 같은 절이 있다(위 본문에서는 뺐다 — RA 보고서 · 복사에는 있다). */}
+      {d.commentary && <CommentaryCard c={d.commentary} />}
       <OutcomeCards d={d} />
       {/* 심의 결과 보고서를 발표자료로(docs/wda-deck) — 끝난 심의만. 심의 보고서는 WDA 의 심의 꼴(delib-16x9)이 준비돼야 보인다(U-6). */}
       {!live && deckRep && <DeckSpot report={deckRep} />}

@@ -81,6 +81,10 @@ export interface DelibData {
   decision?: string;
   /** 쉬운 설명 — 비전문가용 정리(정식 심의 단계 'explain' 산출물). */
   plain?: string;
+  /** 의장 해설 — 결정문 뒤 의장이 배경지식을 덧붙여 결론까지의 논리를 설명한 절(심의 단계 'commentary' · SSE delib kind=commentary · 서버 사본
+   *  답 meta.delib_commentary, docs/delib-breadth W3). 결정은 바꾸지 않는다 — 배경지식은 결정의 근거가 아니다. by 는 지은 쪽(claude — 웹 챗 Claude
+   *  허가를 받은 사람 · llm — 이 심의의 LLM). 결정문 본문 끝에도 같은 글이 절로 붙어 있다. */
+  commentary?: DelibCommentary;
   outcome?: {
     report_id?: number | null;
     /** RA 가 준 보고서 주소(/w/<공간>/reports/<번호>) — 결과 카드가 이리로 바로 연다. 없으면 번호로 물어 연다(docs/wda-deck WD-D78). */
@@ -108,6 +112,12 @@ export interface DelibData {
   /** MCP 로 연 심의(엔진 잡)를 포털이 대화로 들인 것 — 결정문 줄의 meta.mcp_delib(포털 app/agent/mcp_delib.py, docs/request-1125 WD-03). 웹 '이어하기'
    *  가 새 웹 심의 대신 이 잡을 엔진으로 잇는 열쇠다(WD-05). 웹 심의에는 없다. */
   mcpJob?: McpJobRef;
+}
+/** 의장 해설 — 글 · 지은 모델 표시 · 지은 쪽. */
+export interface DelibCommentary {
+  text: string;
+  model?: string;
+  by?: 'claude' | 'llm';
 }
 /** 엔진 잡의 머리 — 잡 id · 뿌리(이어하기 사슬의 맨 앞) · 종류 · 의장 틀 · 끝난 상태 · 앞 잡. */
 export interface McpJobRef {
@@ -224,7 +234,7 @@ export interface ThinkEvent {
 
 // SSE `delib` 이벤트 payload — kind 별로 위 필드의 부분집합이 실려온다.
 export interface DelibEvent {
-  kind: 'stage' | 'evidence' | 'personas' | 'turn' | 'decision' | 'plain' | 'outcome' | 'cancelled' | 'finishing' | 'checkpoint' | 'subject';
+  kind: 'stage' | 'evidence' | 'personas' | 'turn' | 'decision' | 'plain' | 'commentary' | 'outcome' | 'cancelled' | 'finishing' | 'checkpoint' | 'subject';
   [k: string]: unknown;
 }
 

@@ -2068,6 +2068,17 @@ body.dock-open .page-wide {
 .dv-plain { margin-top: 0.9rem; padding: 0.85rem 1rem; border: 1px solid var(--cx-accent); border-radius: 14px; background: var(--cx-accent-soft); }
 .dv-plain .dv-round-div.chair { margin-top: 0; }
 
+/* 심의 '의장 해설' 카드 — 정식 단계(commentary) 산출물. 배경지식이 섞인 설명이라 결정 근거와 구분되게 접어 둔다(docs/delib-breadth W3) */
+.dv-commentary { margin-top: 0.9rem; border: 1px dashed var(--border); border-radius: 14px; background: var(--card); }
+.dv-commentary-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; cursor: pointer; list-style: none; user-select: none; }
+.dv-commentary-sum::-webkit-details-marker { display: none; }
+.dv-commentary-sum::before { content: '▸'; color: var(--muted); }
+.dv-commentary[open] > .dv-commentary-sum::before { content: '▾'; }
+.dv-commentary-title { font-weight: 600; color: var(--fg); }
+.dv-commentary-model { font-size: 0.72rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 0.45rem; overflow-wrap: anywhere; }
+.dv-commentary-note { font-size: 0.72rem; color: var(--muted); }
+.dv-commentary-body { padding: 0 1rem 0.85rem; }
+
 /* 지식 구조도(mermaid) — 표처럼 본문에 자연스럽게 들어가고, 넓으면 자체 스크롤 */
 .md-mermaid { margin: 0.5rem 0; padding: 0.6rem; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
 .md-mermaid svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
