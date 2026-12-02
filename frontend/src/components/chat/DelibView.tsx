@@ -112,6 +112,7 @@ function Stepper({ d, live }: { d: DelibData; live: boolean }) {
 const ORIGIN_LABEL: Record<string, { text: string; cls: string }> = {
   counter: { text: '반대 도메인', cls: 'dv-seat-counter' },
   adversary: { text: '지정 반대석', cls: 'dv-seat-counter' },
+  generalist: { text: '일반 시각 지정석', cls: 'dv-seat-counter' },
   new: { text: '이번 회차 합류', cls: 'dv-seat-new' },
   carry: { text: '유임', cls: 'dv-seat-carry' },
 };

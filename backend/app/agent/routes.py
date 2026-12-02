@@ -192,6 +192,9 @@ class DelibOpts(BaseModel):
     # T7 판정 불가 허용 — 켜면 수렴 라운드 좌석이 '판정 불가' 와 다음에 잴 것을 낼 수 있고, 앉은 좌석의 과반이 그러면 결정문의 결론부가
     # 측정 계획이 된다(엔진 DELIB_UNDECIDED — 기본 끔, docs/deliberation-quality T7). 화면 토글은 없다 — A/B 러너와 MCP advanced 가 보낸다.
     undecided: int | None = Field(default=None, ge=0, le=1)
+    # 일반 시각 지정석 — 카드 없이 일반 공학 지식으로만 말하는 지정석 하나(엔진 좌석 키 delib-generalist · origin generalist, docs/delib-breadth
+    # W2b). 안 주면 엔진 기본(DELIB_GENERALIST_SEAT — 켬), 0 이면 그 심의만 끈다. 리스크 심사 계열에는 엔진이 앉히지 않는다(D-18).
+    generalist: int | None = Field(default=None, ge=0, le=1)
     # T4 생각 강도 — 그 심의만 이 강도로 돈다(엔진이 심의 LLM 을 그 값으로 다시 만든다). 안 주면 서버 값(DELIB_REASONING_EFFORT) 그대로다.
     # 화면 토글은 없다 — A/B 러너와 MCP advanced 가 보낸다. 낱말은 엔진 `_EFFORTS` 와 같아야 한다(tests/test_delib_opts_contract.py).
     reasoning_effort: Literal["low", "medium", "high", "xhigh"] | None = None
