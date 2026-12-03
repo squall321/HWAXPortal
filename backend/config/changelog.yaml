@@ -22,6 +22,12 @@
 
 entries:
   - date: 2026-12-03
+    title: MX 백서 · Web Design Agents 운영자의 쓰기 도구 다섯을 정리했습니다
+    tag: 기술
+    items:
+      - "HE팀 MX 백서 운영자 — 문서를 Word · PPT · PDF 로 내보내기(export_document)는 사람이 청했을 때만 부르는 쓰기로 넣었습니다. 위키 묻기(wiki_ask)는 기록 · 질문 대기열을 남기지만 읽으려고 부르는 입구라 까닭과 함께 쓰기 목록 밖에 두었습니다(물을 때마다 확인 카드가 서지 않게)."
+      - "HE팀 Web Design Agents 운영자 — 회의 브리핑(meeting_get_briefing)은 부를 때마다 인용할 수 있는 근거 목록을 바꾸는 회의 진행 도구라 발언 내기와 같은 쓰기로 넣었습니다. 장면 보기 둘(scene_html · scene_still)은 시나리오를 바꾸지 않고 눈으로 보려는 도구라 까닭과 함께 쓰기 목록 밖에 두었습니다. 업데이트 때 남던 「목록 밖 쓰기」 경고 다섯이 사라집니다."
+  - date: 2026-12-03
     title: DynaForge 의 새 입구 · 업무 안내를 개인 Claude 목적 표에 싣고, 웹 챗의 자동 파이프라인 해석 내기는 확인 카드를 거칩니다
     tag: 기술
     items:

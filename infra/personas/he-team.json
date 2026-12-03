@@ -776,8 +776,12 @@
         "외부 이미지는 upload_image_from_url(공개 주소만), 작은 로컬 이미지만 upload_image_base64(256KB 이하)다."
       ],
       "key_tools": ["search_documents", "get_document_outline", "get_section", "query_rules", "validate_block", "get_related_subgraph"],
-      "writes": ["create_document", "insert_block", "update_block", "move_block", "insert_image_block", "upload_image_from_url", "upload_image_base64", "create_relationship", "extract_relationships", "upload_image_bytes"],
+      "writes": ["create_document", "insert_block", "update_block", "move_block", "insert_image_block", "upload_image_from_url", "upload_image_base64", "create_relationship", "extract_relationships", "upload_image_bytes", "export_document"],
       "confirm": ["delete_block", "delete_relationship"],
+      "unlisted_writes": {
+        "tools": ["wiki_ask"],
+        "why": "위키 묻기 — 부를 때마다 위키 기록을 한 줄 남기고 답이 없으면 그 물음을 나만 보는 질문 대기열에 남기지만(앱 표지 readOnlyHint=False) 읽으려고 부르는 입구라 확인 카드를 세우지 않는다(위키를 묻는 질문은 이것부터 — 선택 앱 workflow 첫 줄). 위키에 남기는 쪽(wiki_fileback · wiki_add_question 등)은 writes 다(12-03)"
+      },
       "optional": [{
         "app": "mx-white-paper",
         "needs_tool": "wiki_ask",
@@ -837,8 +841,12 @@
         "'발표자료로' 단추로 맡긴 잡은 포털이 진행을 보고 끝나면 대화에 받기 링크를 남긴다 — 그 잡의 WDA 번호는 사람에게 보이지 않으니 묻지 않는다."
       ],
       "key_tools": ["meeting_personas", "report_ingest", "report_fragmentize", "meeting_start", "meeting_get_briefing", "meeting_submit_turn", "scenario_build", "render_submit", "render_status"],
-      "writes": ["report_ingest", "report_fragmentize", "meeting_start", "meeting_submit_turn", "meeting_close", "scenario_build", "render_submit", "qa_run", "scenario_patch", "approval_record"],
+      "writes": ["report_ingest", "report_fragmentize", "meeting_start", "meeting_get_briefing", "meeting_submit_turn", "meeting_close", "scenario_build", "render_submit", "qa_run", "scenario_patch", "approval_record"],
       "confirm": [],
+      "unlisted_writes": {
+        "tools": ["scene_html", "scene_still"],
+        "why": "장면 보기 — 씬 하나를 HTML · PNG 파일로 빌드 폴더에 만들지만(앱 표지 readOnlyHint=False · destructiveHint=False) 시나리오를 바꾸지 않고 눈으로 보려고 부르는 도구라 확인 카드를 세우지 않는다(DynaForge 격자 그림 · StepForge 단면 그림과 같은 판단, 12-03)"
+      },
       "samples": [
         "이 보고서로 발표자료 만들어줘",
         "보고서 JSON 조각화하고 디자인 회의 열어줘",
