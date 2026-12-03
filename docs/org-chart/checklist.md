@@ -16,6 +16,7 @@
 - [x] dev 에 등록(15명) + 실제 챗으로 검증 — 열충격(predict_sed)·StepForge(list_projects)
 - [x] 조직도 HE팀 묶음 라벨(HE_GROUP_LABEL) + 상세칸 '운영 앱' 줄
 - [ ] ARP·ODB — cae00 에서 `python3 infra/scripts/sync-he-personas.py --apply` 로 생성, 사전 지식 보강
+- [ ] SmartTwin 운영자(`he-sim-smarttwin`) — 결과 요약 읽기 `result_brief`(KooSlurm `b9afc047`, 12-03)를 `key_tools` · `can` 줄에. cae00 헤드의 smarttwin-mcp 가 그 판 이상으로 떠 그 박스 `/tools-map` 에 보인 뒤(`key_tools` 도 이름을 대조한다 — 없으면 운영자 동기화가 rc 2), 쓸모는 stcx 에 후처리 이미지 v57 이 깔린 뒤다. 그동안도 앱 묶음으로 딸려 간다(읽기라 writes · confirm 과 상관없다)
 
 ## ③ 에이전트 심층 보기
 

@@ -100,3 +100,16 @@ writes 에 넣은 두 이름은 cae00 판에도 있다고 보았다 — `export_
 `meeting_get_briefing` 은 writes 의 `meeting_submit_turn` 과 같은 커밋(07-25)에 생겼다. 그래서 선택 앱(needs_tool)으로 감싸지 않았다 — 없는 이름은 그 박스
 동기화를 통째로 멈추니(rc 2), 받은 편지함 12-03 §3 에 「멈추면 알려 달라」 를 적었다. `unlisted_writes` 의 이름은 게이트웨이와 대조하지 않는다.
 dev — `--check` ⚠ 다섯 → ○ 셋 · 「읽기를 쓰기로」 새 줄 없음 · AIDataHub 두 행 프롬프트 고침 · 에이전트 서버 확인 목록은 바뀐 시각으로 다시 읽어 writes 234.
+
+## 12-03 — SmartTwin `result_brief` 는 운영자 정의에 아직 넣지 않는다
+
+KooSlurm `b9afc047` 가 결과 질의 도구 셋을 더했다. `result_brief` 는 바로 보이는 읽기 도구다(앱 표지 readOnlyHint · 게이트웨이 판정 read). `result_query` · `result_compare` 는
+카탈로그 항목이라 `catalog_run` 으로만 불린다. dev 게이트웨이에는 smart-twin-mcp 25개로 보인다.
+
+- **운영자 정의는 그대로 둔다.** 운영자가 앱(`smart-twin-mcp`)을 묶으므로 `result_brief` 도 저절로 딸려 간다. 읽기라 writes · confirm 에 넣을 것도 없다.
+  남는 것은 `key_tools` · `can` 의 안내뿐인데, `key_tools` 도 그 박스 게이트웨이 이름과 대조한다. cae00 헤드의 smarttwin-mcp 는 운영 배포 리포 판 길로만
+  바뀌어(받은 편지함 12-01) 이름이 없는 동안 넣으면 그 박스 운영자 동기화가 통째로 rc 2 로 멈춘다. DynaForge 새 쓰기 넷과 같은 차례로, 보인 뒤에 넣는다.
+- **목적 표에는 넣었다**(게이트웨이 `76a451c` — `drop-result` 의 `get_job_details` 다음). 없는 박스에서는 없는 단계로 빠질 뿐이라 먼저 넣어도 해가 없다.
+- `result_query` · `result_compare` 는 `catalog_run` 을 거친다. `catalog_run` 은 만능 실행기라 이 운영자의 writes 이고 심의 좌석의 `_FREE_DENY` 다.
+  그래서 웹 챗에서는 확인 카드가 서고 좌석은 못 부른다. 읽기로 열려면 앱이 바로 보이는 도구로 내야 한다 — KooSlurm 세션에 알렸다.
+- 심의 좌석에는 `result_brief` 도 열리지 않는다. 이름 머리 `result_` 가 `_FREE_ALLOW` 에 없고, smart-twin-mcp 는 선언 백엔드가 아니라 `panel_read` 로도 들지 않는다.
