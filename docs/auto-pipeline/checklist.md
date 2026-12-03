@@ -23,6 +23,7 @@
 - [x] 앱 오류 글 앞의 FastMCP 머리(「Error executing tool <이름>: 」)를 떼고 앱 낱말로 읽는다(11-27, AP-30 — StepForge 청, 머리 있는 꼴 · 없는 꼴 둘 다 시험)
 - [x] ThermalShock — 포털 세션이 지음(11-29 AP-D9) — main `925c6b2`(TS-AP1 ~ AP5 · 사람 값 set_human_inputs · get_human_inputs · 입력 upstream (가) · 시험 116, 포털 판독을 그 파일 그대로 읽어 대조) · dev 재빌드(9571 · 게이트웨이 19도구 — 쓰기는 auto_submit · set_human_inputs 둘) · Drive SIF(파일 sha256 `4c92cacf…` · 캐시 열쇠 `74f621df…` · 되돌림 `dist-20261129-133958Z`)
   - [ ] HE팀 열충격 운영자 정의에 `set_human_inputs`(confirm) · `auto_submit`(writes) — cae00 에 새 판이 뜬 것을 확인한 뒤(정의에 박스에 없는 이름을 적으면 그 박스 동기화가 통째로 rc 2 로 멈춘다). 그때까지 dev · cae00 에 「목록 밖 쓰기 he-calc-thermalshock」 ⚠ 가 뜬다 — 정상
+  - [ ] HE팀 DynaForge 운영자 정의에 `set_campaign_settings` · `import_session_files` · `heaxkooremapper_mcp_auto_submit` · `heaxkooremapper_mcp_auto_cancel`(writes) — 같은 까닭으로 cae00 운영 노드의 DynaForge 가 `6fbe98f`(도구 130)로 떠 그 박스 게이트웨이 `/tools-map` 에 보인 뒤(받은 편지함 2026-12-03). 그림 셋 `mesh_*` 은 까닭과 함께 목록 밖(12-03 — 이름이 이미 있어 먼저 넣었다). 웹 챗의 잡 관문은 운영자 정의와 따로 `auto_submit` 을 바닥 목록으로 막는다(에이전트 서버 `e921165`)
   - [ ] SED 단위 — 원표에 없어 `config.SED_UNIT` 「원표 단위(미기재)」(짐작 안 함). 사람이 확인하면 그 한 줄
   - [ ] cae00 — 게이트웨이 `service_tools.local.json` 의 auto-pipeline 작업에 `heax-thermal_shock_mcp:auto_*` 다섯(켤 때)
 - [ ] ODB 허브 요청서 — 사용자가 건넴(AP-D9) · OH-AP2 에 metrics 이름 · 단위 표를 옮김(11-29)

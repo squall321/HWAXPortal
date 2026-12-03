@@ -200,6 +200,10 @@
       "key_tools": ["list_operations", "describe_operation", "run_operation", "heaxkooremapper_mcp_get_job", "list_sessions", "report_facets", "find_reports", "report_summary", "report_worst_cases", "report_part_risk"],
       "writes": ["create_session", "upload_kfile", "run_operation", "update_session", "ingest_report", "update_report_meta", "attach_report_scenario", "publish_report_to_datahub", "recipe_propose", "heaxkooremapper_mcp_recipe_run", "attach_cad", "attach_cae_package", "attach_render", "confirm_task_alias", "save_result_to_path", "set_report_revision", "upload_local_path", "create_campaign", "ingest_campaign_manifest", "set_campaign_health_thresholds", "set_campaign_required_extractions", "set_campaign_part_groups", "set_campaign_criteria", "set_campaign_sites", "import_part_map", "set_campaign_pair_rule", "set_campaign_frame_offset", "rename_session_part", "build_report_bundle", "recipe_evaluate"],
       "confirm": ["delete_session", "delete_file", "delete_report", "heaxkooremapper_mcp_cancel_job", "recipe_register", "remove_task_alias", "unlink_report_revision", "clear_report_unlink", "recipe_deprecate"],
+      "unlisted_writes": {
+        "tools": ["mesh_surface_figure", "mesh_section_figure", "mesh_stack_diagram"],
+        "why": "그림 도구 — 세션에 잡 · 산출 파일을 남기지만(앱 표지 readOnlyHint=False · destructiveHint=False) 덱을 보려고 부르는 도구라 확인 카드를 세우지 않는다(AIDataHub 작도 도구 · StepForge 단면 그림과 같은 판단). 앱의 길 안내(R2 guide.json)는 쓰기로 적고, 개인 Claude 목적 표는 그대로 확인할 쓰기로 싣는다(12-03)"
+      },
       "samples": [
         "이 K파일 재료카드 교체하는 오퍼레이션 뭐 있어?",
         "최근 전각도 낙하 리포트에서 최악 방향 5개 알려줘",
