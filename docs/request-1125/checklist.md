@@ -39,7 +39,7 @@
 - [x] HEAXHub SE-8 착지 때(R25-17 — `38baee7` · MANIFEST 셋) — dev models-to-drive 한 번(Drive MANIFEST — 그 전에는 모델 건너뛰기가 안 먹는다) · 편지함에 첫 실행 모습(appdata 한 번 병합 · `.pre-merge` 348 → DB 마다 3 · dist 첫 전체 검사)
 - [x] DocForge 0.4.0 착지 때 — 편지함에 운영이 알 것 ① ~ ⑥ · 시험 덱 확인 · DFO-1 은 지우지 않고 stale 만(까닭) — 87 에 넘김(R25-20)
 - [ ] ste PA-02 착지 때 — 사용자 PC 에이전트 새로 받기 · 두 번 누르기를 편지함 사람 몫으로
-- [ ] ste CalculiX 착지 때(요청서 밖 · 같은 라운드) — 동결 해제 뒤 ste push + KooCalculiX 꾸러미(SIF) Drive SmartTwinSolutions · 편지함에 「`/data/SmartTwinSolutions/KooCalculiX` 에 푼다」
+- [x] ste CalculiX 착지 때(요청서 밖 · 같은 라운드) — 동결 해제 뒤 ste push + KooCalculiX 꾸러미(SIF) Drive SmartTwinSolutions · 편지함에 「`/data/SmartTwinSolutions/KooCalculiX` 에 푼다」 — 12-04 대조: ste main `5ec328e` 올림 · 꾸러미 11-27 Drive, 남은 것은 cae00 반입
 - [ ] 브리지 다음 꾸러미(ST-17 · `3bc5584` · ST-7 · BG-1 — 브리지 SIF `koo_stebridge-e52a03a.sif`(6c2e83f 아님 — R25-16 바로잡기) · ste 쪽 `47b108f` · `fa1af4b` · `58508e9`) — **ste 교체 보고 뒤** 그쪽 사용자 확인으로 Drive, BG-1 은 StepForge 착지와 함께여야 운영에서 쓰인다
 - [x] KooRemapper stop rc 를 포털 `_stop` 이 삼키던 것 — 포털 몫 — 87 가지 `wt1126/koorm-stop-rc`(`566f72f6` · 포털 여섯 가지 병합 뒤 · 착지 해시는 87 이 6차 묶음에, leftovers-1121 L21-30) — main `45ffafd4` 로 병합됨(11-30 대조)
 - [x] 사용자 지시 11-30 「다 올리게끔 해」 — 올리지 않은 다른 세션 몫을 열두 세션에 보냄(MaterialTwin · HEAXHub · WDA · MXWP · DynaForge · DocForge 0.5.0 · StepForge · SmartTwin MCP · Laminate · ste · 브리지 · RA) · 87 에 알림. 남긴 셋 — ste 라이선스 기본값 빼기 · 레지스트리 part 의미 · ste/브리지 Drive 스테이징(아래 줄들의 조건 그대로, 그쪽 사용자가 「그래도 지금」 이면 그대로)
@@ -55,25 +55,25 @@
 - [ ] cae00 ste 교체 보고(Q35 뒤 — 기한 11-26) → ste-06 · 브리지 풀기(ste 로컬 34커밋 · 브리지 SIF `e52a03a`)
 - [ ] cae00 이 `STE_LSTC_LICENSE_SERVER` 를 넣었다는 답 → ste-06 에 전하기(라이선스 기본값 빼는 가지 `0313ceb` 를 그때 올린다)
 - [x] 게이트웨이 `wt1124/ste-upload-sha` — 87 의 셋(`4b3cdc1`) 뒤 사본 시험(1,247 통과 · 3 건너뜀) → `--no-ff` 병합 · push `63eed05`(옛 ste 와도 맞물림 — sha 칸 없으면 대조 생략) · dev 재기동은 87
-- [ ] request-1125 착지 판 모음(push 뒤 해시 · Drive 이름 · SIF 파일 sha256 / 캐시 열쇠 이름 붙여) + 사람 몫 → 87(6차 편지함) — 여섯 곳 묶음 87 에 넘김(11-25) · R25-17 에 모으는 중: 받음 게이트웨이 · MX 백서 · SignalForge · KooRemapper · HEAXHub · StepForge / 기다림 DocForge(그쪽 사용자 승인) · SmartTwin MCP(SM 넷 진행 중)
+- [x] request-1125 착지 판 모음(push 뒤 해시 · Drive 이름 · SIF 파일 sha256 / 캐시 열쇠 이름 붙여) + 사람 몫 → 87(6차 편지함) — 여섯 곳 묶음 87 에 넘김(11-25) · R25-17 에 모으는 중: 받음 게이트웨이 · MX 백서 · SignalForge · KooRemapper · HEAXHub · StepForge / 기다림 DocForge(그쪽 사용자 승인) · SmartTwin MCP(SM 넷 진행 중) — 12-04 대조: 12-01 글이 대신 실었다
 - [x] 6차 편지함 나가면 사용자에게 「서버 업데이트 가능」 알림 — `2026-11-26.md`(`4c84e2f5`) · 11-25 알림(R25-18)
 - [x] DocForge 0.4.0 판 → 87(6차 글 덧붙임 절) — release `3a578a29` · Drive `dist-20261125-211307Z` · HEAXHub 판 `b4309c0` 으로 고침 부탁(R25-20)
 - [x] 87 이 DocForge 덧붙임 · HEAXHub 판 줄을 올렸는지 확인 — `0e91cace`(9절 · Q51 · 한눈에 표 HEAXHub `b4309c0` · DocForge release 만)
 - [x] cae00 update-all 끝 → DocForge 에 알리기(R25-22)
-- [ ] SmartTwin MCP SM-01 ~ 03 · 카탈로그 — KooSlurm main 에 넣기 전 알림 받기(6차 판 `d93017a5` 와 어긋남 막기)
+- [x] SmartTwin MCP SM-01 ~ 03 · 카탈로그 — KooSlurm main 에 넣기 전 알림 받기(6차 판 `d93017a5` 와 어긋남 막기) — 12-04 대조: KooSlurm `3c1bb8f2` · `efa49078` · `660ae47e` 가 main `1f6ff863` 에 들었다
 - [x] 6차 글 덧붙임 — grant_only 셋(`train_pytorch_gpu` · `submit_distributed_train` · `submit_lsdyna_remote`)은 SM-01 판까지 남김 · 운영 이미지 v128 · v50 한 줄 → 87(R25-19) — `4b82e8da`(5절 · Q45 고침 확인)
-- [ ] SM-01 판이 운영에 든 뒤 — 셋의 grant_only 를 풀어도 된다고 운영에 알리기(R25-19)
+- [x] SM-01 판이 운영에 든 뒤 — 셋의 grant_only 를 풀어도 된다고 운영에 알리기(R25-19) — 12-04 대조: 받은 편지함 2026-12-01 에 실렸다
 
 ## 6차 운영 답(R25-21)
 
 - [x] 일부 답(11-26) 몫별 전달 — Q45 → c8 · Q48 → ste-06 · 브리지 · Q50/R25-Q5 → MXWP · R25-Q12 ~ Q16 → StepForge · N26-1 · 공통 → 87
 - [x] 채울 칸(Q40 ~ 44 · 46 · 47 · 51 · Q50 실행 결과) — 둘째 답 몫별 전달(R25-22) · 남은 것 Q45 `images{}`(템플릿 잡 진행 중)
-- [ ] c8 답 — v54 Post · Post GUI SIF 의 Drive 위치 · 누구 몫 → 다음 편지함
-- [ ] c8 — `image_version_check` 가 얇은 배포 사본에서 스크립트를 찾도록 고침(다음 SM 판)
+- [x] c8 답 — v54 Post · Post GUI SIF 의 Drive 위치 · 누구 몫 → 다음 편지함 — 12-04 대조: Post v55 · v56 · v58 · v59 Drive(12-01 · 12-03 · 12-04 글)
+- [x] c8 — `image_version_check` 가 얇은 배포 사본에서 스크립트를 찾도록 고침(다음 SM 판) — 12-04 대조: KooSlurm `9e930417`
 - [x] StepForge ST-25 착지 판 → 87 · 블록 바이트 · sha 는 KooRemapper 에 직접 — Drive dist-20261126-215721Z(71982cb4) → 87(R25-24)
 - [x] cae00 update-all 끝 → DocForge 에 release 풀어도 된다고 알리기 — 19:52:57 끝 · 시험 덱 일곱 줄 맞음(R25-22)
-- [ ] 87 — 6차 글 191행(MX 백서 seed 문장) · 19행 판 `7dfb637` 고침이 다음 편지함에 들었는지 확인(운영이 옛 문장을 되풀이함 — R25-22)
-- [ ] c8 — 대시보드 업로드 폴더를 못 만들면 기동 실패로(운영 제안 — R25-22)
+- [x] 87 — 6차 글 191행(MX 백서 seed 문장) · 19행 판 `7dfb637` 고침이 다음 편지함에 들었는지 확인(운영이 옛 문장을 되풀이함 — R25-22) — 12-04 대조: 6차 글 191행은 고쳐졌다(MW-08) · 19행 판은 12-01 글이 대신
+- [x] c8 — 대시보드 업로드 폴더를 못 만들면 기동 실패로(운영 제안 — R25-22) — 12-04 대조: KooSlurm `7b0d7cae`(auto-pipeline KS-AP2 도 같은 커밋)
 - [ ] Q45 `images{}` — 운영 템플릿 잡 끝나면 c8 · 87 에
 - [x] KooRemapper 착지 셋(804a7acb · 664a2f28 · ST-25-KR 4f8f73ec) → 87(R25-23)
 - [x] StepForge ST-25 착지 값(push · Drive · SIF 수 둘 · 손 할 일 · DB 이행) → 87 — KooRemapper 와 같은 회차 — 다섯 다 받아 87 에 넘김(R25-24)

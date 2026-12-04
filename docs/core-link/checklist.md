@@ -54,6 +54,6 @@
 - [x] 병합 · 올림(11-11) — 포털 main 99f42a24 · 4de59fb4(--no-ff) + 이력 a308bfc5, 게이트웨이 master 96d0134, 에이전트 서버 main 32bf3ae, SignalForge 47226ac(그쪽)
 - [x] dev 반영(11-11 11:25 UTC) — 게이트웨이 · 에이전트 서버 · 포털(프론트 빌드 뒤) 재기동, 리스너 시작 > 병합 커밋
 - [x] 포털 이미지 Drive `images-20261111-112631Z`(서비스 토큰 탭 화면 · drive-drift portal 일치)
-- [ ] StepForge Drive(그쪽 · 사용자 확인 — main 50b96304 착지) · KooRemapper(짓는 중) · MaterialTwinWeb(저장소 비공개 전환 — 사용자 몫)
+- [ ] StepForge Drive(그쪽 · 사용자 확인 — main 50b96304 착지) · KooRemapper(짓는 중) · MaterialTwinWeb(저장소 비공개 전환 — 사용자 몫) — 12-04 대조: StepForge(main `50b96304` · Drive `dist-20261203-235136Z`) · KooRemapper(corelink-int main · Drive `dist-20261130-124051Z`) 됨, 남은 것은 MaterialTwinWeb 비공개 전환(사용자)
 - [ ] 맞물림 실호출(게이트웨이 ↔ StepForge 단언) — dev 에는 STEPFORGE_SSO_SECRET 이 없어 쓰기는 '꺼져 있다' 로 거절된다. StepForge 새 판 뒤 dev 에서 켜 보고 볼지 정한다
 - [ ] 받은 편지함 — BOX-10 ~ 16 차례 · 서비스 토큰 발급 · `service_tools.local.json` 예시 · `STEPFORGE_SSO_SECRET` · 훅 예시 · Q-3 · Q-4 · tools-map 앞뒤 대조

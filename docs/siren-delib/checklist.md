@@ -38,11 +38,11 @@
 - [x] 시험(새 12건)
 - [x] 반대 검토 · 고침(SD-27 ~ SD-29) · 전체 시험(4,497)
 - [x] main 병합 · 올림(`97d5aef`) · SIF 빌드 · dev 교체(06:12 KST) · Drive 판 `dist-20261105-211248Z`
-- [ ] 화면 요청서 보내기([frontend-request.md](frontend-request.md) — 사용자가 화면 세션에)
+- [x] 화면 요청서 보내기([frontend-request.md](frontend-request.md) — 사용자가 화면 세션에) — 12-04: 화면 세션이 따로 없어 이 세션이 지음(HWAXRisk `3d3bf68` — 이름마다 미연결 · 한도 초과 표지, 런타임 손잡이 표는 화면에 없어 2번은 붙일 자리가 없다)
 
 ## 5. 문서 · 알림
 - [x] PLAN · context-notes · server-setup · frontend-request
 - [x] ext-connect 요청서 칸 표에 새 칸 둘
 - [x] `docs/request-1030/server-setup.md` 0절 줄 · 업데이트 이력 · CLAUDE.md 줄
 - [x] cae00 받은 편지함(확인 결과 · SIREN R-9 — [2026-11-06](../cae00-inbox/2026-11-06.md))
-- [ ] cae00 확인 결과 받기(사람) · 화면 요청서 보내기(사용자)
+- [ ] cae00 확인 결과 받기(사람) · 화면 요청서 보내기(사용자) — 12-04: 화면 몫은 HWAXRisk `3d3bf68` 로 끝, 남은 것은 cae00 확인

@@ -22,7 +22,7 @@
 - [x] 커밋(의미 단위) · push(포털·게이트웨이·TestScope — TestScope 는 push 가 릴리스를 만든다, 확인 후) · 빌드 · Drive · dev 재기동 (확인 10-17 — 포털 f90a9eb · 614a764, 게이트웨이 674a843 · dd8d604 가 origin 에 있다 · TestScope 는 해당 없음(D-14) · 빌드 · Drive 는 delib-engine-feedback 체크리스트)
 
 ## 서버(사람 몫 — server-setup.md)
-- [ ] RA 담당 — ra-request(heax.py 되살리기 + 홈 부서) · HEAX_SSO_SECRET
+- [ ] RA 담당 — ra-request(heax.py 되살리기 + 홈 부서) · HEAX_SSO_SECRET — 12-04 대조: heax.py 되살리기는 RA origin main 에 있다(backend/app/modules/__init__.py · config.py), 남은 것은 HEAX_SSO_SECRET 값(cae00) · 홈 부서
 - [ ] cae00 — RA_SSO_SECRET · TESTSCOPE_BASE_URL · systems.local.yaml testscope · provision.env TESTSCOPE_MCP_URL · (선택) TESTSCOPE_SSO_SECRET · update-all
 - [ ] TestScope 서버 — MCP(:8022) 도달 · (선택, B-2) `/api/auth/sso` + HEAX_SSO_SECRET
 

@@ -49,7 +49,7 @@
 - [x] (강하게 권장 — 지금 보존 · 동시 상한이 없다) W-13 보존 기한 · W-14 렌더 동시 상한 · (선택) W-15 Idempotency-Key — WDA `d1f144b`
       (W-13 은 지었으나 **끈 채**(`WDA_RETENTION_DAYS` 0 — 사용자 결정 11-01) · W-14 `WDA_RENDER_CONCURRENCY` 2 · W-15 같은 키 + 같은 주인이면 같은 run)
 - [x] W-21 심의 보고서 꼴 `delib-16x9` 를 지었다(11-01 저녁 — WDA 로컬 판) — features 의 `format:delib-16x9` · `formats` 의 상태 · 만들기의 `format` 칸 · 모르는 꼴 400
-- [ ] `delib-16x9` 가 active 가 된다(지금 draft — 포털은 active 만, U-7 결정) · 허브 SIF 에 들어온다(P-1 뒤) · 실물 심의 보고서(템플릿 블록이 `content` 키뿐)로 확인 · 쟁점 장면(WDA 의 다음 일)
+- [ ] `delib-16x9` 가 active 가 된다(지금 draft — 포털은 active 만, U-7 결정) · 허브 SIF 에 들어온다(P-1 뒤) · 실물 심의 보고서(템플릿 블록이 `content` 키뿐)로 확인 · 쟁점 장면(WDA 의 다음 일) — 12-04 대조: WDA `formats/delib-16x9/format.yaml` 이 active · 쟁점 역할도 지어졌다, 남은 것은 cae00 실물 보고서 확인
       — **11-21 대조** active 는 됐다(WDA `3b7b5d2` · 골든 교체 `3707509`) · 허브 SIF 에 들어왔다(아래 11-07 대조) · 쟁점 장면도 섰다(WDA O-1 — 뼈대 6장면).
       **남은 하나가 붉다 — 실물 꼴의 심의 보고서를 WDA 가 받지 못한다.** RA `GET /api/reports/{id}` 의 템플릿 보고서는 쪽의 `content` 에 템플릿 블록 id 만
       있고 `extra_blocks` 가 비어 있는데(ReportArchive `modules/reports/schemas.py` — 블록 정의는 템플릿 스키마에), WDA ingest 는 정의 없는 `content` 키를
