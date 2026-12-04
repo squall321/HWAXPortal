@@ -364,3 +364,10 @@ none 은 후보 없음. 부분 일치가 status resolved 로 나가던 것은 �
 그래서 어휘표 `ontology.apps` 에 SignalForge 줄(dev 백엔드 키 `signalforge` · tools 에 그 도구 · `entry: "resolve_product_keyword"`)을 더할 수 있다 — 추적 기본값은 그대로 두고(OF-14 ④ — 입구는 박스
 덧씌우기로 켜고 cae00 에서 잰다) 받은 편지함 12-04 10절에 켜는 법만 실었다. MX 백서 `wiki_entity` 는 같은 날 mxwhitepaper-26 에 청했다.
 
+**OF-46 MX 백서 `wiki_entity` 도 입구 꼴을 갖췄다(12-04 — mxwhitepaper-26 착지 `22d6886`).** 새 API `GET /api/v1/wiki/entities/resolve?name=&type=` 가 판정하고
+MCP `wiki_entity(name, type?)` 가 그대로 싣는다 — 칸 `verdict`(exact · candidates · none, StepForge `onto_search(resolve=true)` 와 같은 이름) · via · entity ·
+relations(exact 일 때만) · candidates · near(none 일 때 글자가 비슷한 짐작 — 사람이 맞다고 할 때만 쓴다). 판정 차례는 외부 id → 이름 · 별칭 → 열쇠 → 들어 있음
+(들어 있음은 하나여도 candidates). `type` 은 MX 유형 key(project · part · product-model …)이고 SP type_slug 가 아니다 — SP key 를 name 으로 주면 외부 id
+단계에서 맞는다. 위키가 꺼진 박스(cae00 지금)에는 wiki_* 가 실리지 않아 입구로는 켠 뒤에 쓴다. 추적 기본값은 그대로(OF-14 ④). dev 게이트웨이는 다시 붙었다
+(mx-white-paper 도구 41 · 닿음). 같은 날 사용자 결정 — request-1027 AD-18 (나) 둔다(글 없는 MX 카드는 내리지 않는다).
+

@@ -78,7 +78,7 @@
 ## 다른 세션에 넘길 것(PLAN §9 · §11)
 - [x] 과제 인사이트 M2 세션 — `hwax-deliberate.js` 의 맨 이름 `semantic_search`(남음) · 사용자 결정 3 에 따른 contracts §1(3) 문장(이 가지에서 고쳤다 — OF-20) — 포털 `2d45daee`(워크플로 좌석 안내가 겹치는 박스의 `aidatahub_semantic_search` 를 함께 적음 — L21-20, 12-01 대조)
 - [ ] 리스크 심사 재설계 세션 — 리스크 좌석에 지금도 닿는 온톨로지 읽기 · 지정 도구로 넣을 수 있는 SP 허브 · 위키 · `onto_*`(PLAN §6.1)
-- [ ] SignalForge · MX 백서 세션 — `resolve_product_keyword` · `wiki_entity` 가 exact · candidates · none 을 돌려줄 수 있나 — 12-04: SignalForge 됨(그쪽 `7b4f526` — 칸 match, OF-45) · MX 백서 `wiki_entity` 는 mxwhitepaper-26 에 청함
+- [x] SignalForge · MX 백서 세션 — `resolve_product_keyword` · `wiki_entity` 가 exact · candidates · none 을 돌려줄 수 있나 — 12-04: SignalForge 됨(그쪽 `7b4f526` — 칸 match, OF-45) · MX 백서 `wiki_entity` 도 됨(그쪽 `22d6886` — 칸 verdict · StepForge onto_search(resolve=true) 와 같은 이름, OF-46)
 - [ ] 좌석 조회 안내의 `get_guide` · 챗 상시 핵심의 `semantic_search` — Q20 답 뒤에 정한다
 
 ## 11-16 요청 OL-1 ~ OL-5(개인 Claude 의 온톨로지 조회 — PLAN §12)
