@@ -80,7 +80,7 @@
 - [x] AD-17 — 정기 동기화는 cae00 에서 켜지 않는다 · 덤프 병합이 정본(AIDataHub `684765b` 는 예시만 — C-24)
 - [x] SignalForge 공개 이력 그대로 · 정리 커밋 둘은 그 세션이 올림(C-19)
   - [ ] C-19 를 그대로 둘지 다시 정하기 — 사용자(10-31 반대 검토 · 까닭은 사용자에게 따로 알렸다)
-- [ ] SignalForge 10-31 cae00 문서 — update-all 이 sf-mcp 를 곧바로 새 코드로 다시 띄우는 것을 받아들일지(가) · 이 박스의 받기를 미룰지(나) — 사용자(`server-setup.md` 3절)
+- [x] SignalForge 10-31 cae00 문서 — update-all 이 sf-mcp 를 곧바로 새 코드로 다시 띄우는 것을 받아들일지(가) · 이 박스의 받기를 미룰지(나) — 사용자(`server-setup.md` 3절) — 12-04 대조로 닫음: 그 뒤 라운드들이 (가)로 받았다(11-25 라운드 Q47 — sf-mcp 다시 뜸 · 여섯 호출 통과, request-1125 context-notes)
 - [x] SP 킷 맞추기를 청함(StepForge · DocForge · SignalForge · ReportArchive, C-22)
   - [x] DocForge(`213c411` — HH-03 `8444575` 포함) · SignalForge(`06a506b`)는 킷 2026-10-21 로 올림 끝(10-31 ls-remote) — StepForge · ReportArchive 는 답 기다림
   - [ ] 'SP 최신을 먼저 본다' 상시 규칙 — 사용자가 세션마다 정한다
