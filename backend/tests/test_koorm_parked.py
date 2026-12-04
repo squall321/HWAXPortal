@@ -298,14 +298,20 @@ def fake_koorm():
     srv.shutdown()
 
 
-def _kr_run(tmp_path, base: str, *, renew_fn: bool = True) -> str:
+def _kr_run(tmp_path, base: str, *, renew_fn: bool = True, via_base: bool = False) -> str:
+    """via_base=False 면 KOORM_BASE 없이(로컬 :8700 — provision 과 같은 곳) 돈 것으로 친다 — 가짜 서버를 로컬 자리에 끼운다."""
     portal = tmp_path / "portal"; (portal / "infra").mkdir(parents=True, exist_ok=True)
     (portal / "infra/.env").write_text("")
     gw = tmp_path / "gw"; gw.mkdir(exist_ok=True)
     (gw / "gateway_config.json").write_text('{"heax_registry": {"app_tokens": {"kooremapper_mcp": "kr_test_live_rest"}}}')
     (gw / "provision-config.sh").write_text("koorm_token_days_left() {\n  :\n}\n" if renew_fn else "# 옛 판\n")
+    blk = _kr_block()
+    env = {"KOORM_BASE": base}
+    if not via_base:
+        assert blk.count("http://127.0.0.1:8700") == 2, "로컬 기본 주소 두 곳(살아 있나 · 남은 날)"
+        blk, env = blk.replace("http://127.0.0.1:8700", base), {}
     r = _bash(f'set -uo pipefail\n. "{LIB}/koorm-parked.sh"\nSELF_REPO="{portal}"; GW_DIR="{gw}"; MISSING="arp"\n'
-              f'find_repo() {{ printf %s "{tmp_path}"; }}\n{_kr_block()}\nprintf "MISSING=[%s]\\n" "$MISSING"', KOORM_BASE=base)
+              f'find_repo() {{ printf %s "{tmp_path}"; }}\n{blk}\nprintf "MISSING=[%s]\\n" "$MISSING"', **env)
     assert r.returncode == 0, r.stdout + r.stderr
     return r.stdout
 
@@ -327,6 +333,15 @@ def test_5_는_옆_게이트웨이가_옛_판이면_곧_만료를_내지_않는�
     """옛 provision 은 살아 있는 토큰을 갈지 않는다 — 내면 실행마다 재프로비저닝 · 재기동만 헛돈다."""
     fake_koorm["days"] = 5.04
     assert "MISSING=[arp]" in _kr_run(tmp_path, fake_koorm["base"], renew_fn=False)
+
+
+def test_5_는_KOORM_BASE_로_다른_서버를_잰_실행에서는_곧_만료를_내지_않는다(tmp_path, fake_koorm):
+    """재프로비저닝은 KOORM_BASE 를 provision 에 넘기지 않는다 — provision 은 로컬에서 재고 받으므로 다른 서버의 토큰은 갈지 못한다(cae00 운영 노드)."""
+    fake_koorm["days"] = 5.04
+    assert "MISSING=[arp]" in _kr_run(tmp_path, fake_koorm["base"], via_base=True)
+    fake_koorm["days"] = None
+    fake_koorm["tokens_code"] = 200
+    assert "kr_pat" not in _kr_run(tmp_path, fake_koorm["base"], via_base=True), "살아 있으면 종전대로 조용하다"
 
 
 def test_5_의_남은_날_셈과_날수는_게이트웨이_provision_과_같다():
