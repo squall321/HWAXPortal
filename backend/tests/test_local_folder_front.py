@@ -47,7 +47,9 @@ const m = require('./components/chat/localFolder.js');
 const client = require('./api/client.js');
 const posts = [];
 globalThis.location = { origin: 'http://portal.test' };
+const fetched = [];
 client.apiFetch = async (path, init = {}) => {
+  if (path.startsWith('/files/')) fetched.push(path);
   if (path === '/agent/local/status') return new Response(JSON.stringify({ enabled: true, reason: null }), { status: 200 });
   if (path === '/agent/local/result') { posts.push(JSON.parse(init.body)); return new Response('{"ok":true}', { status: 200 }); }
   if (path.startsWith('/files/')) return new Response('첫 줄\n둘째 줄\n', { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8',
@@ -67,10 +69,11 @@ def _run(script: str, data=None):
 
 def test_경로는_연_폴더_기준_상대경로만_받는다():
     cases = ["", ".", "a/b.txt", "a\\b.txt", "./a//b", "a/./b", "/etc/passwd", "\\\\server\\share\\x", "C:\\Windows", "c:x",
-             "file:///etc", "..", "a/../b", "a/..", "x\u0000y", 5]
+             "file:///etc", "..", "a/../b", "a/..", "x\u0000y", 5,
+             "invoice\u202etxt.bat", "a\u200b.txt", "tab\there.md", "한글 이름 (2).hwp.hwax.md"]
     got = _run("out(input.map((p) => { const r = m.splitPath(p); return r.error ? 'ERR' : r.parts.join('|'); }));", cases)
-    assert got == ["", "", "a|b.txt", "a|b.txt", "a|b", "a|b", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR"], \
-        list(zip(cases, got))
+    assert got == ["", "", "a|b.txt", "a|b.txt", "a|b", "a|b", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR", "ERR",
+                   "ERR", "ERR", "ERR", "한글 이름 (2).hwp.hwax.md"], list(zip(cases, got))
 
 
 def test_받기_주소는_같은_출처_경로만():
@@ -211,20 +214,27 @@ def test_모델의_받기는_같은_출처만_스위치_카드를_거쳐_쓴다(
       await m.setWrite(true);
       await m.runLocalCall({ id: 'd1', op: 'download', args: { url: 'https://evil.example/x', path: 'x' } }, 'b');
       r.cross = posts.at(-1).error;
+      const before = fetched.length;
       const p = m.runLocalCall({ id: 'd2', op: 'download', args: { url: '/files/r', path: 'got/' } }, 'b');
       await tick();
       const a = m.folderSnap().approvals[0];
-      r.card = { path: a.path, ctype: a.ctype, bytes: a.bytes, source: a.source, preview: a.preview, isNew: a.isNew };
+      r.card = { path: a.path, ctype: a.ctype ?? null, bytes: a.bytes ?? null, source: a.source, preview: a.preview ?? null, isNew: a.isNew };
+      r.fetchedBefore = fetched.length - before;
       await m.approveLocal('d2'); await p;
-      r.ok = posts.at(-1).text; r.file = asText(input.got['보고.txt']);
-      await m.runLocalCall({ id: 'd3', op: 'download', args: { url: '/missing', path: 'm.bin' } }, 'b');
+      r.ok = posts.at(-1).text; r.file = asText(input.got['r']);
+      const q = m.runLocalCall({ id: 'd4', op: 'download', args: { url: '/files/r', path: 'no.txt' } }, 'b');
+      await tick(); m.settleApproval('d4', false, '사람이 거절했다'); await q;
+      r.refused = fetched.slice(before).length;
+      const p3 = m.runLocalCall({ id: 'd3', op: 'download', args: { url: '/missing', path: 'm.bin' } }, 'b');
+      await tick(); await m.approveLocal('d3'); await p3;
       r.miss = posts.at(-1).error;
       out(r);
     """, {})
     assert got["off"].startswith("「쓰기 허용」이 꺼져 있다") and got["cross"].startswith("포털과 같은 출처의 경로")
-    assert got["card"] == {"path": "got/보고.txt", "ctype": "text/plain", "bytes": len("첫 줄\n둘째 줄\n".encode()), "source": "/files/r",
-                           "preview": "첫 줄\n둘째 줄\n", "isNew": True}
-    assert got["ok"].startswith("받았다 — 「got/보고.txt」") and got["file"] == "첫 줄\n둘째 줄\n"
+    # 허락 전에는 부르지 않는다 — 먼저 받으면 거절해도 그 사람 세션의 GET 이 이미 나갔다(12-04 반대 검토). 카드는 크기 · 내용을 모르고 이름은 주소 끝에서
+    assert got["card"] == {"path": "got/r", "ctype": None, "bytes": None, "source": "/files/r", "preview": None, "isNew": True}
+    assert got["fetchedBefore"] == 0 and got["refused"] == 1, "허용한 d2 하나만 불렀다 — 거절한 d4 는 부르지 않았다"
+    assert got["ok"].startswith("받았다 — 「got/r」") and "새 파일" in got["ok"] and got["file"] == "첫 줄\n둘째 줄\n"
     assert got["miss"].startswith("받지 못했다 — HTTP 404")
 
 
@@ -238,20 +248,95 @@ def test_올리기는_입력창의_올리기_흐름에_싣고_쓰기_허용과_�
       const got = [];
       const off = m.registerUploadSink(async (file, dest) => { got.push([file.name, file.size, dest]);
         return { filename: file.name, size: file.size, destinations: [{ id: 'stepforge', label: 'StepForge' }, { id: 'aidatahub', label: 'AI 데이터 허브' }] }; });
-      await m.runLocalCall({ id: 'u1', op: 'upload', args: { path: 'cad/a.step', destination: 'stepforge' } }, 'b');
+      const p1 = m.runLocalCall({ id: 'u1', op: 'upload', args: { path: 'cad/a.step', destination: 'stepforge' } }, 'b');
+      await tick();
+      r.card = m.folderSnap().approvals.map((a) => [a.kind, a.path, a.bytes]);
+      r.sentBefore = got.length;
+      await m.approveLocal('u1'); await p1;
       r.pre = posts.at(-1);
-      await m.runLocalCall({ id: 'u2', op: 'upload', args: { path: 'cad/a.step', destination: 'reportarchive' } }, 'b');
+      const p2 = m.runLocalCall({ id: 'u2', op: 'upload', args: { path: 'cad/a.step', destination: 'reportarchive' } }, 'b');
+      await tick(); await m.approveLocal('u2'); await p2;
       r.notallowed = posts.at(-1).text;
+      const p3 = m.runLocalCall({ id: 'u3', op: 'upload', args: { path: 'secrets.env' } }, 'b');
+      await tick(); m.settleApproval('u3', false, '사람이 거절했다'); await p3;
+      r.refused = posts.at(-1); r.sentAfterRefuse = got.length;
       off();
       r.sink = got; r.write = m.folderSnap().write;
       out(r);
-    """, {"cad": {"a.step": "ISO-10303-21;"}})
+    """, {"cad": {"a.step": "ISO-10303-21;"}, "secrets.env": "DB_PASSWORD=x"})
     assert got["nosink"].startswith("올리기 카드를 띄울 입력창이 없다")
+    # 사람이 허락한 뒤에 올린다 — 카드가 전송 뒤에 떠 모델이 고른 비밀 파일이 사람 모르게 포털 디스크에 올라갔다(12-04 반대 검토)
+    assert got["card"] == [["upload", "cad/a.step", 13]] and got["sentBefore"] == 0
+    assert got["refused"]["ok"] is False and "올리기를 허락하지 않았다" in got["refused"]["error"] and got["sentAfterRefuse"] == 2
     assert got["write"] is False and got["pre"]["ok"] is True, "쓰기 허용이 꺼져 있어도 올린다(사람이 카드에서 고른다)"
     assert got["sink"][0] == ["a.step", 13, "stepforge"]
     t = got["pre"]["text"]
     assert "스테이징했다 — 「cad/a.step」" in t and "stepforge(StepForge)" in t and "미리 골라 두었다" in t and "사람이" in t
     assert "열려 있지 않아 고르지 않았다" in got["notallowed"]
+
+
+def test_나란한_두_쓰기가_모두_새_파일이면_둘째는_덮어쓰지_않는다():
+    """카드 둘이 모두 「새 파일」 이었고 둘째가 첫째를 말없이 덮으며 모델에게도 「새 파일」 이라 알렸다(12-04 반대 검토)."""
+    got = _run("""
+      globalThis.showDirectoryPicker = async () => dirH('proj', input);
+      m.initLocalFolder(); await tick(); await m.openFolder(); await m.setWrite(true);
+      const base = { op: 'write', timeout_s: 300 };
+      const a = m.runLocalCall({ ...base, id: 'p1', args: { path: 'same.md', content: 'FIRST' } }, 'b');
+      const b = m.runLocalCall({ ...base, id: 'p2', args: { path: 'same.md', content: 'SECOND' } }, 'b');
+      await tick();
+      const cards = m.folderSnap().approvals.map((x) => x.isNew);
+      await m.approveLocal('p1'); await a;
+      const r1 = posts.at(-1);
+      await m.approveLocal('p2'); await b;
+      out({ cards, r1, r2: posts.at(-1), file: asText(input['same.md']) });
+    """, {})
+    assert got["cards"] == [True, True]
+    assert got["r1"]["ok"] is True and "새 파일" in got["r1"]["text"]
+    assert got["r2"]["ok"] is False and "같은 이름의 파일이 생겼다" in got["r2"]["error"] and got["file"] == "FIRST"
+
+
+def test_찾기_틀은_되짚기로_멈추지_않는다():
+    """정규식으로 옮기면 `*a*a*a*a*a*a*a*b` 꼴이 이름 하나에 몇 분 — 탭과 카드 단추가 함께 멈췄다(12-04 반대 검토)."""
+    got = _run("""
+      const t0 = Date.now();
+      const evil = m.globMatch('*a'.repeat(12) + 'b', 'a'.repeat(80));
+      out({ ms: Date.now() - t0, evil, cases: [
+        m.globMatch('*.py', 'Main.PY'), m.globMatch('src/b*', 'src/b.txt'), m.globMatch('a?c', 'abc'), m.globMatch('a?c', 'ac'),
+        m.globMatch('*', ''), m.globMatch('**x', 'yx'), m.globMatch('x*', 'y'), m.globMatch('보고*.txt', '보고서.txt')] });
+    """)
+    assert got["evil"] is False and got["ms"] < 500, got
+    assert got["cases"] == [True, True, True, False, True, True, False, True]
+
+
+def test_멈춤_오류_끊김에도_그_답의_카드를_거둔다():
+    ctx = (_SRC / "state/ChatContext.tsx").read_text(encoding="utf-8")
+    for why in ("사람이 멈춰 카드를 닫았다", "답이 오류로 끝나 카드를 닫았다", "답이 끊겨 카드를 닫았다"):
+        assert f"dropApprovals(botId, '{why}')" in ctx, why
+    got = _run("""
+      globalThis.showDirectoryPicker = async () => dirH('proj', input);
+      m.initLocalFolder(); await tick(); await m.openFolder(); await m.setWrite(true);
+      const p = m.runLocalCall({ id: 'k1', op: 'write', timeout_s: 300, args: { path: 'k.md', content: 'x' } }, 'bot9');
+      await tick();
+      m.dropApprovals('bot9', '사람이 멈춰 카드를 닫았다'); await p;
+      out({ left: m.folderSnap().approvals.length, post: posts.at(-1), file: 'k.md' in input });
+    """, {})
+    assert got["left"] == 0 and got["post"]["ok"] is False and "멈춰" in got["post"]["error"] and got["file"] is False
+
+
+def test_쓰기_허용을_꺼도_올리기_카드는_그대로다():
+    got = _run("""
+      globalThis.showDirectoryPicker = async () => dirH('proj', input);
+      m.initLocalFolder(); await tick(); await m.openFolder(); await m.setWrite(true);
+      m.registerUploadSink(async (file) => ({ filename: file.name, size: file.size, destinations: [] }));
+      const w = m.runLocalCall({ id: 'w', op: 'write', timeout_s: 300, args: { path: 'n.md', content: 'x' } }, 'b');
+      const u = m.runLocalCall({ id: 'u', op: 'upload', timeout_s: 300, args: { path: 'a.txt' } }, 'b');
+      await tick();
+      await m.setWrite(false); await w;
+      const left = m.folderSnap().approvals.map((a) => a.kind);
+      await m.approveLocal('u'); await u;
+      out({ left, last: posts.at(-1) });
+    """, {"a.txt": "hello"})
+    assert got["left"] == ["upload"] and got["last"]["ok"] is True
 
 
 def test_사람이_누른_받기는_같은_이름에_번호를_붙여_연_폴더에():
@@ -274,8 +359,8 @@ def test_사람이_누른_받기는_같은_이름에_번호를_붙여_연_폴더
 def test_받은_파일_이름과_쓸_수_없는_글자():
     got = _run("""out([m.filenameFrom(null, '/x/y.pdf', 'given.pdf'), m.filenameFrom("attachment; filename*=UTF-8''%EB%B3%B4.pptx", '/x'),
       m.filenameFrom('attachment; filename="r.pdf"', '/x'), m.filenameFrom(null, '/agent/deck/jobs/1/files/%EB%B3%B4.pdf?v=1'),
-      m.safeName('a/b\\\\c:d*?.txt. '), m.safeName('')]);""")
-    assert got == ["given.pdf", "보.pptx", "r.pdf", "보.pdf", "a_b_c_d_.txt", "받은 파일"], got
+      m.safeName('a/b\\\\c:d*?.txt. '), m.safeName(''), m.safeName('invoice\u202etxt.bat')]);""")
+    assert got == ["given.pdf", "보.pptx", "r.pdf", "보.pdf", "a_b_c_d_.txt", "받은 파일", "invoice_txt.bat"], got
 
 
 def test_오류_글은_결과_창구_상한_안으로():

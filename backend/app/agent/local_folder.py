@@ -14,8 +14,9 @@ import logging
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, StrictBool
+from pydantic import BaseModel, Field, StrictBool, ValidationError
 
 from app.auth.errors import AuthError
 from app.auth.provider import Principal
@@ -88,14 +89,21 @@ def local_status(principal: Principal = Depends(get_current_principal), settings
 
 @router.post("/result", dependencies=[Depends(_knob), Depends(_session_only)])
 async def local_result(
-    body: LocalResultIn,
+    request: Request,
     principal: Principal = Depends(get_current_principal),
     _csrf: None = Depends(require_csrf),
     settings: Settings = Depends(get_settings),
 ):
     """브라우저의 답을 에이전트 서버로 — 누구의 답인지는 검증된 세션 주체에서 채운다(본문의 값이 아니다). 에이전트 서버의 상태 코드와 본문을 그대로
-    돌려준다(200 · 404 unknown_call · 409 already). 포털은 글을 남기지 않는다(감사에도 — 폴더 내용이다)."""
+    돌려준다(200 · 404 unknown_call · 409 already). 포털은 글을 남기지 않는다(감사에도 — 폴더 내용이다).
+
+    본문은 세션 · CSRF · 권한을 본 뒤에 읽는다 — 본문 칸을 함수 인자로 두면 FastAPI 가 의존성보다 먼저 통째로 읽고 풀어, 로그인하지 않은 요청도 상한
+    없는 본문(LW-13)을 포털 메모리에 올릴 수 있었다(12-04 반대 검토). 틀린 꼴은 종전과 같은 422 다."""
     ensure(principal, FEATURE)
+    try:
+        body = LocalResultIn.model_validate_json(await request.body())
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from None
     payload = {"id": body.id, "user_email": principal.email, "ok": body.ok, "text": body.text, "error": body.error}
     try:
         async with _client_factory(httpx.Timeout(settings.agent_request_timeout)) as client:

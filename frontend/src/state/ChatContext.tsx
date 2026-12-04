@@ -1106,6 +1106,7 @@ export function ChatProvider({
         return true;
       };
       const cancelled = () => {
+        dropApprovals(botId, '사람이 멈춰 카드를 닫았다'); // 서버는 그 호출을 이미 지웠다 — 남은 카드에서 허용하면 파일만 써지고 모델은 모른다(12-04 반대 검토)
         // 실행 id 를 받기 전에 ■ 로 끊은 새 루틴 턴은 루틴 칸이 아직 없다 — 오류 상자가 실행은 서버에서 돌 수 있고 다시 시도가 그것을 찾는다고
         // 말한다(lib/chatErrors). '중단되었습니다' 만으로는 루틴이 멈춘 것으로 읽혔다(R3 반대 검토 2차 #16)
         const lost = !settled && unknownRun();
@@ -1293,6 +1294,7 @@ export function ChatProvider({
         onUserImages: (e) =>
           patch(cid, userMsg.id, (m) => ({ ...m, images: (e.urls ?? []).filter((u) => typeof u === 'string'), localImages: undefined })),
         onError: (e) => {
+          dropApprovals(botId, '답이 오류로 끝나 카드를 닫았다');
           patch(cid, botId, (m) => ({ ...m, error: e.message, status: undefined }));
           // 실행이 서버에 생겼을 수 있는 오류(ROUTINE_MAYBE_STARTED) — 다시 시도는 ■ 로 끊은 턴과 같이 그 실행을 먼저 찾고, 없으면 보낸 요청 그대로다
           if (ROUTINE_MAYBE_STARTED.has(e.code)) unknownRun();
@@ -1313,6 +1315,7 @@ export function ChatProvider({
         // AbortError is expected on stop(); surface anything else.
         if (err instanceof DOMException && err.name === 'AbortError') cancelled();
         else {
+          dropApprovals(botId, '답이 끊겨 카드를 닫았다');
           settle((m) => ({ ...m, error: String(err), streaming: false, status: undefined }));
           rearm(String(err));
         }

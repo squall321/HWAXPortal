@@ -1,4 +1,4 @@
-// 폴더 쓰기 · 받기 허락 카드 — 에이전트가 부른 local_write · local_download 한 건마다 경로 · 새 파일/덮어씀 · 크기 · 글이면 앞 40줄을 보이고 사람이 허용 · 거절한다(docs/local-workspace §2.2)
+// 폴더 쓰기 · 받기 · 올리기 허락 카드 — 에이전트가 부른 local_write · local_download · local_upload 한 건마다 경로 · 새 파일/덮어씀 · 크기 · 글이면 앞 40줄을 보이고 사람이 허용 · 거절한다(docs/local-workspace §2.2)
 import { useEffect, useState } from 'react';
 import { approveLocal, humanSize, settleApproval, type Approval } from './localFolder';
 import { useFolder } from './LocalFolderBar';
@@ -25,23 +25,24 @@ function LocalWriteCard({ a, folder }: { a: Approval; folder: string }) {
     return () => window.clearInterval(t);
   }, []);
   const left = Math.max(0, Math.ceil((a.deadline - now) / 1000));
-  const what = a.kind === 'write' ? '폴더에 쓰기' : '폴더로 받기';
+  const what = a.kind === 'write' ? '폴더에 쓰기' : a.kind === 'download' ? '폴더로 받기' : '포털로 올리기';
+  const upload = a.kind === 'upload';
   const facts = [
-    a.isNew ? '새 파일' : '덮어씀',
-    humanSize(a.bytes),
+    ...(upload ? ['원본이 포털에 올라가 입력창의 올리기 카드에 붙습니다'] : [a.isNew ? '새 파일' : '덮어씀']),
+    a.bytes !== undefined ? humanSize(a.bytes) : '크기는 받은 뒤에 압니다',
     ...(a.chars !== undefined ? [`${a.chars.toLocaleString()}자`] : []),
     ...(a.ctype ? [a.ctype] : []),
     ...(a.source ? [`받을 곳 ${a.source}`] : []),
   ];
   return (
-    <div className={`lf-card${a.isNew ? '' : ' is-overwrite'}`} role="group" aria-label={`${what} — 허락이 필요합니다`}>
+    <div className={`lf-card${a.isNew || upload ? '' : ' is-overwrite'}`} role="group" aria-label={`${what} — 허락이 필요합니다`}>
       <div className="lf-card-head">
         <b>{what}</b>
         <code className="lf-card-path">
           {folder}/{a.path}
         </code>
       </div>
-      {!a.isNew && (
+      {!a.isNew && !upload && (
         <p className="lf-card-warn" role="alert">
           ⚠ 같은 이름의 파일이 있습니다 — 허용하면 덮어씁니다
         </p>

@@ -223,6 +223,17 @@ def test_권한이_없으면_403(kit):
     assert r.status_code == 403 and "feat:local-folder" in r.text and ag.results == []
 
 
+def test_본문은_인증_CSRF_권한을_본_뒤에_읽는다(kit):
+    """본문 칸을 함수 인자로 두면 FastAPI 가 의존성보다 먼저 통째로 읽고 풀어, 로그인하지 않은 요청도 상한 없는 본문을 포털 메모리에 올릴 수 있었다
+    (12-04 반대 검토) — 인증 전의 깨진 본문이 422 가 아니라 401 이면 본문을 읽기 전에 막은 것이다."""
+    c, ag = kit()
+    bad = {"content": b"{not json", "headers": {"content-type": "application/json"}}
+    assert c.post("/agent/local/result", **bad).status_code == 401
+    h = _login(c, "boss@corp.com")
+    assert c.post("/agent/local/result", content=b"{not json", headers={**h, "content-type": "application/json"}).status_code == 422
+    assert c.post("/agent/local/result", json=_RES, headers=h).status_code == 200 and len(ag.results) == 1
+
+
 def test_스위치가_끄면_인증보다_먼저_404(kit):
     c, ag = kit(on=False)
     anon = c.post("/agent/local/result", json=_RES)

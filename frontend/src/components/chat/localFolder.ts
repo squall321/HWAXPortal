@@ -83,6 +83,8 @@ export function splitPath(raw: unknown): { parts: string[] } | { error: string }
   const parts = s.split('/').filter((p) => p !== '' && p !== '.');
   if (parts.includes('..')) return { error: `「..」 로 폴더 밖에 닿는 경로는 받지 않는다(「${s}」)` };
   if (parts.some((p) => p.includes('\0'))) return { error: '경로에 NUL 글자가 있다' };
+  // 제어 · 보이지 않는 글자(방향 바꿈 U+202E · 폭 없는 글자) — 허락 카드에 보이는 이름과 실제 이름이 달라진다(12-04 반대 검토). 에이전트 서버 _rel 과 같은 갈래(Cc · Cf)
+  if (/[\p{Cc}\p{Cf}]/u.test(s)) return { error: '경로에 보이지 않는 글자(제어 · 방향 바꿈 · 폭 없는 글자)가 있다 — 보이는 글자로만 준다' };
   return { parts };
 }
 
@@ -200,14 +202,31 @@ function needsSidecar(name: string): boolean {
 
 const stemOf = (name: string) => (name.lastIndexOf('.') > 0 ? name.slice(0, name.lastIndexOf('.')) : name);
 
-/** `*` · `?` 만 쓰는 이름 틀 — 대소문자를 가리지 않는다(Windows 폴더). `/` 가 있으면 경로에, 없으면 파일 이름에 맞춘다. */
-export function globRegex(glob: string): RegExp {
-  const src = glob
-    .replace(/\\/g, '/')
-    .split('')
-    .map((ch) => (ch === '*' ? '.*' : ch === '?' ? '.' : ch.replace(/[.+^${}()|[\]\\]/g, '\\$&')))
-    .join('');
-  return new RegExp(`^${src}$`, 'i');
+/** `*` · `?` 만 쓰는 이름 틀 — 대소문자를 가리지 않는다(Windows 폴더). `/` 가 있으면 경로에, 없으면 파일 이름에 맞춘다. 정규식으로 옮기지 않고
+ *  두 바늘로 맞춘다(마지막 `*` 로만 되짚는다 — 이름 길이 × 틀 길이 안). 정규식은 `*a*a*a*a*a*b` 꼴에서 되짚기가 별마다 열 배씩 늘어 탭이 몇 분 멈췄다(12-04 반대 검토). */
+export function globMatch(glob: string, name: string): boolean {
+  const g = Array.from(glob.replace(/\\/g, '/').toLowerCase());
+  const s = Array.from(name.toLowerCase());
+  let i = 0;
+  let j = 0;
+  let star = -1;
+  let mark = 0;
+  while (j < s.length) {
+    if (i < g.length && (g[i] === '?' || (g[i] !== '*' && g[i] === s[j]))) {
+      i++;
+      j++;
+    } else if (i < g.length && g[i] === '*') {
+      star = i++;
+      mark = j;
+    } else if (star >= 0) {
+      i = star + 1;
+      j = ++mark;
+    } else {
+      return false;
+    }
+  }
+  while (i < g.length && g[i] === '*') i++;
+  return i === g.length;
 }
 
 // ── op 넷(읽기 쪽) — 연 폴더(root)와 인자를 받아 답 글을 돌려준다. 틀리면 OpError ──────────────────────────────────
@@ -278,7 +297,7 @@ export async function opSearch(root: DirLike, args: Record<string, unknown> = {}
   if (!query.trim()) fail('찾을 글(query)이 비었다');
   const needle = query.toLowerCase();
   const glob = typeof args.glob === 'string' ? args.glob.trim() : '';
-  const re = glob ? globRegex(glob) : null;
+  const pick = glob ? (n: string) => globMatch(glob, n) : null;
   const byPath = glob.includes('/') || glob.includes('\\');
   const hits: string[] = [];
   let files = 0;
@@ -291,7 +310,7 @@ export async function opSearch(root: DirLike, args: Record<string, unknown> = {}
         if (!skipDir(name)) await walk(h, rel);
         continue;
       }
-      if (re && !re.test(byPath ? rel : name)) continue;
+      if (pick && !pick(byPath ? rel : name)) continue;
       let file: File;
       try {
         file = await h.getFile();
@@ -356,21 +375,33 @@ export async function planTarget(root: DirLike, raw: unknown): Promise<Target> {
   }
 }
 
-export async function commitWrite(root: DirLike, parts: string[], data: Blob | string): Promise<void> {
+/** 쓴다 → 쓰기 전에 그 이름의 파일이 있었나. expectNew 면(카드가 「새 파일」 로 허락받았다) 그 사이 같은 이름이 생겼을 때 덮어쓰지 않고 실패한다 —
+ *  나란한 두 쓰기의 카드가 모두 「새 파일」 이었고 둘째가 첫째를 말없이 덮었다(12-04 반대 검토). */
+export async function commitWrite(root: DirLike, parts: string[], data: Blob | string, expectNew = false): Promise<boolean> {
   const rel = parts.join('/');
+  const last = parts[parts.length - 1];
   let w: Writable | null = null;
   try {
     let dir = root;
     for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
-    const fh = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+    let existed = false;
+    try {
+      await dir.getFileHandle(last);
+      existed = true;
+    } catch (e) {
+      if (errName(e) !== 'NotFoundError') throw e;
+    }
+    if (existed && expectNew) fail(`허락한 뒤 그 자리에 같은 이름의 파일이 생겼다 — 덮어쓰지 않았다(「${rel}」). 다시 물어 덮어쓸지 사람이 고르게 한다`);
+    const fh = await dir.getFileHandle(last, { create: true });
     if (!fh.createWritable) fail('이 브라우저는 파일 쓰기를 지원하지 않는다');
     w = await fh.createWritable!();
     await w.write(data);
     await w.close();
     w = null;
+    return existed;
   } catch (e) {
     if (w) await w.abort?.().catch(() => undefined); // 반쯤 쓴 내용을 남기지 않는다(쓰기 스트림은 닫을 때 바뀐다)
-    fail(why(e, rel));
+    return fail(why(e, rel));
   }
 }
 
@@ -391,10 +422,9 @@ export async function uniqueName(dir: DirLike, name: string): Promise<string> {
   return fail('같은 이름이 너무 많다');
 }
 
-/** 파일 이름으로 쓸 수 없는 글자를 뺀다(경로 구분자 · Windows 금지 글자 · 제어 글자). */
+/** 파일 이름으로 쓸 수 없는 글자를 뺀다(경로 구분자 · Windows 금지 글자 · 제어 · 보이지 않는 글자). */
 export function safeName(s: string): string {
-  // eslint-disable-next-line no-control-regex
-  const t = s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim().replace(/[. ]+$/, '');
+  const t = s.replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]+/gu, '_').trim().replace(/[. ]+$/, '');
   return t.slice(0, 200) || '받은 파일';
 }
 
@@ -442,14 +472,14 @@ export function previewOf(text: string): { preview: string; more: boolean } {
 
 // ── 상태(이 탭) — 화면 부품이 구독한다 ────────────────────────────────────────────────────────────────────
 
-/** 쓰기 · 받기 한 건의 허락 카드. id 는 사건의 id 다. */
+/** 쓰기 · 받기 · 올리기 한 건의 허락 카드. id 는 사건의 id 다. 받기 카드는 받기 전에 띄워 크기를 모른다(bytes 없음). */
 export interface Approval {
   id: string;
   msgId: string;
-  kind: 'write' | 'download';
+  kind: 'write' | 'download' | 'upload';
   path: string;
   isNew: boolean;
-  bytes: number;
+  bytes?: number;
   chars?: number;
   ctype?: string;
   source?: string;
@@ -581,8 +611,8 @@ async function perm(h: DirLike, mode: Mode, ask: boolean): Promise<PermissionSta
   }
 }
 
-function rejectAll(reason: string): void {
-  for (const a of [...snap.approvals]) settleApproval(a.id, false, reason);
+function rejectAll(reason: string, which: (a: Approval) => boolean = () => true): void {
+  for (const a of snap.approvals.filter(which)) settleApproval(a.id, false, reason);
 }
 
 function setHandle(h: DirLike): void {
@@ -622,7 +652,7 @@ export function closeFolder(): void {
 /** 「쓰기 허용」 — 켤 때 읽기로 연 폴더면 이 클릭에서 쓰기 권한을 묻는다. 끄면 기다리던 쓰기 · 받기 카드를 거절한다. */
 export async function setWrite(on: boolean): Promise<void> {
   if (!on) {
-    rejectAll('사람이 「쓰기 허용」을 껐다');
+    rejectAll('사람이 「쓰기 허용」을 껐다', (a) => a.kind !== 'upload');
     return emit({ write: false });
   }
   if (!handle) return note('열린 폴더가 없습니다', true);
@@ -652,6 +682,7 @@ export function settleApproval(id: string, ok: boolean, reason = ''): void {
 /** 카드의 「허용」 — 그 클릭 안에서 쓰기 권한을 확인(필요하면 묻는다)한 뒤 푼다. */
 export async function approveLocal(id: string): Promise<void> {
   if (!handle) return settleApproval(id, false, '폴더가 닫혔다');
+  if (snap.approvals.find((a) => a.id === id)?.kind === 'upload') return settleApproval(id, true); // 올리기는 읽기만 한다 — 쓰기 권한을 묻지 않는다
   const ok = (await perm(handle, 'readwrite', true)) === 'granted';
   settleApproval(id, ok, ok ? '' : '브라우저가 쓰기 권한을 주지 않았다');
 }
@@ -761,27 +792,25 @@ async function execute(e: LocalCallEvent, msgId: string): Promise<string> {
         preview: pv.preview, previewMore: pv.more, deadline,
       });
       if (!r.ok) fail(`사람이 쓰기를 허락하지 않았다 — 「${t.rel}」${r.reason ? `(${r.reason})` : ''}`);
-      await commitWrite(root, t.parts, content);
-      return `썼다 — 「${t.rel}」 · ${t.isNew ? '새 파일' : '덮어씀'} · ${codePoints(content).toLocaleString('en-US')}자`;
+      const existed = await commitWrite(root, t.parts, content, t.isNew);
+      return `썼다 — 「${t.rel}」 · ${existed ? '덮어씀' : '새 파일'} · ${codePoints(content).toLocaleString('en-US')}자`;
     }
     case 'download': {
       if (!snap.write) fail(WRITE_OFF);
       const url = sameOriginPath(args.url) ?? fail(`포털과 같은 출처의 경로(/ 로 시작)만 받는다 — 「${String(args.url ?? '')}」`);
+      // 사람이 허락한 뒤에 부른다 — 먼저 받으면 거절해도 그 사람 세션의 GET 이 이미 나갔다(12-04 반대 검토). 그래서 카드는 크기 · 내용을 모르고, 경로를
+      // 비우면 이름은 주소 끝에서 짓는다(받은 답의 Content-Disposition 이름으로 바꾸지 않는다 — 허락한 경로 그대로 쓴다).
+      let raw = typeof args.path === 'string' ? args.path : '';
+      if (!raw.trim() || /[\\/]$/.test(raw.trim())) raw = `${raw.trim()}${safeName(filenameFrom(null, url))}`;
+      const t = await planTarget(root, raw);
+      const r = await ask({ id: e.id, msgId, kind: 'download', path: t.rel, isNew: t.isNew, source: url, deadline });
+      if (!r.ok) fail(`사람이 받기를 허락하지 않았다 — 「${t.rel}」${r.reason ? `(${r.reason})` : ''}`);
       const res = await fetchSameOrigin(url);
       if (!res.ok) fail(`받지 못했다 — HTTP ${res.status}(「${url}」)`);
       const blob = await res.blob();
       const ctype = (res.headers.get('content-type') || blob.type || '').split(';')[0].trim();
-      let raw = typeof args.path === 'string' ? args.path : '';
-      if (!raw.trim() || /[\\/]$/.test(raw.trim())) raw = `${raw.trim()}${safeName(filenameFrom(res.headers.get('content-disposition'), url))}`;
-      const t = await planTarget(root, raw);
-      const pv = /^text\/|json|xml|csv|markdown|yaml/i.test(ctype) ? previewOf(await blob.text()) : null;
-      const r = await ask({
-        id: e.id, msgId, kind: 'download', path: t.rel, isNew: t.isNew, bytes: blob.size, ctype, source: url,
-        ...(pv ? { preview: pv.preview, previewMore: pv.more } : {}), deadline,
-      });
-      if (!r.ok) fail(`사람이 받기를 허락하지 않았다 — 「${t.rel}」${r.reason ? `(${r.reason})` : ''}`);
-      await commitWrite(root, t.parts, blob);
-      return `받았다 — 「${t.rel}」 · ${humanSize(blob.size)} · ${ctype || '형식 모름'} · ${t.isNew ? '새 파일' : '덮어씀'}`;
+      const existed = await commitWrite(root, t.parts, blob, t.isNew);
+      return `받았다 — 「${t.rel}」 · ${humanSize(blob.size)} · ${ctype || '형식 모름'} · ${existed ? '덮어씀' : '새 파일'}`;
     }
     case 'upload': {
       const sink = sinks[sinks.length - 1] ?? fail('올리기 카드를 띄울 입력창이 없다 — 사람이 챗 화면을 연 채로 두어야 한다');
@@ -792,6 +821,10 @@ async function execute(e: LocalCallEvent, msgId: string): Promise<string> {
       } catch (err) {
         return fail(why(err, rel));
       }
+      // 사람이 허락한 뒤에 올린다 — 올리면 포털 스테이징 디스크에 원본이 남는다. 모델이 읽은 파일 · 결과에 든 지시로 비밀 파일이 사람 모르게 올라갔다
+      // (12-04 반대 검토 — 카드는 전송이 끝난 뒤에 떴다). 쓰기 허용과는 상관없다(읽기만 한다)
+      const r = await ask({ id: e.id, msgId, kind: 'upload', path: rel, isNew: true, bytes: file.size, deadline });
+      if (!r.ok) fail(`사람이 올리기를 허락하지 않았다 — 「${rel}」${r.reason ? `(${r.reason})` : ''}`);
       const dest = typeof args.destination === 'string' ? args.destination.trim() : '';
       const st = await sink(file, dest);
       const ds = st.destinations ?? [];
