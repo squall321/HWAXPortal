@@ -16,7 +16,7 @@ def _fake_map(n_apps: int = 30, per_app: int = 80) -> dict:
             tmap[name] = f"heax-app{a}"
             areas[name] = ("cad", "report", "knowledge")[t % 3]
             tclass[name] = {"class": "write" if t % 5 == 0 else "read"}
-    apps = [{"app": f"heax-app{a}", "label": f"앱 {a}", "description": f"설명 http://10.1.2.3:8080/x 와 10.9.8.7 을 쓴다 {a}",
+    apps = [{"app": f"heax-app{a}", "label": f"앱 {a}", "description": f"설명 http://192.0.2.10:8080/x 와 198.51.100.7 을 쓴다 {a}",
              "tool_count": per_app, "reachable": True} for a in range(n_apps)]
     return {"map": tmap, "areas": areas, "tool_class": tclass, "write": [], "apps": apps,
             "area_meta": [{"area": "cad", "label": "CAD"}, {"area": "report", "label": "보고서"}, {"area": "knowledge", "label": "지식"}],
@@ -58,6 +58,6 @@ def test_역할_묶음과_기본_보기를_싣는다(tmp_path):
 
 def test_주소는_가리고_없는_쪽은_실패로_말한다(tmp_path):
     out = "".join(_run(tmp_path, p).stdout for p in (1, 2))
-    assert "10.1.2.3" not in out and "10.9.8.7" not in out and "http://" not in out and "<주소>" in out
+    assert "192.0.2.10" not in out and "198.51.100.7" not in out and "http://" not in out and "<주소>" in out
     r = _run(tmp_path, 99)
     assert r.returncode == 2 and "쪽은 1 ~" in r.stderr
