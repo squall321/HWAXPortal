@@ -357,3 +357,10 @@ dev 검색에서 동의어 둘을 뺐다). 그날 03:30 백업 크론이 04:02 �
 - 틀릴 거면 막는 쪽 — 이름이 `_search_web` · `_search_scholar` 로 끝나는 다른 앱의 도구도 그 소스를 끈 턴에는 묶이지 않는다. 사용자가 사외 조회를 끈 턴이다.
 - 시험 15(`tests/test_chat_source_gate.py`) · 변이 다섯 모두 붉음 · 전체 5,429 통과 · e2e 3 통과 · dev 에이전트 서버 재기동(켜진 것은 이 커밋 하나).
 
+**OF-45 SignalForge `resolve_product_keyword` 가 입구 꼴을 갖췄다(12-04 — 사용자 지시 「다른 세션의 남은 일도」, signalforge-c6 착지 `7b4f526`).** 응답에 칸
+`match`(exact · candidates · none — 늘 있음)를 더했고 기존 칸은 그대로다. exact 는 카탈로그 이름 · 코드가 꼭 하나와 같거나 별칭 사전 · PLM 이 하나를 짚은
+것(resolved_code · resolved_via), candidates 는 여럿이거나 이름 일부만 맞은 것(고르지 않는다 — resolved_code null · 후보 다섯까지 · candidates_truncated),
+none 은 후보 없음. 부분 일치가 status resolved 로 나가던 것은 그쪽이 고쳤다(소비처가 포털 · 게이트웨이 · 에이전트 서버 · 리스크 앱에 없음을 그쪽이 확인).
+그래서 어휘표 `ontology.apps` 에 SignalForge 줄(dev 백엔드 키 `signalforge` · tools 에 그 도구 · `entry: "resolve_product_keyword"`)을 더할 수 있다 — 추적 기본값은 그대로 두고(OF-14 ④ — 입구는 박스
+덧씌우기로 켜고 cae00 에서 잰다) 받은 편지함 12-04 10절에 켜는 법만 실었다. MX 백서 `wiki_entity` 는 같은 날 mxwhitepaper-26 에 청했다.
+
