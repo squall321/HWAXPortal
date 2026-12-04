@@ -11,6 +11,8 @@
 - [ ] P1 `X-HWAX-View` 머리(권장 시작 `bundle:expert,report,knowledge` 또는 `portal`) · `list_tool_apps` 로 확인
 - [ ] PC CLAUDE.md 습관(상태 고리 금지 · search_tools detail 없이 · list_agents compact · risk_next_step 부터)
 
+- [ ] TS-21 역할별 묶음 보기 — cae00 목록 받기(사용자가 `tool-inventory.py` 를 cae00 에서 돌려 붙여 온다) → 역할 묶음 설계(디지털 워커 · 보고서 · 지식 · 그 밖의 역할) → 등록 배치 연결(`portal` 머리)인데 보기를 안 고른 사람의 기본을 묶음으로 → 시험 · 반대 검토
+
 ## T2. 작은 코드(S)
 - [x] 에이전트 서버 — `deliberate_status(wait_s, brief)` — `aadd591`(11-02, dev 반영)
 - [x] 에이전트 서버 — `deliberate_result(view="summary")` 골라 쓰기(기본 full) — `aadd591` · 루틴 쪽 view 버림은 게이트웨이 `95fdbe9`
