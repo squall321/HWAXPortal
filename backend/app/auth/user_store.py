@@ -24,6 +24,7 @@ from app.auth.conn_crypt import ConnCipher
 from app.config import Settings
 
 log = logging.getLogger("hwax.user_store")
+HUB_VIEW_REV = 1                 # 저장한 보기 글의 판(_migrate_hub_views) — 영역 표가 바뀌어 옮길 일이 생기면 올린다
 
 _SCRYPT_N, _SCRYPT_R, _SCRYPT_P = 2**14, 8, 1
 LOCK_AFTER_FAILS = 5          # 연속 실패 이 횟수에서 잠금
@@ -94,6 +95,9 @@ class UserStore:
         # 개인 Claude 보기(full · bundle:<영역>,… · light — app/access/hub_view.py 의 글) — 본인이 고른다. 끄기와 같은 자리다(선호이지 권한이
         # 아니다 — 목록만 줄이고 검색 · 부르기는 그대로, docs/request-1029 E-4). 빈 값은 전체다.
         self._add_column("hub_view", "TEXT NOT NULL DEFAULT ''")
+        # 보기 글의 판(HUB_VIEW_REV) — 영역 표가 바뀌어 저장한 묶음을 옮겨 줄 때 한 번만 옮기려고 둔다. 새로 저장한 글은 그때의 판이다.
+        self._add_column("hub_view_rev", "INTEGER NOT NULL DEFAULT 0")
+        self._migrate_hub_views()
         # 업데이트 이력 '본 날짜'(ISO) — 종전엔 브라우저 저장소에만 있어 새 PC·캐시 삭제 뒤 첫 로그인에
         # '마지막으로 보신 뒤' 가 비어 처음 온 사람처럼 다뤄졌다(docs/ui-refresh 단계 4). 앞으로만 간다.
         self._add_column("changelog_seen", "TEXT NOT NULL DEFAULT ''")
@@ -153,6 +157,25 @@ class UserStore:
         if tok is None:
             log.warning("연결 토큰을 풀 수 없다(%s · %s) — 등록이 없는 것으로 본다(암호 키가 바뀌었다)", service, norm_email(email))
         return tok
+
+    def _migrate_hub_views(self) -> None:
+        """저장한 묶음 보기를 지금 영역 표로 옮긴다 — 판(hub_view_rev)이 낮은 줄만 한 번. 1 판(12-04 TS-22): ODB 허브 · 개발실 체크리스트가 cad 에서
+        새 영역 ecad 로 옮겼다 — 그 전에 cad 를 고른 사람의 목록에서 두 앱이 말없이 빠졌다(반대 검토). 그 사람의 묶음에 ecad 를 더한다(새 화면에서
+        cad 만 고른 사람은 판 1 로 저장돼 옮기지 않는다 — 역할 「디지털 워커」 는 회로를 뺀다, 사용자 결정)."""
+        from app.access.hub_view import AREAS_MAX, format_view, parse_view  # noqa: PLC0415 — 늦은 import(순환 회피)
+        moved = 0
+        with self._lock:
+            rows = self._conn.execute("SELECT email, hub_view FROM users WHERE hub_view_rev < ?", (HUB_VIEW_REV,)).fetchall()
+            for email, raw in rows:
+                v = parse_view(raw)
+                new = raw
+                if v and v[0] == "bundle" and "cad" in v[1] and "ecad" not in v[1] and len(v[1]) < AREAS_MAX:
+                    new, moved = format_view("bundle", [*v[1], "ecad"]), moved + 1
+                self._conn.execute("UPDATE users SET hub_view = ?, hub_view_rev = ? WHERE email = ?", (new, HUB_VIEW_REV, email))
+            if rows:
+                self._commit()
+        if moved:
+            log.info("저장한 묶음 보기 %d건에 회로(ecad)를 더했다 — ODB 허브 · 개발실 체크리스트가 cad 에서 옮겨 갔다(TS-22)", moved)
 
     def _add_column(self, name: str, decl: str) -> None:
         """users 표에 칸을 더한다 — **이미 있는 칸만** 조용히 넘어간다(재기동마다 지나는 자리다).
@@ -423,7 +446,7 @@ class UserStore:
         """개인 Claude 보기 글을 바꾼다(꼴 검사는 부르는 쪽 — app/access/hub_view.py). 행이 없으면 None, 있으면 저장한 글."""
         key = norm_email(email)
         with self._lock:
-            cur = self._conn.execute("UPDATE users SET hub_view = ? WHERE email = ?", (view, key))
+            cur = self._conn.execute("UPDATE users SET hub_view = ?, hub_view_rev = ? WHERE email = ?", (view, HUB_VIEW_REV, key))
             if cur.rowcount == 0:
                 return None
             self._commit()

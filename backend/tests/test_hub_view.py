@@ -208,6 +208,43 @@ def test_보기를_안_고르면_허브의_기본_묶음을_보이고_역할_단
     assert c.get("/auth/access/view").json()["role_options"] == [], "역할을 모르는 옛 게이트웨이는 단추가 없다"
 
 
+def test_역할_단추의_수는_게이트웨이가_늘_싣는_도구를_더해_실제_목록과_맞는다(env):
+    """게이트웨이 묶음은 정본 허브 핵심 읽기 · bundle_always 를 영역과 상관없이 싣는다 — 영역 합만 세면 지식 영역 없는 역할마다 그만큼 적었다(12-04 반대
+    검토). 겹치는 것은 한 번만, 이 박스에 없거나 권한 밖인 이름은 세지 않는다."""
+    c, gw = env
+    gw.tools_map = {**ROLE_MAP, "bundle_base": ["rootdesigndatahub_object_get", "no_such_tool", "search_tools"]}
+    _login(c, "boss@corp.com")
+    roles = {r["key"]: r for r in c.get("/auth/access/view").json()["role_options"]}
+    assert roles["worker"]["tool_count"] == 4 + 1, "영역(cad 2 · mesh 1 · sim 1)에 정본 읽기 하나를 더한다 — 허브 자체 도구는 세지 않는다"
+    assert roles["report-knowledge"]["tool_count"] == 2, "정본 읽기가 이미 지식 영역에 있으면 한 번만"
+
+
+def test_12_04_전에_cad_를_고른_묶음은_회로를_더하고_새로_저장한_묶음은_건드리지_않는다(tmp_path):
+    """ODB 허브 · 개발실 체크리스트가 cad 에서 ecad 로 옮겨 그 전에 cad 를 고른 사람의 목록에서 말없이 빠졌다(12-04 반대 검토). 한 번만 옮긴다."""
+    import sqlite3
+
+    from app.auth.user_store import HUB_VIEW_REV, UserStore
+    from app.config import Settings
+    s = Settings(_env_file=None, user_store_path=str(tmp_path / "users.sqlite"), conn_key_path=str(tmp_path / "conn.key"))
+    st = UserStore(s)
+    for e, v in (("a@corp.com", "bundle:cad,mesh"), ("b@corp.com", "bundle:knowledge"), ("c@corp.com", "full"), ("d@corp.com", "bundle:cad,ecad")):
+        st._conn.execute("INSERT INTO users (email, name, status, created_at) VALUES (?, 'n', 'active', 0)", (e,))
+        st._conn.execute("UPDATE users SET hub_view = ?, hub_view_rev = 0 WHERE email = ?", (v, e))
+    st._conn.commit()
+    st._conn.close()
+    st2 = UserStore(s)
+    got = {e: (v, r) for e, v, r in st2._conn.execute("SELECT email, hub_view, hub_view_rev FROM users")}
+    assert got == {"a@corp.com": ("bundle:cad,mesh,ecad", HUB_VIEW_REV), "b@corp.com": ("bundle:knowledge", HUB_VIEW_REV),
+                   "c@corp.com": ("full", HUB_VIEW_REV), "d@corp.com": ("bundle:cad,ecad", HUB_VIEW_REV)}
+    st2.set_hub_view("a@corp.com", "bundle:cad")                 # 새 화면에서 cad 만(디지털 워커) — 판이 같아 다시 옮기지 않는다
+    st2._conn.close()
+    st3 = UserStore(s)
+    assert st3.get("a@corp.com")["hub_view"] == "bundle:cad"
+    st3._conn.close()
+    with sqlite3.connect(tmp_path / "users.sqlite") as c:
+        assert c.execute("SELECT hub_view_rev FROM users WHERE email = 'a@corp.com'").fetchone()[0] == HUB_VIEW_REV
+
+
 @pytest.mark.parametrize("mode,areas,why", [("everything", [], "모르는 보기"), ("bundle", [], "하나 이상"), ("bundle", ["nosuch"], "모르는 영역"),
                                             ("bundle", ["cad", "CAD!"], "모르는 영역"), ("bundle", ["x" * 40], "모르는 영역")])
 def test_틀린_보기와_모르는_영역은_받지_않는다(env, mode, areas, why):

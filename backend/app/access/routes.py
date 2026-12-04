@@ -258,16 +258,22 @@ def _hub_view_body(policy, ents, tm: dict, view: str, muted: set[str]) -> dict:
     def counted(key: str, area: str) -> bool:     # 묶음이 싣는 셈 — 형제 허브 사본은 읽기(지식 영역)만 든다(TS-22, 목적 보기는 단계에 있으면 싣는다)
         return (roles.get(key) != "sibling" or area == "knowledge") and usable(key)
     by_area: dict[str, int] = {}
+    names_by_area: dict[str, set[str]] = {}
     unclassified = 0
     names_area = tm.get("areas") or {}
-    for name, key in (tm.get("map") or {}).items():
+    tmap = tm.get("map") or {}
+    for name, key in tmap.items():
         a = str(names_area.get(name) or "")
         if not counted(str(key), a):
             continue
         if a:
             by_area[a] = by_area.get(a, 0) + 1
+            names_by_area.setdefault(a, set()).add(name)
         else:
             unclassified += 1
+    # 어느 묶음에나 드는 도구(게이트웨이 `/tools-map` 의 bundle_base — 정본 허브 핵심 읽기 · bundle_always) — 역할 수가 게이트웨이 셈 · 실제 목록과 맞게
+    # 더한다(12-04 반대 검토 — 지식 영역이 없는 역할마다 정본 읽기 수만큼 적었다). 칸이 없는 옛 게이트웨이는 영역 합 그대로다.
+    base = {str(n) for n in tm.get("bundle_base") or [] if str(n) in tmap and usable(str(tmap[str(n)]))}
     meta = [m for m in tm.get("area_meta") or [] if isinstance(m, dict) and m.get("area")]
     known = {str(m["area"]) for m in meta}
     # 게이트웨이가 보기를 아나 — `/tools-map` 의 views 가 보기 셋을 다 말할 때만. 모르는 옛 게이트웨이는 권한 응답의 view 를 읽지 않아 늘 전체로 돈다 —
@@ -293,7 +299,7 @@ def _hub_view_body(policy, ents, tm: dict, view: str, muted: set[str]) -> dict:
         if ra:
             role_opts.append({"key": str(r["key"])[:32], "label": str(r.get("label") or r["key"])[:60],
                               "description": str(r.get("description") or "")[:300], "areas": ra, "default": r.get("default") is True,
-                              "tool_count": sum(by_area.get(a, 0) for a in ra)})
+                              "tool_count": len(base.union(*(names_by_area.get(a, set()) for a in ra)))})
     return {"mode": mode, "areas": areas, "unknown_areas": [a for a in areas if a not in known],
             # 사람이 고른 보기인가 — 아니면 위 mode · areas 는 허브가 주는 기본 보기다(화면이 '기본' 이라고 보인다)
             "saved": picked is not None, "role_options": role_opts,

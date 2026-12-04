@@ -16,6 +16,7 @@
   - [x] 게이트웨이 — 영역 `ecad` · `test` · 미분류 앱 다섯 · `roles` 일곱(default 보고서 · 지식) · 포털 연결인데 보기 없음 → 기본 묶음(`GATEWAY_PORTAL_DEFAULT_VIEW`) · 형제 읽기 · `/tools-map` roles · default_view · 시험 · README
   - [x] 포털 — 보기 화면에 역할 단추 · 기본 표시 · 권한 안 수(형제 읽기 포함) · 시험 · 빌드
   - [x] `tool-inventory.py` 에 역할 절 · 업데이트 이력 · cae00 받은 편지함 · dev 게이트웨이 재기동
+  - [x] 반대 검토(12-04 — TS-23): MED 셋 · LOW 여섯 모두 고침 — 게이트웨이 `fb2a186` · `43c73aa`, 포털 저장 묶음 옮기기 · 역할 수(다음 커밋)
 
 ## T2. 작은 코드(S)
 - [x] 에이전트 서버 — `deliberate_status(wait_s, brief)` — `aadd591`(11-02, dev 반영)
