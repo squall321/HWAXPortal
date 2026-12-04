@@ -43,7 +43,7 @@
 - [x] cae00 받은 편지함 — `APPTAINERENV_STEPFORGE_ENV=prod`(그 전엔 env null) — 포털 `fc273cfa`(받은 편지함 2026-11-17 — 받을 때 STEPFORGE_ENV=prod 한 줄, 12-01 대조)
 
 ## 마무리
-- [ ] 세 가지 검토(반대 검토) · 전체 회귀 · 병합(--no-ff) · 올림 · dev 재기동 · 허브 SIF(리스크 앱) · 업데이트 이력 · 받은 편지함 · PC 수용 절차(acceptance-pc.md)
+- [x] 세 가지 검토(반대 검토) · 전체 회귀 · 병합(--no-ff) · 올림 · dev 재기동 · 허브 SIF(리스크 앱) · 업데이트 이력 · 받은 편지함 · PC 수용 절차(acceptance-pc.md) — 12-04 대조로 닫음: 반대 검토 · 병합 · 올림은 R-12(반대 검토 뒤 결정) · R-14(올린 뒤 결정) · 게이트웨이 `4c85945` · 포털 `b804e191` · 에이전트 서버 `7da623d`, 받은 편지함 2026-11-17. PC 수용 절차는 포털 쪽 따로 쓰지 않고 리스크 앱 `docs/ledger-rk01-07.md` 5절이 정본(받은 편지함 11-17 5번이 그곳을 가리킨다) — acceptance-pc.md 는 만들지 않는다
 
 ## 포털 — 묶음 끝남 알림(가지 wt1117/notice — contracts §7 · R-12 ② · 결정 R-13)
 - [x] 알림 원장 — 대화 저장소 파일 안의 표 둘(notices · notice_cursors) · (kind, source_id) 유일 · 포털 안 링크만 · 시험 격리 확인
