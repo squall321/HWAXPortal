@@ -8,8 +8,8 @@
 - [ ] cae00 측정(받은 편지함 Q13) — via=pat 도구별 호출 · chars · 상태 묻기 비율 · 보기별 연결
 
 ## T1. 오늘 — PC 설정(사용자)
-- [ ] P1 `X-HWAX-View` 머리(권장 시작 `bundle:expert,report,knowledge` 또는 `portal`) · `list_tool_apps` 로 확인
-- [ ] PC CLAUDE.md 습관(상태 고리 금지 · search_tools detail 없이 · list_agents compact · risk_next_step 부터)
+- [x] P1 `X-HWAX-View` 머리(권장 시작 `bundle:expert,report,knowledge` 또는 `portal`) · `list_tool_apps` 로 확인 — PC 마다 할 일이 없어졌다(12-04): 등록 배치 연결(`portal` 머리)은 보기를 안 고르면 「보고서 · 지식」 묶음이 기본(TS-22). 남은 것은 머리가 생기기 전 배치로 등록한 PC 의 다시 등록뿐
+- [x] PC CLAUDE.md 습관(상태 고리 금지 · search_tools detail 없이 · list_agents compact · risk_next_step 부터) — PC 에 깔 것 없음(12-04 대조): 넷 모두 게이트웨이 서버 지침이 연결마다 싣는다 — 1번(`detail` 은 필요할 때만) · 7번(`compact=true`) · 11번(`risk_next_step` 부터) · 13번(`wait_s` 로 한 번 · 고리 금지)
 
 - [x] TS-21 역할별 묶음 보기 — cae00 목록 받기(사용자가 `tool-inventory.py` 를 cae00 에서 돌려 붙여 온다) → 역할 묶음 설계(디지털 워커 · 보고서 · 지식 · 그 밖의 역할) → 등록 배치 연결(`portal` 머리)인데 보기를 안 고른 사람의 기본을 묶음으로 → 시험 · 반대 검토
 - [x] TS-22 역할 묶음 짓기(사용자 결정 12-04 — context-notes TS-22) — 게이트웨이 `ab590b6` · 에이전트 서버 `8533774` · 포털(이 판), 남은 것 cae00 확인(받은 편지함 12-04 §4)
