@@ -20,7 +20,10 @@ def _fake_map(n_apps: int = 30, per_app: int = 80) -> dict:
              "tool_count": per_app, "reachable": True} for a in range(n_apps)]
     return {"map": tmap, "areas": areas, "tool_class": tclass, "write": [], "apps": apps,
             "area_meta": [{"area": "cad", "label": "CAD"}, {"area": "report", "label": "보고서"}, {"area": "knowledge", "label": "지식"}],
-            "unclassified": [], "views": ["full", "bundle", "light"], "purposes": {"items": [{"key": "p1", "title": "목적 하나"}]}}
+            "unclassified": [], "views": ["full", "bundle", "light"], "purposes": {"items": [{"key": "p1", "title": "목적 하나"}]},
+            "roles": [{"key": "worker", "label": "디지털 워커", "areas": ["cad"], "tool_count": 800},
+                      {"key": "report-knowledge", "label": "보고서 · 지식", "areas": ["report", "knowledge"], "tool_count": 1600, "default": True}],
+            "default_view": "bundle:report,knowledge"}
 
 
 def _run(tmp_path, part: int) -> subprocess.CompletedProcess:
@@ -45,6 +48,12 @@ def test_쪽은_붙여_넣기_한도_안이고_도구_이름이_빠짐없이_한
     names = [n.rstrip("*") for ln in seen for n in ln.split(": ", 1)[1].split(", ")]
     assert sorted(names) == sorted(_fake_map()["map"]), "E 절에 도구가 빠짐 · 겹침 없이"
     assert sum(ln.count("*") for ln in seen) == 30 * 16, "쓰기 표시"
+
+
+def test_역할_묶음과_기본_보기를_싣는다(tmp_path):
+    first = _run(tmp_path, 1).stdout
+    assert "포털 연결의 기본 보기 bundle:report,knowledge" in first and "## A2. 역할 묶음" in first
+    assert "| report-knowledge | 보고서 · 지식 | report, knowledge | 1600 | 예 |" in first
 
 
 def test_주소는_가리고_없는_쪽은_실패로_말한다(tmp_path):

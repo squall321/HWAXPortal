@@ -124,8 +124,26 @@ export interface HubViewPurpose {
   step_count: number;
 }
 
+/** 역할 묶음(게이트웨이 tool_areas.json roles — docs/token-saving TS-22) — 영역 위의 이름 붙은 묶음. 화면은 영역을 한 번에 고르는 단추로 쓴다. */
+export interface HubViewRole {
+  key: string;
+  label: string;
+  description: string;
+  /** 이 역할의 영역(지금 게이트웨이에 있는 것만). */
+  areas: string[];
+  /** 보기를 고르지 않은 사람이 받는 기본 묶음의 역할인가. */
+  default: boolean;
+  /** 그 영역들의 내 권한 안 도구 수 합(영역 칸과 같은 셈). */
+  tool_count: number;
+}
+
 export interface HubView {
+  /** 사람이 고른 보기 — 고르지 않았으면 허브가 포털 연결에 주는 기본 보기(saved 가 false). */
   mode: HubViewMode;
+  /** 사람이 고른 보기인가 — false 면 mode · areas 는 허브의 기본 보기다. */
+  saved: boolean;
+  /** 역할 단추 — 역할을 모르는 옛 게이트웨이면 빈 목록. */
+  role_options: HubViewRole[];
   /** 묶음일 때 고른 영역(게이트웨이 tool_areas.json 의 키). */
   areas: string[];
   /** 저장해 둔 영역 가운데 지금 게이트웨이에 없는 것. */

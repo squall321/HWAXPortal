@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from tests.test_admin_pages_in_browser import _BUILD
-from tests.test_hub_view import PURPOSE_MAP, TOOLS_MAP, _login, env  # noqa: F401 — env 는 픽스처다
+from tests.test_hub_view import PURPOSE_MAP, ROLE_MAP, TOOLS_MAP, _login, env  # noqa: F401 — env 는 픽스처다
 
 ROOT = Path(__file__).resolve().parents[2]
 FE = ROOT / "frontend"
@@ -86,7 +86,30 @@ const look = (page) => page.evaluate(() => ({
   calls: [...window.__calls], changed: [...window.__changed],
 }));
 
+// 역할 단추(docs/token-saving TS-22) — 단추 글 · 눌림 · 골라진 영역 수
+const lookRoles = (page) => page.evaluate(() => ({
+  text: document.getElementById('root').innerText,
+  roles: Array.from(document.querySelectorAll('.hub-view-role')).map((b) => ({ text: b.textContent, on: b.getAttribute('aria-pressed') === 'true' })),
+  areas: Array.from(document.querySelectorAll('.hub-view-area input')).filter((i) => i.checked).length,
+  overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  calls: [...window.__calls],
+}));
+
 const SCENARIOS = {
+  async roles(browser) {
+    const page = await open(browser, 'data-roles.js', 1280);
+    await page.waitForSelector('.hub-view-role');
+    const first = await lookRoles(page);
+    await page.getByRole('button', { name: /디지털 워커/ }).click();
+    const picked = await lookRoles(page);
+    await page.screenshot({ path: path.join(OUT, 'roles-pick.png'), fullPage: true });
+    await page.getByRole('button', { name: '보기 저장' }).click();
+    await page.getByText('저장했습니다 — 새로 연결할 때부터 적용됩니다.').waitFor();
+    const saved = await lookRoles(page);
+    await page.setViewportSize({ width: 390, height: 900 });
+    const narrow = await lookRoles(page);
+    return { first, picked, saved, narrow, errors: page.__errors };
+  },
   async pick(browser) {
     const page = await open(browser, 'data-ok.js', 1280);
     await page.check('input[name=hub-view-mode][value=purpose]');
@@ -133,6 +156,13 @@ const SCENARIOS = {
 
 def test_목적_보기를_골라_저장하는_화면(env, tmp_path):  # noqa: F811 — env 픽스처
     c, gw = env
+    # 역할 장면(TS-22) — 보기를 고르지 않은 사람(기본 묶음)이 '디지털 워커' 단추를 눌러 저장한다. 다른 사람으로 해 아래 목적 장면의 처음 상태를 지킨다
+    gw.tools_map = ROLE_MAP
+    hu = _login(c, "user@corp.com")
+    roles_get = c.get("/auth/access/view").json()
+    roles_body = json.dumps({"mode": "bundle", "areas": ["knowledge", "voc", "cad", "mesh", "sim"], "purposes": []}, separators=(",", ":"))
+    roles_put = c.put("/auth/access/view", content=roles_body, headers={**hu, "Content-Type": "application/json"})
+    assert roles_put.status_code == 200 and roles_put.json()["saved"] is True, roles_put.text
     gw.tools_map = PURPOSE_MAP
     h = _login(c, "boss@corp.com")
     got = c.get("/auth/access/view").json()
@@ -150,6 +180,8 @@ def test_목적_보기를_골라_저장하는_화면(env, tmp_path):  # noqa: F8
     puts = {body: {"status": 200, "body": put.json()}}
     (out / "data-ok.js").write_text(f"window.__get = {json.dumps(got)};\nwindow.__put = {json.dumps(puts)};\n", encoding="utf-8")
     (out / "data-old.js").write_text(f"window.__get = {json.dumps(old)};\nwindow.__put = {{}};\n", encoding="utf-8")
+    (out / "data-roles.js").write_text(f"window.__get = {json.dumps(roles_get)};\n"
+                                       f"window.__put = {json.dumps({roles_body: {'status': 200, 'body': roles_put.json()}})};\n", encoding="utf-8")
     r = subprocess.run(["node", "build.cjs", str(FE), str(out)], cwd=str(out), capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, "화면을 묶지 못했다:\n" + r.stdout + r.stderr
     r = subprocess.run(["node", "drive.cjs", str(FE), str(out)], cwd=str(out), capture_output=True, text=True, timeout=300)
@@ -157,9 +189,19 @@ def test_목적_보기를_골라_저장하는_화면(env, tmp_path):  # noqa: F8
     seen = json.loads(r.stdout)
     if "skip" in seen:
         pytest.skip("헤드리스 브라우저를 띄우지 못했다(playwright 브라우저 미설치) — " + seen["skip"])
-    for name in ("pick", "narrow", "unsupported"):
+    for name in ("roles", "pick", "narrow", "unsupported"):
         assert "failed" not in seen[name], f"시나리오 {name} 이 끝까지 돌지 못했다:\n{seen[name].get('failed')}"
         assert not seen[name]["errors"], f"화면이 예외를 던졌다: {seen[name]['errors']}"
+
+    roles = seen["roles"]
+    first = roles["first"]
+    assert [(r["text"], r["on"]) for r in first["roles"]] == [("디지털 워커0", False), ("보고서 · 지식2기본", True)], first["roles"]
+    assert first["areas"] == 2 and "지금(기본)" in first["text"], "보기를 고르지 않으면 허브의 기본 묶음을 '지금(기본)' 으로 보인다"
+    assert "「보고서 · 지식」 묶음입니다" in first["text"]
+    assert roles["picked"]["areas"] == 5 and [r["on"] for r in roles["picked"]["roles"]] == [True, True], "단추는 그 역할의 영역을 한꺼번에 넣는다"
+    assert f"PUT /auth/access/view {roles_body}" in roles["saved"]["calls"], roles["saved"]["calls"]
+    assert "지금(기본)" not in roles["saved"]["text"] and "고르지 않아" not in roles["saved"]["text"], "고른 뒤에는 기본 표시가 없다"
+    assert roles["narrow"]["overflow"] <= 0, f"좁은 화면(390px)에서 역할 단추가 가로로 넘친다({roles['narrow']['overflow']}px)"
 
     pick = seen["pick"]
     rows = pick["listed"]["rows"]
@@ -179,7 +221,7 @@ def test_목적_보기를_골라_저장하는_화면(env, tmp_path):  # noqa: F8
     old_seen = seen["unsupported"]
     assert old_seen["purposeRadio"] == {"disabled": True, "checked": False}
     assert "목적 보기를 모릅니다" in old_seen["text"] and not old_seen["rows"]
-    for png in ("purpose-pick.png", "purpose-narrow.png"):
+    for png in ("purpose-pick.png", "purpose-narrow.png", "roles-pick.png"):
         assert (out / png).stat().st_size > 1000
         if os.environ.get("HWAX_SHOT_DIR"):                    # 사람이 볼 캡처를 남기려면 그 자리를 준다(리포 안에는 남기지 않는다)
             shutil.copy(out / png, Path(os.environ["HWAX_SHOT_DIR"]) / png)

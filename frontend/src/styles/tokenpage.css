@@ -325,6 +325,42 @@
   cursor: default;
   opacity: 0.6;
 }
+/* 역할 단추(docs/token-saving TS-22) — 영역을 한꺼번에 고른다. 켜진 단추는 강조 바탕, 좁은 화면에서는 접혀 흐른다 */
+.hub-view-default {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-13);
+}
+.hub-view-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+}
+.hub-view-roles .hub-view-legend {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+.hub-view-role {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hub-view-role.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.hub-view-role:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 /* 목적 고르기 — 70개 남짓이라 거르기 칸 + 높이를 둔 목록(좁은 화면에서도 한 줄씩, 가로로 넘치지 않는다) */
 .hub-view-purposes {
   margin: 0 0 var(--sp-3);

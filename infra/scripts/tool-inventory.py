@@ -51,7 +51,8 @@ def _blocks(d: dict) -> list[str]:
     out.append(
         f"# 게이트웨이 도구 목록 — {now}\n\n"
         f"- 도구 {len(tmap)} · 앱(백엔드) {len(by_app)} · 영역 {len(area_meta)} · 미분류 {len(unclassified)} · 쓰기 {sum(is_write(n) for n in tmap)}\n"
-        f"- 보기 {', '.join(d.get('views') or [])} · 목적 {len(purposes)}\n"
+        f"- 보기 {', '.join(d.get('views') or [])} · 목적 {len(purposes)}"
+        + (f" · 포털 연결의 기본 보기 {d.get('default_view')}" if d.get("default_view") else "") + "\n"
     )
 
     lines = ["## A. 앱별\n", "| 앱 | 라벨 | 역할 | 도구 | 쓰기 | 닿음 | 영역 분포 |", "|---|---|---|---|---|---|---|"]
@@ -84,6 +85,15 @@ def _blocks(d: dict) -> list[str]:
             f"{', '.join(f'{a}({c})' for a, c in per_app.most_common())} |"
         )
     out.append("\n".join(lines) + "\n")
+
+    roles = [r for r in d.get("roles") or [] if isinstance(r, dict)]
+    if roles:
+        # 역할 묶음(HWAXPortal docs/token-saving TS-22) — 묶음 도구 수는 게이트웨이가 센 것(권한 · 끄기 거르기 전, 게이트웨이 자체 도구 빼고 · 형제는 읽기만)
+        lines = ["## A2. 역할 묶음\n", "| 역할 | 라벨 | 영역 | 묶음 도구 | 기본 |", "|---|---|---|---|---|"]
+        for r in roles:
+            lines.append(f"| {_clean(r.get('key'), 32)} | {_clean(r.get('label'), 30)} | {', '.join(map(str, r.get('areas') or []))} | "
+                         f"{r.get('tool_count', '?')} | {'예' if r.get('default') else ''} |")
+        out.append("\n".join(lines) + "\n")
 
     if purposes:
         lines = ["## D. 목적(목적 보기의 단위)\n"]

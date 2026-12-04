@@ -223,7 +223,7 @@ async def set_hub_app(key: str, body: HubAppIn, request: Request,
 _VIEW_NOTE = (f"보기는 이 화면의 등록 배치 · 명령으로 붙인 개인 Claude(Code · Desktop — 연결 머리 {HEADER_NAME}: {HEADER_PORTAL})의 허브 도구 "
               "목록(tools/list)만 줄인다 — 목록 밖 도구도 search_tools 로 찾아 invoke_tool 로 부르고, 권한은 그대로다. 그 머리가 없는 연결(이 기능 전에 "
               "등록한 Claude, 내 토큰으로 서버에서 도는 앱, 스크립트, Gemini · Codex)은 늘 전체다. 열려 있는 Claude 세션의 목록은 재연결해야 바뀐다. "
-              "포털 웹 챗 · 웹 심의 · 절차와 리포 파이프라인(.mcp.json)도 늘 전체다.")
+              "포털 웹 챗 · 웹 심의 · 절차와 리포 파이프라인(.mcp.json)도 늘 전체다. 보기를 고르지 않으면 허브가 정한 기본 보기가 간다(화면의 '기본' 표시).")
 
 
 def _purpose_items(tm: dict) -> list[dict]:
@@ -239,7 +239,11 @@ def _hub_view_body(policy, ents, tm: dict, view: str, muted: set[str]) -> dict:
     sibling — 묶음 보기가 싣지 않는다)과 허브 자체 도구(늘 실린다)는 세지 않는다.
     목적은 `/tools-map` 의 purposes(목적 72개 남짓 — 제목 · 요약 · 단계 이름)만 읽어 화면에 쓸 칸만 내린다 — 목적 묶음 전체를 글로 펴는
     list_tool_apps(by='purpose')(37K 자)는 부르지 않는다(docs/mcp-modernize M3). 트리거 · 질의 예 · 단계 차례는 브라우저로 보내지 않는다."""
-    mode, keys = parse_view(view) or ("full", [])
+    # 고르지 않았으면(또는 저장 값이 틀린 꼴이면) 게이트웨이가 포털 연결에 주는 기본 보기다 — `/tools-map` 의 default_view(docs/token-saving TS-22 — 역할
+    # 「보고서 · 지식」 의 묶음). 그 칸이 없는 옛 게이트웨이는 고르지 않은 사람에게 전체를 준다(종전 그대로).
+    picked = parse_view(view)
+    default = parse_view(tm.get("default_view")) or ("full", [])
+    mode, keys = picked or default
     areas = keys if mode == "bundle" else []
     purposes = keys if mode == "purpose" else []
     roles = {str(a.get("app")): a.get("role") for a in tm.get("apps") or [] if isinstance(a, dict)}
@@ -251,15 +255,15 @@ def _hub_view_body(policy, ents, tm: dict, view: str, muted: set[str]) -> dict:
         need = policy.keys_for_gateway([key])
         return (not need) or bool(set(need) & set(ents.keys))
 
-    def counted(key: str) -> bool:                # 묶음이 싣는 셈 — 형제 허브 사본은 묶음에 들지 않는다(목적 보기는 단계에 있으면 싣는다)
-        return roles.get(key) != "sibling" and usable(key)
+    def counted(key: str, area: str) -> bool:     # 묶음이 싣는 셈 — 형제 허브 사본은 읽기(지식 영역)만 든다(TS-22, 목적 보기는 단계에 있으면 싣는다)
+        return (roles.get(key) != "sibling" or area == "knowledge") and usable(key)
     by_area: dict[str, int] = {}
     unclassified = 0
     names_area = tm.get("areas") or {}
     for name, key in (tm.get("map") or {}).items():
-        if not counted(str(key)):
-            continue
         a = str(names_area.get(name) or "")
+        if not counted(str(key), a):
+            continue
         if a:
             by_area[a] = by_area.get(a, 0) + 1
         else:
@@ -280,7 +284,19 @@ def _hub_view_body(policy, ents, tm: dict, view: str, muted: set[str]) -> dict:
                 "kind": str(it.get("kind") or ""), "apps": [{"app": a, "label": labels.get(a, a)} for a in apps],
                 "live": bool(it.get("live")), "tool_count": len(names), "step_count": len(it.get("steps") or [])}
     known_p = {str(i["key"]) for i in items}
+    # 역할 단추(TS-22) — 게이트웨이 `/tools-map` 의 roles(영역 위의 이름 붙은 묶음). 수는 그 역할 영역들의 내 권한 안 도구 수의 합(영역 칸과 같은 셈)
+    role_opts = []
+    for r in tm.get("roles") or []:
+        if not isinstance(r, dict) or not r.get("key"):
+            continue
+        ra = [str(a) for a in r.get("areas") or [] if str(a) in known]
+        if ra:
+            role_opts.append({"key": str(r["key"])[:32], "label": str(r.get("label") or r["key"])[:60],
+                              "description": str(r.get("description") or "")[:300], "areas": ra, "default": r.get("default") is True,
+                              "tool_count": sum(by_area.get(a, 0) for a in ra)})
     return {"mode": mode, "areas": areas, "unknown_areas": [a for a in areas if a not in known],
+            # 사람이 고른 보기인가 — 아니면 위 mode · areas 는 허브가 주는 기본 보기다(화면이 '기본' 이라고 보인다)
+            "saved": picked is not None, "role_options": role_opts,
             "area_options": [{"area": str(m["area"]), "label": str(m.get("label") or m["area"]),
                               "description": str(m.get("description") or "")[:300], "tool_count": by_area.get(str(m["area"]), 0)}
                              for m in meta],
@@ -528,7 +544,9 @@ def internal_entitlements(request: Request, email: str = Query(min_length=3, max
             "muted_apps": sorted((row or {}).get("hub_muted_apps") or []),
             # 개인 Claude 보기(app/access/hub_view.py 의 글) — 게이트웨이가 개인 PAT 의 tools/list 에만 얹는다(docs/request-1029 E-4). 끄기처럼 선호다.
             # 칸 이름 · 글 꼴을 바꾸면 사람 설정이 조용히 전체로 떨어진다 — 게이트웨이 시험이 hub_view.py 를 읽어 맞댄다.
-            "view": str((row or {}).get("hub_view") or "full")}
+            # 고르지 않은 사람은 빈 글이다(docs/token-saving TS-22) — 게이트웨이가 포털 연결에 기본 묶음을 준다. 종전엔 'full' 을 실어 '전체를 골랐다' 와
+            # 가를 수 없었다(옛 게이트웨이는 빈 글도 전체로 읽는다 — 종전과 같다).
+            "view": str((row or {}).get("hub_view") or "")}
 
 @router.get("/internal/org-taxonomy")
 def internal_org_taxonomy(request: Request, settings: Settings = Depends(get_settings)) -> dict:

@@ -6,15 +6,16 @@ import {
   type HubView,
   type HubViewMode,
   type HubViewPurpose,
+  type HubViewRole,
 } from '../api/access.api';
 import '../styles/tokenpage.css';
 
 const MODES: { mode: HubViewMode; label: string; desc: string }[] = [
-  { mode: 'full', label: '전체', desc: '내 권한 안의 허브 도구를 모두 싣습니다(지금과 같습니다).' },
+  { mode: 'full', label: '전체', desc: '내 권한 안의 허브 도구를 모두 싣습니다.' },
   {
     mode: 'bundle',
     label: '묶음',
-    desc: '고른 영역의 도구 + 정본 허브 읽기 도구 다섯 + 허브 자체 도구를 싣습니다. 형제 허브의 같은 도구 사본은 싣지 않습니다.',
+    desc: '고른 역할 · 영역의 도구 + 정본 허브 읽기 도구 + 허브 자체 도구를 싣습니다. 형제 허브는 읽기 도구만(지식 영역을 고를 때) 싣습니다.',
   },
   {
     mode: 'light',
@@ -108,6 +109,11 @@ export default function HubViewPanel({
         ? purposes.length > 0 && !!data?.purpose_supported
         : true;
   // 여러 앱을 잇는 목적이 먼저, 앱 하나의 길 안내가 뒤 — 각 묶음 안은 게이트웨이 표의 차례 그대로
+  // 기본 묶음을 이루는 역할(보기를 고르지 않은 사람에게 가는 것) — 안내 글에 이름으로 보인다
+  // 옛 포털 창구(역할 이전 판)는 role_options · saved 칸이 없다 — 단추 없이, 고른 보기로 본다(기본 표시를 내지 않는다)
+  const roleOptions = useMemo(() => data?.role_options ?? [], [data]);
+  const isDefault = data?.saved === false;
+  const defaultRoles = useMemo(() => roleOptions.filter((r) => r.default), [roleOptions]);
   const shown = useMemo(() => {
     const rows = (data?.purpose_options ?? []).filter((o) => matches(o, query.trim()));
     return [...rows.filter((o) => o.kind === 'multi'), ...rows.filter((o) => o.kind !== 'multi')];
@@ -116,6 +122,17 @@ export default function HubViewPanel({
   const toggleArea = (area: string) => {
     setSaved(false);
     setAreas((cur) => (cur.includes(area) ? cur.filter((a) => a !== area) : [...cur, area]));
+  };
+
+  // 역할 단추 — 그 역할의 영역이 다 골라져 있으면 켜진 것이고, 누르면 그 영역을 한꺼번에 빼거나 더한다(다른 역할과 겹치는 영역은 없다 — 게이트웨이 표)
+  const roleOn = (r: HubViewRole) => r.areas.length > 0 && r.areas.every((a) => areas.includes(a));
+  const toggleRole = (r: HubViewRole) => {
+    setSaved(false);
+    setAreas((cur) =>
+      roleOn(r)
+        ? cur.filter((a) => !r.areas.includes(a))
+        : [...cur, ...r.areas.filter((a) => !cur.includes(a))],
+    );
   };
 
   const togglePurpose = (key: string) => {
@@ -190,7 +207,11 @@ export default function HubViewPanel({
                   />
                   <span>
                     <b>{m.label}</b>
-                    {data.mode === m.mode && <span className="hub-view-now"> · 지금</span>}
+                    {data.mode === m.mode && (
+                      <span className="hub-view-now">
+                        {isDefault ? ' · 지금(기본)' : ' · 지금'}
+                      </span>
+                    )}
                     <span className="hub-view-desc">{m.desc}</span>
                     {m.mode === 'purpose' && !data.purpose_supported && (
                       <span className="hub-view-desc">
@@ -203,6 +224,36 @@ export default function HubViewPanel({
               );
             })}
           </fieldset>
+          {isDefault && (
+            <p role="status" className="tok-muted hub-view-default">
+              아직 보기를 고르지 않아 허브가 정한 기본 보기가 갑니다
+              {data.mode === 'bundle' && defaultRoles.length > 0
+                ? ` — 「${defaultRoles.map((r) => r.label).join(' · ')}」 묶음입니다`
+                : ''}
+              . 다른 역할 · 영역을 고르거나 전체로 바꿔 저장하면 그 보기로 바뀝니다.
+            </p>
+          )}
+          {mode === 'bundle' && roleOptions.length > 0 && (
+            <div className="hub-view-roles" role="group" aria-label="역할로 고르기">
+              <span className="hub-view-legend">
+                역할로 고르기 — 누르면 그 역할의 영역을 한꺼번에 넣고 뺍니다(여럿 골라도 됩니다)
+              </span>
+              {roleOptions.map((r) => (
+                <button
+                  key={r.key}
+                  type="button"
+                  className={roleOn(r) ? 'hub-view-role is-on' : 'hub-view-role'}
+                  aria-pressed={roleOn(r)}
+                  title={r.description || r.label}
+                  onClick={() => toggleRole(r)}
+                >
+                  <span>{r.label}</span>
+                  <span className="hub-num">{r.tool_count}</span>
+                  {r.default && <span className="hub-view-pkind">기본</span>}
+                </button>
+              ))}
+            </div>
+          )}
           {mode === 'bundle' && (
             <fieldset className="hub-view-areas">
               <legend className="hub-view-legend">

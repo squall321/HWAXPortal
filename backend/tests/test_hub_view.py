@@ -120,16 +120,17 @@ def _put(c, h, mode, areas=()):
     return c.put("/auth/access/view", json={"mode": mode, "areas": list(areas)}, headers=h)
 
 
-def test_보기는_기본이_전체이고_권한_응답에_실린다(env):
-    """끄기와 같은 길 — 권한 응답(게이트웨이가 60초 캐시로 받는다)의 view 칸. 새 사용자는 전체다(지금과 같다 — 결정 Q-9)."""
+def test_보기를_안_고르면_권한_응답은_빈_글이고_기본을_모르는_게이트웨이면_화면은_전체다(env):
+    """끄기와 같은 길 — 권한 응답(게이트웨이가 60초 캐시로 받는다)의 view 칸. 고르지 않은 사람은 빈 글이다 — 게이트웨이가 포털 연결에 기본 묶음을 준다
+    (docs/token-saving TS-22, 종전 결정 Q-9 는 전체였다). 기본 보기(default_view)를 모르는 옛 게이트웨이는 빈 글도 전체로 읽으니 화면도 전체다."""
     c, _ = env
     _login(c, "user@corp.com")
     body = c.get("/auth/access/view").json()
-    assert (body["mode"], body["areas"], body["unknown_areas"], body["view_supported"]) == ("full", [], [], True)
+    assert (body["mode"], body["areas"], body["unknown_areas"], body["view_supported"], body["saved"]) == ("full", [], [], True, False)
     assert "재연결" in body["note"] and "invoke_tool" in body["note"]
     assert f"{HEADER_NAME}: {HEADER_PORTAL}" in body["note"] and "서버" in body["note"], \
         "보기는 청한 연결(포털 배치 · 등록 명령)에만 먹는다 — 내 토큰으로 서버에서 도는 앱 · 스크립트는 늘 전체다(검토 10-31)"
-    assert _ent(c, "user@corp.com")["view"] == "full"
+    assert _ent(c, "user@corp.com")["view"] == "", "고르지 않으면 빈 글 — 'full' 을 실으면 게이트웨이가 '전체를 골랐다' 로 읽어 기본 묶음이 안 걸린다"
 
 
 def test_보기를_모르는_옛_게이트웨이면_저장하되_아직_전체로_돈다고_알린다(env):
@@ -156,20 +157,20 @@ def test_묶음을_고르면_저장되고_게이트웨이_캐시를_깨고_권�
     assert (r.json()["mode"], r.json()["areas"]) == ("bundle", ["voc", "cad"]), "고른 차례 그대로, 겹치면 하나"
     assert ("POST", "/conn-invalidate", {"email": "user@corp.com"}) in gw.calls, "안 깨면 최대 60초 늦게 먹는다"
     assert _ent(c, "user@corp.com")["view"] == "bundle:voc,cad"
-    assert _ent(c, "boss@corp.com")["view"] == "full", "남의 설정에 섞이지 않는다"
+    assert _ent(c, "boss@corp.com")["view"] == "", "남의 설정에 섞이지 않는다"
     assert c.get("/auth/access/view").json()["areas"] == ["voc", "cad"]
     assert _put(c, h, "light", ["cad"]).status_code == 200
     assert _ent(c, "user@corp.com")["view"] == "light", "가벼운 · 전체는 영역을 버린다"
     assert _put(c, h, "FULL").status_code == 200 and _ent(c, "user@corp.com")["view"] == "full"
 
 
-def test_영역_수는_내_권한_안이고_끈_앱_형제_허브_허브_자체는_세지_않는다(env):
+def test_영역_수는_내_권한_안이고_끈_앱_허브_자체는_세지_않고_형제_허브는_읽기만_센다(env):
     """화면이 영역마다 '내 권한 안의 도구 수' 를 보인다 — 묶음 보기가 실제로 싣는 것과 같은 셈이다(권한 없는 앱 · 끈 앱은 어느 보기에도 없고, 형제 허브
-    사본은 묶음에 없으며, 허브 자체 도구는 늘 실린다). 미분류는 어느 묶음에도 들지 않는다(찾기로 닿는다)."""
+    사본은 읽기(지식 영역)만 묶음에 들며(docs/token-saving TS-22), 허브 자체 도구는 늘 실린다). 미분류는 어느 묶음에도 들지 않는다(찾기로 닿는다)."""
     c, _ = env
     h = _login(c, "boss@corp.com")                    # 관리자 — 다 열린다
     counts = {o["area"]: o["tool_count"] for o in c.get("/auth/access/view").json()["area_options"]}
-    assert counts == {"cad": 2, "mesh": 1, "voc": 1, "sim": 1, "knowledge": 1, "system": 0}, counts
+    assert counts == {"cad": 2, "mesh": 1, "voc": 1, "sim": 1, "knowledge": 2, "system": 0}, counts   # 지식 — 정본 하나 + 형제 읽기 하나
     assert c.get("/auth/access/view").json()["unclassified"] == 1
     assert c.put("/auth/access/apps/heax-step_forge", json={"muted": True}, headers=h).status_code == 200
     counts = {o["area"]: o["tool_count"] for o in c.get("/auth/access/view").json()["area_options"]}
@@ -177,8 +178,34 @@ def test_영역_수는_내_권한_안이고_끈_앱_형제_허브_허브_자체�
     _login(c, "user@corp.com")                         # 기본 사용자 — StepForge · SignalForge · SmartTwin 권한이 없다
     body = c.get("/auth/access/view").json()
     counts = {o["area"]: o["tool_count"] for o in body["area_options"]}
-    assert counts == {"cad": 0, "mesh": 0, "voc": 0, "sim": 0, "knowledge": 1, "system": 0} and body["unclassified"] == 0, counts
+    assert counts == {"cad": 0, "mesh": 0, "voc": 0, "sim": 0, "knowledge": 2, "system": 0} and body["unclassified"] == 0, counts
     assert [o["label"] for o in body["area_options"]][:2] == ["CAD", "MESH"], "라벨 · 차례는 게이트웨이 area_meta 그대로"
+
+
+# 역할 묶음(docs/token-saving TS-22)을 아는 게이트웨이 — `/tools-map` 의 roles(영역 위의 이름 붙은 묶음)와 default_view(고르지 않은 사람의 보기 글)
+ROLE_MAP = {**TOOLS_MAP, "default_view": "bundle:knowledge,voc",
+            "roles": [{"key": "worker", "label": "디지털 워커", "description": "형상 · 해석", "areas": ["cad", "mesh", "sim"]},
+                      {"key": "report-knowledge", "label": "보고서 · 지식", "description": "지식", "areas": ["knowledge", "nosuch"], "default": True},
+                      {"key": "empty", "label": "빈 역할", "areas": ["nosuch"]}, "틀린 줄"]}
+
+
+def test_보기를_안_고르면_허브의_기본_묶음을_보이고_역할_단추는_권한_안_수를_센다(env):
+    """고르지 않은 사람에게 게이트웨이가 실제로 주는 것(기본 묶음)을 화면이 '지금' 으로 보인다 — saved 가 거짓이면 기본이다. 역할 단추의 수는 그 역할
+    영역들의 내 권한 안 도구 수의 합이다(영역 칸과 같은 셈 — 형제 허브는 읽기만). 모르는 영역은 단추에서 빼고, 남는 영역이 없는 역할은 버린다."""
+    c, gw = env
+    gw.tools_map = ROLE_MAP
+    h = _login(c, "boss@corp.com")
+    body = c.get("/auth/access/view").json()
+    assert (body["mode"], body["areas"], body["saved"]) == ("bundle", ["knowledge", "voc"], False)
+    roles = {r["key"]: r for r in body["role_options"]}
+    assert list(roles) == ["worker", "report-knowledge"], "모르는 영역만 든 역할 · 틀린 줄은 버린다"
+    assert roles["worker"]["tool_count"] == 2 + 1 + 1 and roles["worker"]["default"] is False
+    assert (roles["report-knowledge"]["areas"], roles["report-knowledge"]["tool_count"], roles["report-knowledge"]["default"]) == (["knowledge"], 2, True)
+    assert _ent(c, "boss@corp.com")["view"] == "", "고르지 않으면 빈 글 — 게이트웨이가 기본 묶음을 준다"
+    r = _put(c, h, "full")
+    assert (r.json()["mode"], r.json()["saved"]) == ("full", True) and _ent(c, "boss@corp.com")["view"] == "full", "전체를 고른 사람은 기본과 갈린다"
+    gw.tools_map = TOOLS_MAP
+    assert c.get("/auth/access/view").json()["role_options"] == [], "역할을 모르는 옛 게이트웨이는 단추가 없다"
 
 
 @pytest.mark.parametrize("mode,areas,why", [("everything", [], "모르는 보기"), ("bundle", [], "하나 이상"), ("bundle", ["nosuch"], "모르는 영역"),
@@ -196,7 +223,7 @@ def test_CSRF_없이는_못_바꾼다(env):
     c, _ = env
     _login(c, "user@corp.com")
     assert c.put("/auth/access/view", json={"mode": "light", "areas": []}).status_code == 403
-    assert _ent(c, "user@corp.com")["view"] == "full"
+    assert _ent(c, "user@corp.com")["view"] == ""
 
 
 def test_게이트웨이에_못_닿으면_모름이다(env):
@@ -205,7 +232,7 @@ def test_게이트웨이에_못_닿으면_모름이다(env):
     gw.down = True
     assert c.get("/auth/access/view").status_code == 502
     assert _put(c, h, "light").status_code == 502, "영역을 확인할 수 없으면 바꾸지 않는다(끄기와 같다)"
-    assert _ent(c, "user@corp.com")["view"] == "full"
+    assert _ent(c, "user@corp.com")["view"] == ""
 
 
 def test_옛_DB_에도_칸이_생긴다(tmp_path):
@@ -315,7 +342,7 @@ def test_모르는_목적과_이_박스에_없는_목적은_받지_않는다(env
     h = _login(c, "user@corp.com")
     r = c.put("/auth/access/view", json={"mode": "purpose", "purposes": purposes}, headers=h)
     assert r.status_code == 400 and why in r.json()["detail"], r.text
-    assert _ent(c, "user@corp.com")["view"] == "full", "거절하면 그대로다"
+    assert _ent(c, "user@corp.com")["view"] == "", "거절하면 그대로다"
 
 
 @pytest.mark.parametrize("tm", [TOOLS_MAP, {**PURPOSE_MAP, "views": ["full", "bundle", "light"]}, {**PURPOSE_MAP, "purposes": {"items": []}}])
@@ -329,7 +356,7 @@ def test_목적_보기를_모르는_게이트웨이면_목적은_저장하지_�
     assert body["purpose_supported"] is False and body["view_supported"] is True
     r = c.put("/auth/access/view", json={"mode": "purpose", "purposes": ["drop-prep"]}, headers=h)
     assert r.status_code == 400 and "목적 보기를 모릅니다" in r.json()["detail"], r.text
-    assert _ent(c, "user@corp.com")["view"] == "full"
+    assert _ent(c, "user@corp.com")["view"] == ""
 
 
 def test_저장해_둔_목적이_표에서_사라지면_알린다(env):
