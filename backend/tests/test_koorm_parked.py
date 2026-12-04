@@ -262,6 +262,87 @@ def test_5_는_멈춰_둔_사본의_로컬_8700_으로_kr_PAT_를_재지_않는�
     assert ("○ DynaForge kr_ PAT 점검 건너뜀" in r.stdout) is (parked and base is None), r.stdout
 
 
+@pytest.fixture
+def fake_koorm():
+    """kr_ PAT 점검이 묻는 두 곳 — /api/v1/operations(살아 있나) · /api/v1/me/tokens(남은 날)."""
+    import datetime as dt
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    state = {"days": None, "tokens_code": 200}
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            if self.path == "/api/v1/operations":
+                code, body = 200, {"success": True, "data": []}
+            elif state["tokens_code"] != 200:
+                code, body = state["tokens_code"], None
+            else:
+                exp = None if state["days"] is None else \
+                    (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=state["days"])).isoformat()
+                code, body = 200, {"success": True, "data": [
+                    {"id": 1, "token_prefix": "kr_test_live", "expires_at": exp, "revoked_at": None}]}
+            raw = b"" if body is None else json.dumps(body).encode()
+            self.send_response(code)
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    state["base"] = f"http://127.0.0.1:{srv.server_address[1]}"
+    yield state
+    srv.shutdown()
+
+
+def _kr_run(tmp_path, base: str, *, renew_fn: bool = True) -> str:
+    portal = tmp_path / "portal"; (portal / "infra").mkdir(parents=True, exist_ok=True)
+    (portal / "infra/.env").write_text("")
+    gw = tmp_path / "gw"; gw.mkdir(exist_ok=True)
+    (gw / "gateway_config.json").write_text('{"heax_registry": {"app_tokens": {"kooremapper_mcp": "kr_test_live_rest"}}}')
+    (gw / "provision-config.sh").write_text("koorm_token_days_left() {\n  :\n}\n" if renew_fn else "# 옛 판\n")
+    r = _bash(f'set -uo pipefail\n. "{LIB}/koorm-parked.sh"\nSELF_REPO="{portal}"; GW_DIR="{gw}"; MISSING="arp"\n'
+              f'find_repo() {{ printf %s "{tmp_path}"; }}\n{_kr_block()}\nprintf "MISSING=[%s]\\n" "$MISSING"', KOORM_BASE=base)
+    assert r.returncode == 0, r.stdout + r.stderr
+    return r.stdout
+
+
+@pytest.mark.parametrize("days,tokens_code,want", [
+    (5.04, 200, "MISSING=[kr_pat(DynaForge:5일 뒤 만료) arp]"),   # 살아 있어도 30일 안쪽이면 재프로비저닝으로 미리 간다
+    (29.04, 200, "MISSING=[kr_pat(DynaForge:29일 뒤 만료) arp]"),
+    (30.04, 200, "MISSING=[arp]"),                                 # 넉넉하다
+    (None, 200, "MISSING=[arp]"),                                  # 만료 없음
+    (5.04, 404, "MISSING=[arp]"),                                  # 목록 창구가 없는 판 — 모르면 종전대로
+])
+def test_5_는_살아_있어도_만료가_가까운_kr_PAT_를_재프로비저닝에_건다(tmp_path, fake_koorm, days, tokens_code, want):
+    """dev 12-03 — 08-17 에 받은 서비스 PAT 가 90일 기본 만료로 11-15 에 끝나 11-29 부터 서비스 호출이 전량 401 이었다."""
+    fake_koorm["days"], fake_koorm["tokens_code"] = days, tokens_code
+    assert want in _kr_run(tmp_path, fake_koorm["base"])
+
+
+def test_5_는_옆_게이트웨이가_옛_판이면_곧_만료를_내지_않는다(tmp_path, fake_koorm):
+    """옛 provision 은 살아 있는 토큰을 갈지 않는다 — 내면 실행마다 재프로비저닝 · 재기동만 헛돈다."""
+    fake_koorm["days"] = 5.04
+    assert "MISSING=[arp]" in _kr_run(tmp_path, fake_koorm["base"], renew_fn=False)
+
+
+def test_5_의_남은_날_셈과_날수는_게이트웨이_provision_과_같다():
+    """둘이 다르면 update-all 이 '곧 만료' 로 재프로비저닝을 걸어도 provision 이 갈지 않아 실행마다 헛돈다(또는 그 반대로 아무도 안 간다)."""
+    prov = ROOT.parent / "HWAXMcpGateway" / "provision-config.sh"
+    if not prov.exists():
+        pytest.skip("게이트웨이 리포가 옆에 없다")
+    src = prov.read_text(encoding="utf-8")
+    if "\nkoorm_token_days_left() {" not in src:
+        pytest.skip("옆의 게이트웨이가 아직 만료 전 재발급이 없는 판이다")
+    py = re.compile(r"python3 -c '\n(import datetime as dt, json, sys\n.*?\n)' ", re.S)
+    blk = _kr_block()
+    assert py.search(blk).group(1) == py.search(src).group(1), "남은 날 셈이 글자까지 같아야 한다"
+    assert re.search(r"\n\s*_KR_RENEW_DAYS=(\d+)\n", blk).group(1) == re.search(r"\nKOORM_RENEW_DAYS=(\d+)\n", src).group(1)
+
+
 def _heal_arm() -> str:
     i = UA.index("        heax-kooremapper_mcp)\n")
     return UA[i:UA.index("        heax-*)\n", i)]

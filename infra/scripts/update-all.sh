@@ -2307,6 +2307,39 @@ PY
       # 업스트림(:8700)이 죽어 있어도 여기로 온다 — 재프로비저닝은 그 경우에도 무해하다
       # (provision 이 발급을 못 하면 기존 값을 그대로 두고 경고만 남긴다).
       MISSING="kr_pat(DynaForge:만료·취소)${MISSING:+ $MISSING}"
+    elif grep -q '^koorm_token_days_left()' "$GW_DIR/provision-config.sh" 2>/dev/null; then
+      # 살아 있어도 만료가 가까우면 재프로비저닝으로 미리 갈아 둔다 — 서비스 PAT 는 기본 90일이라 살아 있는지만 보면 만료 날을 넘겨 조용히 401 이
+      # 된다(dev 12-03: 08-17 에 받은 것이 11-15 에 끝나 11-29 부터 서비스 호출 전량 401). 남은 날 셈은 게이트웨이 provision 의
+      # koorm_token_days_left 와 글자까지 같고 날수도 같다(KOORM_RENEW_DAYS — 시험이 두 원문을 맞댄다). 옆 provision 이 그 함수를 가진 판일 때만 낸다
+      # — 옛 판은 살아 있는 토큰을 갈지 않아 실행마다 재프로비저닝 · 재기동만 헛돈다. 못 읽으면(목록 창구가 없는 판) 종전대로 둔다.
+      _KR_RENEW_DAYS=30
+      _KR_LEFT="$(curl -s -m 8 -H "Authorization: Bearer $_KR_TOK" "${KOORM_BASE:-http://127.0.0.1:8700}/api/v1/me/tokens" 2>/dev/null | python3 -c '
+import datetime as dt, json, sys
+try:
+    rows = json.load(sys.stdin).get("data")
+except Exception:
+    raise SystemExit(0)
+for r in rows if isinstance(rows, list) else []:
+    if isinstance(r, dict) and r.get("token_prefix") == sys.argv[1] and not r.get("revoked_at"):
+        e = r.get("expires_at")
+        if not e:
+            print("none")
+            raise SystemExit(0)
+        try:
+            t = dt.datetime.fromisoformat(str(e).replace("Z", "+00:00"))
+        except ValueError:
+            raise SystemExit(0)
+        t = t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+        print(int((t - dt.datetime.now(dt.timezone.utc)).total_seconds() // 86400))
+        raise SystemExit(0)
+' "${_KR_TOK:0:12}" 2>/dev/null || true)"
+      case "$_KR_LEFT" in
+        ''|none) ;;
+        *) if [ "$_KR_LEFT" -lt "$_KR_RENEW_DAYS" ]; then
+             MISSING="kr_pat(DynaForge:${_KR_LEFT}일 뒤 만료)${MISSING:+ $MISSING}"
+           fi ;;
+      esac
+      unset _KR_LEFT _KR_RENEW_DAYS
     fi
     unset _KR_TOK
   fi
