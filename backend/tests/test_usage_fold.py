@@ -396,6 +396,7 @@ class Remote:
         self.llm: list[dict] = []                 # 사람별 LLM 토큰 줄(에이전트 서버 usage_tokens.rows 의 꼴) — 기간 · 뺄 계정은 아래에서 건다
         self.llm_since: str | None = None
         self.agent_old = False                    # 토큰 칸을 내지 않는 옛 에이전트 서버
+        self.agent_rule = None                    # 에이전트 서버가 싣는 셈 규칙 판(없으면 싣지 않는 옛 서버)
         self.asked: list[tuple[str, dict]] = []
         self.status = {"gateway.test": gateway_status, "agent.test": agent_status}
         self.budget = 20.0
@@ -416,6 +417,8 @@ class Remote:
         if not self.agent_old:
             out["llm"] = [r for r in self.llm if p["since"] <= r["day"] <= p["until"] and r["user"] not in p["exclude"]]
             out["llm_since"] = self.llm_since
+        if self.agent_rule is not None:
+            out["rule"] = self.agent_rule
         return httpx.Response(200, json=out)
 
 
@@ -649,6 +652,29 @@ def test_에이전트_서버_창구의_답을_날마다_접는다(tmp_path):
     assert (got[("dur_s", '{"kind":"default"}')], got[("dur_n", '{"kind":"default"}')]) == (2400.0, 2) and got[("anon_jobs", "")] == 1
     assert _actors(box, "delib") == [("2026-11-19", "a@example.com", "delib", 1, "LAB"), ("2026-11-19", "b@example.com", "delib", 1, "CAEG")], \
         "소속은 잡을 연 때의 값, 없으면 지금 원장의 값"
+
+
+def test_에이전트_서버의_셈_규칙_판이_오르면_닫힌_날도_한_번_다시_접는다(tmp_path):
+    """닫힌 날은 원래 다시 접지 않아, 셈 규칙을 고쳐도(위임 잡 · 이어 돈 잡 — 12-04) 지난 날의 수가 그대로였다. 판은 그 서버의 답으로만 올린다."""
+    box = _box(tmp_path)
+    rem = Remote(tmp_path)
+    d = date(2026, 11, 10)
+    rem.jobs += [{"id": f"j{i}", "job": "default", "status": "done", "started_at": _at(d, 9 + i), "finished_at": _at(d, 10 + i),
+                  "user": "a@example.com", "seats": [], "round": 0} for i in range(2)]
+    key = ("2026-11-10", "jobs", '{"kind":"default","llm":"glm","status":"done"}')
+    _fold(box, handler=rem)
+    assert _daily(box, "agent")[key] == 2 and _folds(box, "agent")["2026-11-10"][0] == 1
+    rem.jobs.pop()                                     # 새 규칙이면 그날 하나다(옛 서버는 둘로 셌다)
+    _fold(box, handler=rem)
+    assert _daily(box, "agent")[key] == 2, "옛 서버(판 없음) — 닫힌 날은 그대로"
+    rem.agent_rule = usage_fold.AGENT_RULE
+    _fold(box, handler=rem)
+    assert _daily(box, "agent")[key] == 1 and _folds(box, "agent")["2026-11-10"][0] == 1, "판이 오른 서버를 처음 만나면 다시 접고 다시 닫는다"
+    rem.jobs.append({"id": "late", "job": "default", "status": "done", "started_at": _at(d, 15), "finished_at": _at(d, 16), "user": "", "seats": [], "round": 0})
+    rem.asked.clear()
+    _fold(box, handler=rem)
+    assert _daily(box, "agent")[key] == 1, "한 번만 — 다음부터 닫힌 날은 다시 접지 않는다"
+    assert len([h for h, _b in rem.asked if h == "agent.test"]) == 1
 
 
 # ── 보존 · 루프 밖 · 기동 ──────────────────────────────────────────────────────────────────────────────────

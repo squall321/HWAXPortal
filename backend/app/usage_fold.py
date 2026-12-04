@@ -83,6 +83,10 @@ EXCLUDE_MAX_REMOTE = 200        # 게이트웨이 · 에이전트 서버 창구�
 # 대화 · 만료로 지운 PAT 만큼 줄기만 해, 닫힌 날의 낸 PAT 이 '사흘째까지 살아남은 PAT' 이 되고 수명 이틀 이하 PAT 은 영영 세지지 않았다).
 _VANISHING = frozenset(("conversations", "conv_owners", "pat_issued"))
 _NGINX_PARTIAL = frozenset(("requests", "people", "unattributed"))
+# 에이전트 서버 셈 규칙의 판(그쪽 usage_rollup.RULE) — 이 판 이상을 내는 서버를 처음 만나면 접어 둔 에이전트 날을 모두 한 번 다시 접는다. 닫힌 날은
+# 원래 다시 접지 않아, 규칙을 고쳐도 지난 날의 수가 그대로였다(12-04 — 위임 잡 · 이어 돈 잡을 센 닫힌 날). 그쪽 원장은 무기한이라 다시 셀 수 있다.
+# 판은 그 서버의 답으로만 올린다 — 포털이 먼저 새 판으로 떠도 옛 서버의 답으로 다시 접고 '다 했다' 로 적지 않는다.
+AGENT_RULE = 2
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS usage_daily (day TEXT NOT NULL, source TEXT NOT NULL, metric TEXT NOT NULL, dims TEXT NOT NULL DEFAULT '',"
@@ -91,6 +95,7 @@ SCHEMA = (
     " affiliation TEXT NOT NULL DEFAULT '', PRIMARY KEY (day, email, source)) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS usage_fold (day TEXT NOT NULL, source TEXT NOT NULL, folded_at INTEGER NOT NULL, final INTEGER NOT NULL,"
     " ex TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', PRIMARY KEY (day, source)) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS usage_rule (source TEXT PRIMARY KEY, rule INTEGER NOT NULL) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS usage_llm_daily (day TEXT NOT NULL, email TEXT NOT NULL, kind TEXT NOT NULL, model TEXT NOT NULL,"
     " calls INTEGER NOT NULL, unknown INTEGER NOT NULL, tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, cache_read INTEGER NOT NULL,"
     " affiliation TEXT NOT NULL DEFAULT '', PRIMARY KEY (day, email, kind, model)) WITHOUT ROWID",
@@ -586,6 +591,10 @@ async def _fold_remote(settings: Settings, source: str, now: float, ex: list[str
             # 그쪽이 이어 접으므로 다시 묻는다.
             behind = str(resp.get("scanned_through") or "")[:16].replace("T", " ")
             continue
+        rule = resp.get("rule")
+        if (not gateway and isinstance(rule, int) and not isinstance(rule, bool) and rule >= AGENT_RULE
+                and await asyncio.to_thread(_rule_reset, settings, source, AGENT_RULE)):
+            continue                                    # 접어 둔 날을 다시 접을 날로 돌렸다 — 다시 고른다
         if days is None:
             # 그쪽 원장의 첫 날 — 에이전트 서버는 잡 원장과 토큰 기록 가운데 이른 쪽이다(잡이 하나도 없어도 토큰은 있을 수 있다)
             marks = ([(resp.get("audit") or {}).get("first_day")] if gateway
@@ -602,6 +611,26 @@ async def _fold_remote(settings: Settings, source: str, now: float, ex: list[str
     if behind:
         raise FoldError(f"{who}가 원장을 아직 접는 중이다({behind} 까지 접었다) — 다 접으면 채워진다(다음에 잇는다)")
     raise FoldError(f"{who}의 날을 아직 다 채우지 못했다 — 접은 데까지 채웠고 다음에 잇는다")
+
+
+def _rule_reset(settings: Settings, source: str, rule: int) -> bool:
+    """그 원천의 셈 규칙 판이 올랐으면 접어 둔 날을 모두 다시 접을 날로 돌린다(닫힘을 풀고 접은 때를 지운다) → 돌린 날이 있나. 판은 한 번만 올린다."""
+    with closing(connect(settings)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            got = conn.execute("SELECT rule FROM usage_rule WHERE source = ?", (source,)).fetchone()
+            if got is not None and got[0] >= rule:
+                conn.execute("COMMIT")
+                return False
+            n = conn.execute("UPDATE usage_fold SET final = 0, folded_at = 0 WHERE source = ? AND day != '*'", (source,)).rowcount
+            conn.execute("INSERT OR REPLACE INTO usage_rule VALUES (?, ?)", (source, rule))
+            conn.execute("COMMIT")
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+    if n:
+        logger.info("이용 통계 — %s 셈 규칙이 %d 판이 되어 접어 둔 날 %d 개를 한 번 다시 접는다", source, rule, n)
+    return n > 0
 
 
 def _prune(settings: Settings, now: float) -> int:
