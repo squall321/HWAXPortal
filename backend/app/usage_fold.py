@@ -78,6 +78,11 @@ AGENT_TIMEOUT_S = 60.0
 REPEAT_EVERY = 24               # 같은 실패가 이어질 때 다시 적는 간격(도는 횟수)
 PATH = "/usage-rollup"
 NOCOVER = FOLD_NOCOVER          # 정문 로그가 그날을 덮지 않는다(회전으로 사라졌다) — 접은 기록만 두고 값은 없다
+EXCLUDE_MAX_REMOTE = 200        # 게이트웨이 · 에이전트 서버 창구가 받는 뺄 계정 수의 위쪽(두 쪽 usage_rollup.EXCLUDE_MAX) — 넘기면 그쪽이 4xx 로 거절한다
+# 포털 원장에서 지워지기만 하는 수 — 닫기 전 사흘 동안 다시 접을 때 앞서 접은 값보다 줄지 않게 한다(12-04 반대 검토 — 늦게 들어오는 줄은 없고 지운
+# 대화 · 만료로 지운 PAT 만큼 줄기만 해, 닫힌 날의 낸 PAT 이 '사흘째까지 살아남은 PAT' 이 되고 수명 이틀 이하 PAT 은 영영 세지지 않았다).
+_VANISHING = frozenset(("conversations", "conv_owners", "pat_issued"))
+_NGINX_PARTIAL = frozenset(("requests", "people", "unattributed"))
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS usage_daily (day TEXT NOT NULL, source TEXT NOT NULL, metric TEXT NOT NULL, dims TEXT NOT NULL DEFAULT '',"
@@ -127,6 +132,9 @@ class DayFold:
     actors: list[tuple[str, str, int, str]] = field(default_factory=list)
     llm: list[tuple] = field(default_factory=list)    # (이메일, 종류, 모델, 호출, 모름, 입력, 출력, 캐시 읽기, 소속) — 에이전트 서버 원천만
     note: str = ""
+    # 다시 접을 때 앞서 접은 값보다 줄이지 않을 지표 · 사람 줄 — 같은 뺄 계정 목록으로 접은 날에만 건다(목록이 바뀌면 줄어드는 것이 맞다)
+    keep_max: frozenset = frozenset()
+    keep_max_actors: bool = False
 
 
 def dims_text(dims: dict) -> str:
@@ -180,6 +188,18 @@ def write_day(conn: sqlite3.Connection, source: str, day: str, fold: DayFold, *,
         a[1] = aff or a[1]
     conn.execute("BEGIN IMMEDIATE")
     try:
+        prev = conn.execute("SELECT ex FROM usage_fold WHERE day = ? AND source = ?", (day, source)).fetchone()
+        if prev is not None and prev[0] == fp and fold.keep_max:
+            marks = ",".join("?" * len(fold.keep_max))
+            for m, d, v in conn.execute(f"SELECT metric, dims, value FROM usage_daily WHERE day = ? AND source = ? AND metric IN ({marks})",  # noqa: S608
+                                        (day, source, *sorted(fold.keep_max))):
+                rows[(m, d)] = max(rows.get((m, d), 0.0), v)
+        if prev is not None and prev[0] == fp and fold.keep_max_actors:
+            for e, k, n, aff in conn.execute(f"SELECT email, source, n, affiliation FROM usage_actor_daily WHERE day = ? AND {_ACTOR_WHERE[source]}",  # noqa: S608
+                                             (day,)):
+                a = actors.setdefault((e, k), [0, ""])
+                a[0] = max(a[0], n)
+                a[1] = a[1] or aff
         conn.execute("DELETE FROM usage_daily WHERE day = ? AND source = ?", (day, source))
         conn.executemany("INSERT INTO usage_daily VALUES (?, ?, ?, ?, ?)", [(day, source, m, d, v) for (m, d), v in rows.items() if v])
         conn.execute(f"DELETE FROM usage_actor_daily WHERE day = ? AND {_ACTOR_WHERE[source]}", (day,))  # noqa: S608 — 고정 글자
@@ -238,8 +258,9 @@ def _portal_first(settings: Settings) -> str | None:
 
 
 def portal_days(settings: Settings, days: list[str], ex: list[str]) -> dict[str, DayFold]:
-    """포털 원장에서 그 날들을 센다 — 사람 줄(login · chat · tile — 뺄 계정은 읽을 때 뺀다)과 사라지는 수(새 대화 · 낸 PAT — 접을 때 뺀다)."""
-    out = {d: DayFold() for d in days}
+    """포털 원장에서 그 날들을 센다 — 사람 줄(login · chat · tile — 뺄 계정은 읽을 때 뺀다)과 사라지는 수(새 대화 · 낸 PAT — 접을 때 뺀다).
+    사라지는 수는 다시 접을 때 앞서 접은 값보다 줄지 않는다(_VANISHING)."""
+    out = {d: DayFold(keep_max=_VANISHING) for d in days}
     if not days:
         return out
     lo, hi = _midnight(date.fromisoformat(days[0])), _midnight(date.fromisoformat(days[-1]) + timedelta(days=1))
@@ -514,6 +535,9 @@ def _fold_nginx(settings: Settings, now: float, ex: list[str], fp: str, service_
     first = min(done) if done else (today - timedelta(days=NGINX_KEEP_DAYS)).isoformat()
     days = due_days(done, first, today, fp, refold_ex=False, floor=today - timedelta(days=NGINX_KEEP_DAYS))
     folds, earliest, failed = nginx_days(settings, days, ex, service_ids)
+    if earliest is None and failed:
+        # 로그를 하나도 읽지 못했다(권한 · 입출력) — '덮지 않음' 으로 지난 날을 닫으면 고친 뒤에도 다시 세지 않는다(12-04 반대 검토). 실패로 남긴다.
+        raise FoldError(f"정문 접근 로그 파일 {failed}개를 하나도 읽지 못했다(권한 · 입출력) — 고치면 다음 접기에 채워진다")
     keep: dict[str, DayFold] = {}
     for d, f in folds.items():
         start = _midnight(date.fromisoformat(d))
@@ -522,8 +546,9 @@ def _fold_nginx(settings: Settings, now: float, ex: list[str], fp: str, service_
                 keep[d] = DayFold(note=NOCOVER)
             continue
         if start < earliest:
-            if d in done and done[d][3] != NOCOVER:     # 앞이 잘린 날을 다시 세면 줄어든다 — 앞서 접은 값을 둔다
-                continue
+            # 로그가 이날 중간부터 있다 — 회전으로 앞이 잘린 날이면 다시 셀 때 줄고, 로그가 막 시작한 날이면 는다. 건너뛰면 처음 접은 값으로 굳고
+            # 닫히지도 않았다(12-04 반대 검토). 앞서 접은 값과 큰 쪽을 적는다 — 잘려도 줄지 않고, 시작한 날은 자라며 사흘째에 닫힌다.
+            f.keep_max, f.keep_max_actors = _NGINX_PARTIAL, True
             f.note = "일부만 — 정문 로그가 이날 중간부터 있다"
         if failed:
             f.note = (f.note + " · " if f.note else "") + f"로그 파일 {failed}개를 끝까지 못 읽었다"
@@ -539,6 +564,9 @@ async def _fold_remote(settings: Settings, source: str, now: float, ex: list[str
     gateway = source == "gateway"
     base = (getattr(settings, "mcp_gateway_url", "") if gateway else getattr(settings, "agent_server_url", "")) or ""
     who = "게이트웨이" if gateway else "에이전트 서버"
+    if len(ex) > EXCLUDE_MAX_REMOTE:
+        # 그쪽 창구가 4xx 로 거절해 'HTTP 400 · 422' 만 남고 까닭이 보이지 않았다(12-04 반대 검토). 목록을 잘라 보내면 뺄 계정이 통계에 든다.
+        raise FoldError(f"뺄 계정(USAGE_EXCLUDE_ACCOUNTS)이 {len(ex)}개다 — {who} 창구는 {EXCLUDE_MAX_REMOTE}개까지 받는다. 목록을 줄이면 다음 접기에 채워진다")
     written, first_known, behind = 0, None, ""
     for _ in range(REMOTE_ASKS):
         done = await asyncio.to_thread(_state, settings, source)

@@ -1105,6 +1105,7 @@ def _parse_sse_frame(frame: str) -> tuple[str, dict] | None:
 # (models — 에이전트 서버가 턴 끝에 낸다)만 읽어 chat_done 감사 줄에 싣는다. 본문은 건드리지 않고(바이트 그대로 넘긴다) 글 · 질의는 싣지 않는다.
 _TURN_MODELS_MAX = 8
 _TURN_MODEL_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}")
+_TURN_ERR_OK = re.compile(r"[a-z][a-z0-9_]{0,39}")      # 에이전트 서버 오류 사건의 code 꼴(agent_error · tool_loop_limit · delib_paused …)
 
 
 class _TurnProbe:
@@ -1116,6 +1117,7 @@ class _TurnProbe:
         self.skip = False
         self.seen: set[str] = set()
         self.models: list[str] = []
+        self.error = ""             # 스트림 안의 오류 사건(event: error)의 code — 에이전트 서버는 HTTP 200 스트림 안에서 error → done 으로 턴을 끝낸다
 
     def feed(self, chunk: bytes) -> None:
         try:
@@ -1139,7 +1141,13 @@ class _TurnProbe:
         if not head.startswith(b"event:"):
             return
         evt = head[6:].strip()
-        if evt in (b"think", b"delib"):
+        if evt == b"error":
+            # 오류로 끝난 턴을 chat_done ok 로 적었다(12-04 반대 검토 — 이용 통계의 끝난 턴 · 종류가 실패를 셌다). code 는 정해진 꼴만 싣는다.
+            self.error = "error"
+            if rest.startswith(b"data:"):
+                code = json.loads(rest[5:].decode("utf-8", "replace")).get("code")
+                self.error = code if isinstance(code, str) and _TURN_ERR_OK.fullmatch(code) else "error"
+        elif evt in (b"think", b"delib"):
             self.seen.add(evt.decode())
         elif evt == b"meta" and rest.startswith(b"data:"):
             models = json.loads(rest[5:].decode("utf-8", "replace")).get("models")
@@ -1520,7 +1528,11 @@ async def _relay_stream(
                                   "message": "agent server unreachable"})
         yield sse_event("done", {})
         return
-    audit.record(principal=principal.subject, event="chat_done", chat_id=chat_id, status="ok", meta=probe.meta(routine))
+    if probe.error:
+        audit.record(principal=principal.subject, event="chat_error", chat_id=chat_id, status="error",
+                     meta={"reason": "agent_error_event", "code": probe.error, **probe.meta(routine)})
+    else:
+        audit.record(principal=principal.subject, event="chat_done", chat_id=chat_id, status="ok", meta=probe.meta(routine))
 
 
 @router.get("/artifacts/{name}")

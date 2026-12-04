@@ -90,6 +90,24 @@ def test_모델_표지가_없으면_종류만_적고_이상한_이름은_싣지_
     assert len(_done(recs)["meta"]["models"]) == routes._TURN_MODELS_MAX
 
 
+@pytest.mark.parametrize(("frames", "code", "kind"), [
+    ([_sse("token", {"delta": "x"}), _sse("error", {"code": "agent_error", "message": "LLM 연결 실패"}), _sse("done", {})], "agent_error", "chat"),
+    ([_sse("error", {"code": "delib_paused", "message": "점검 중"}), _sse("done", {})], "delib_paused", "chat"),
+    ([_sse("delib", {"kind": "stage"}), _sse("error", {"code": "chair_failed", "message": "x"}), _sse("done", {})], "chair_failed", "delib"),
+    ([_sse("error", {"message": "심의 오류: 비밀 화두"}), _sse("done", {})], "error", "chat"),               # code 가 없는 옛 꼴
+    ([_sse("error", {"code": "<script>비밀", "message": "x"}), _sse("done", {})], "error", "chat"),          # 꼴이 다른 code 는 싣지 않는다
+])
+def test_스트림_안의_오류로_끝난_턴은_끝난_턴이_아니라_오류로_적는다(frames, code, kind):
+    """에이전트 서버는 HTTP 200 스트림 안에서 error → done 으로 턴을 끝낸다 — chat_done ok 로 적어 이용 통계가 실패를 끝난 턴으로 셌다(12-04 반대 검토)."""
+    for chunk in (None, 7):
+        out, recs = _relay(frames, chunk=chunk)
+        assert out == b"".join(frames), "넘기는 바이트는 그대로다"
+        ends = [r for r in recs if r["event"] != "chat_start"]
+        assert [r["event"] for r in ends] == ["chat_error"], chunk
+        assert ends[0]["status"] == "error" and ends[0]["meta"] == {"reason": "agent_error_event", "code": code, "kind": kind}
+        assert "비밀" not in json.dumps(recs, ensure_ascii=False)
+
+
 def test_읽다_실패해도_답은_그대로_흐르고_끝남은_적힌다(monkeypatch):
     def boom(self, frame):
         raise RuntimeError("통계 칸을 읽다 터졌다")

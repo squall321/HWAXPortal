@@ -130,8 +130,9 @@ def test_다시_접을_날은_오늘과_닫히지_않은_날과_빈_날이다():
     assert len(far) == 400 and far[-1] == "2026-11-20", "되채우기는 400일 안에서만"
 
 
-def test_끝난_날은_사흘째에_닫고_닫힌_날은_지워진_줄로_줄지_않는다(tmp_path):
-    """사라지는 원천(지운 대화)을 접어 두는 까닭이다 — 닫히기 전에는 다시 세고, 닫힌 뒤에는 그 수를 지킨다."""
+def test_끝난_날은_사흘째에_닫고_사라지는_수는_닫히기_전에도_지워진_줄로_줄지_않는다(tmp_path):
+    """사라지는 원천(지운 대화)을 접어 두는 까닭이다 — 포털 원장에는 늦게 들어오는 줄이 없어 다시 접기는 줄을 잃기만 한다. 닫히기 전에도 앞서 접은
+    값보다 줄지 않고(12-04 반대 검토), 닫힌 뒤에는 다시 세지 않는다."""
     box = _box(tmp_path)
     day = date(2026, 11, 17)
     for i in range(3):
@@ -141,13 +142,45 @@ def test_끝난_날은_사흘째에_닫고_닫힌_날은_지워진_줄로_줄지
     assert _daily(box, "portal", "conversations")[key] == 3 and _folds(box, "portal")["2026-11-17"][0] == 0
     box.sql("conv", "DELETE FROM conversations WHERE id = ?", [("c0",)])
     _fold(box, _at(date(2026, 11, 19)))
-    assert _daily(box, "portal", "conversations")[key] == 2, "닫히기 전에는 다시 센다"
+    assert _daily(box, "portal", "conversations")[key] == 3, "닫히기 전에 다시 접어도 지운 대화만큼 줄지 않는다"
+    _conv(box, "c9", "a@example.com", int(_at(day, 22)))                # 늦게 든 줄은 없지만, 있다면 는다(큰 쪽)
     _fold(box, _at(date(2026, 11, 20)))
+    assert _daily(box, "portal", "conversations")[key] == 3, "지운 하나 · 더한 하나 — 다시 센 3 과 앞 값 3 의 큰 쪽"
     assert _folds(box, "portal")["2026-11-17"][0] == 1, "사흘째(끝난 날 + 앞 이틀)에 닫는다"
     box.sql("conv", "DELETE FROM conversations WHERE id = ?", [("c1",)])
     _fold(box, _at(date(2026, 11, 21)))
     _fold(box, _at(date(2026, 11, 25)))
-    assert _daily(box, "portal", "conversations")[key] == 2, "닫힌 날은 다시 세지 않는다"
+    assert _daily(box, "portal", "conversations")[key] == 3, "닫힌 날은 다시 세지 않는다"
+
+
+def test_수명이_짧아_닫기_전에_지워진_PAT_도_낸_날에_남는다(tmp_path):
+    """만료 PAT 은 저장소가 지운다 — 다시 접을 때마다 줄어 닫힌 날의 낸 PAT 이 '사흘째까지 살아남은 PAT' 이 됐다(12-04 반대 검토)."""
+    box = _box(tmp_path)
+    day = date(2026, 11, 17)
+    t = int(_at(day, 9))
+    box.sql("tokens", "INSERT INTO pat (jti, sub, email, name, aud, scopes, created, exp, revoked, parent_jti) VALUES (?, ?, ?, 'n', '[]', '[]', ?, ?, 0, ?)",
+            [("p1", "a@example.com", "a@example.com", t, t + 86400, None), ("x1", "a@example.com", "a@example.com", t, t + 86400, "p1"),
+             ("p2", "a@example.com", "a@example.com", t, t + 86400 * 90, None)])
+    _fold(box, _at(day, 23, 30))
+    box.sql("tokens", "DELETE FROM pat WHERE jti = ?", [("p1",), ("x1",)])           # 만료로 지웠다
+    _fold(box, _at(date(2026, 11, 19), 0, 30))
+    _fold(box, _at(date(2026, 11, 20), 1))
+    got = _daily(box, "portal", "pat_issued")
+    assert (got[("2026-11-17", "pat_issued", '{"kind":"personal"}')], got[("2026-11-17", "pat_issued", '{"kind":"exchanged"}')]) == (2, 1)
+    assert _folds(box, "portal")["2026-11-17"][0] == 1
+
+
+def test_뺄_계정_목록이_바뀐_날은_닫기_전_다시_접기에서_줄어드는_것이_맞다(tmp_path):
+    box = _box(tmp_path)
+    day = date(2026, 11, 18)
+    for i, who in enumerate(("tester@example.com", "real@example.com")):
+        _conv(box, f"c{i}", who, int(_at(day, 9)) + i)
+    key = ("2026-11-18", "conversations", '{"kind":"chat","source":"web"}')
+    _fold(box, _at(day, 20))
+    assert _daily(box, "portal", "conversations")[key] == 2
+    box.s = box.s.model_copy(update={"usage_exclude_accounts": "tester@example.com"})
+    _fold(box, _at(date(2026, 11, 19)))
+    assert _daily(box, "portal", "conversations")[key] == 1, "앞 값과 큰 쪽을 잡는 것은 같은 목록으로 접은 날뿐이다"
 
 
 def test_다시_접어도_같은_줄이다(tmp_path):
@@ -288,6 +321,55 @@ def test_정문_로그가_덮지_않는_날은_값_없이_그렇다고만_적고
     _fold(box, _at(date(2026, 11, 21)))                                 # 회전으로 11-19 의 앞 줄이 사라졌다
     assert _daily(box, "nginx")[key] == 2, "앞이 잘린 로그로 다시 세어 줄이지 않는다"
     assert _daily(box, "nginx")[("2026-11-21", "requests", '{"service":"portal"}')] == 1
+
+
+def test_정문_로그가_이날_중간에_시작했으면_그날은_자라고_사흘째에_닫힌다(tmp_path):
+    """새 박스 · 로그 자리를 옮긴 첫 날 — 처음 접은 값으로 굳고 닫히지도 않아 매시간 로그 전부를 다시 읽었다(12-04 반대 검토)."""
+    box = _box(tmp_path)
+    box.sql("audit", "INSERT INTO access_log (ts, email, event, service, uid, detail) VALUES (?, 'a@example.com', 'login', 'portal', 'uid-aaaa', 'sso')",
+            [(int(_at(date(2026, 11, 1))),)])
+    d = date(2026, 11, 19)
+    _nginx_log(box, _ngx(_at(d, 10), "/", "uid-aaaa"), mtime=_at(d, 10, 30))
+    _fold(box, _at(d, 10, 30))
+    key = ("2026-11-19", "requests", '{"service":"portal"}')
+    assert _daily(box, "nginx")[key] == 1
+    _nginx_log(box, *[_ngx(_at(d, 11 + i), "/", "uid-aaaa") for i in range(6)], mtime=_at(d, 17, 30))
+    _fold(box, _at(d, 17, 30))
+    assert _daily(box, "nginx")[key] == 7, "그날의 줄이 늘면 다시 센 값을 적는다"
+    assert [n for day, _e, _s, n, _a in _actors(box, "nginx") if day == "2026-11-19"] == [7]
+    _fold(box, _at(date(2026, 11, 22)))
+    f = _folds(box, "nginx")["2026-11-19"]
+    assert f[0] == 1 and "일부만" in f[2], "사흘째에 닫힌다"
+
+
+def test_정문_로그를_하나도_못_읽으면_덮지_않음으로_닫지_않고_실패로_남긴다(tmp_path):
+    box = _box(tmp_path)
+    p = _nginx_log(box, _ngx(_at(date(2026, 11, 19), 9), "/", "-"))
+    p.chmod(0)
+    try:
+        if os.access(p, os.R_OK):
+            pytest.skip("권한을 무시하는 사용자(root)로 돈다")
+        out = _fold(box)
+        assert "하나도 읽지 못했다" in out["nginx"]["error"]
+        assert [d for d in _folds(box, "nginx") if d != "*"] == [], "지난 날을 '덮지 않음' 으로 적어 닫지 않는다"
+    finally:
+        p.chmod(0o644)
+    _fold(box)
+    assert _daily(box, "nginx")[("2026-11-19", "unattributed", "")] == 1, "고친 뒤 그 날을 센다"
+
+
+def test_뺄_계정이_창구_상한을_넘으면_그_까닭을_남긴다(tmp_path):
+    many = ",".join(f"t{i}@example.com" for i in range(usage_fold.EXCLUDE_MAX_REMOTE + 1))
+    box = _box(tmp_path, usage_exclude_accounts=many)
+    seen: list = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(400, json={"error": "x"})
+    out = _fold(box, handler=handler)
+    for src in ("gateway", "agent"):
+        assert f"{usage_fold.EXCLUDE_MAX_REMOTE}개까지" in out[src]["error"], src
+    assert seen == [], "잘라 보내지 않는다(뺄 계정이 통계에 든다) — 묻지 않는다"
 
 
 def test_정문_로그가_없으면_그_원천만_까닭을_남기고_다른_원천은_접는다(tmp_path):

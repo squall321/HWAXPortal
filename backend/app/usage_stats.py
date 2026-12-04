@@ -598,15 +598,17 @@ def _fold_status(c: sqlite3.Connection, x: _Ctx) -> dict:
     rows = []
     for source, label in FOLD_SOURCES:
         m = _fold_meta(c, x, source)
-        days, other, closed = c.execute("SELECT COUNT(*), SUM(ex != ?), MAX(CASE WHEN final = 1 THEN day END) FROM usage_fold"
-                                        " WHERE source = ? AND day != '*' AND note != ?", (fp, source, FOLD_NOCOVER)).fetchone()
+        # 다른 목록으로 접은 날은 다시 접는 창(오늘까지 MAX_DAYS 일) 안의 것만 센다 — 그 밖의 날은 다시 접지 않아 영영 0 이 되지 않았다(12-04 반대 검토)
+        lo = (datetime.fromtimestamp(x.now, KST).date() - timedelta(days=MAX_DAYS - 1)).isoformat()
+        days, other, closed = c.execute("SELECT COUNT(*), SUM(ex != ? AND day >= ?), MAX(CASE WHEN final = 1 THEN day END) FROM usage_fold"
+                                        " WHERE source = ? AND day != '*' AND note != ?", (fp, lo, source, FOLD_NOCOVER)).fetchone()
         rows.append({"source": source, "label": label, "first_day": m["first"], "last_day": m["last"], "closed_through": closed,
                      "days": days or 0, "other_list_days": other or 0, "attempt_at": m["attempt_at"], "error": m["error"]})
     return {"rows": rows,
             "note": "날마다 접어 둔 표의 상태다. 오늘은 돌 때마다 다시 접고, 끝난 날은 사흘 동안 날마다 한 번 다시 접은 뒤 닫는다(closed_through — 닫힌 "
                     "날은 다시 세지 않아 그 뒤에 지워진 대화 · PAT · 정문 로그로 줄지 않는다). error 는 그 원천의 마지막 접기가 실패한 까닭이다 — "
-                    "그동안 그 칸은 앞서 접은 데까지만 보인다. other_list_days 는 지금과 다른 뺄 계정 목록으로 접은 날 수다(게이트웨이 · 에이전트 "
-                    "서버는 다음 접기에 다시 접고, 포털 · 정문 쪽 닫힌 날은 그대로 둔다)."}
+                    "그동안 그 칸은 앞서 접은 데까지만 보인다. other_list_days 는 지금과 다른 뺄 계정 목록으로 접은 날 수다(다시 접는 창인 오늘까지 "
+                    f"{MAX_DAYS}일 안 — 게이트웨이 · 에이전트 서버는 다음 접기에 다시 접고, 포털 · 정문 쪽 닫힌 날은 그대로 둔다)."}
 
 
 def _active(c: sqlite3.Connection, x: _Ctx) -> dict:

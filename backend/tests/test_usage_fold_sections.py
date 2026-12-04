@@ -2,6 +2,7 @@
 #
 # 한 장면(원장 · 게이트웨이 감사 · 잡 원장 · 정문 로그)을 임시 폴더에 만들고 실제 접기로 접은 뒤 관리자 통계 한 판을 지어 본다. 계정은 example.com 만 쓴다.
 import json
+import sqlite3
 from contextlib import closing
 from datetime import date
 
@@ -125,6 +126,9 @@ def test_사람_줄의_뺄_계정은_다시_접지_않아도_읽을_때_빠진�
     assert _sec(box, "mcp_daily")["totals"]["people"] == 1 and _sec(box, "ra_drafts")["totals"]["people"] == 0
     status = _by(_sec(box, "fold_status"), "source")
     assert status["gateway"]["other_list_days"] == 3 and status["portal"]["other_list_days"] == 4, "어느 목록으로 접었는지 화면이 안다"
+    with closing(sqlite3.connect(box.paths["audit"])) as c, c:       # 다시 접는 창(400일) 밖의 날은 다시 접지 않는다 — 세지 않는다(12-04 반대 검토)
+        c.execute("INSERT INTO usage_fold VALUES ('2025-01-01', 'gateway', 0, 1, '', '')")
+    assert _by(_sec(box, "fold_status"), "source")["gateway"]["other_list_days"] == 3
     assert "접을 때의 목록" in box.build(days=7, now=NOW)["excluded"]["note"]
 
 
