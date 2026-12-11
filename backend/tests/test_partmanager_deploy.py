@@ -24,6 +24,7 @@ mark_stale() { echo "STALE"; }
 """ + block
     return subprocess.run(["bash", "-c", script], text=True, capture_output=True, timeout=15,
                           env={"PATH": os.environ["PATH"], "HOME": str(repo.parent), "PM_DIR": str(repo),
+                               "PORTAL_DIR": str(repo.parent / "HWAXPortal"),
                                "RESTART": "0", "REMOTE_ALIAS": "Demo:", "RCLONE_BIN": "/bin/rclone", **env})
 
 
@@ -46,6 +47,25 @@ def test_stack_skips_partmanager_until_configured(tmp_path):
     (tmp_path / "deploy/hwax").mkdir(parents=True)
     (tmp_path / "deploy/hwax/.env").touch()
     assert services["enabled_here"](pm)
+
+
+def test_build_inherits_only_portal_drive_alias(tmp_path):
+    repo = tmp_path / "PartManager"
+    path = repo / "deploy/hwax"
+    path.mkdir(parents=True)
+    (path / "build-to-drive.sh").write_text(
+        'echo "${PM_DRIVE_REMOTE:-${RCLONE_REMOTE:-none}}"\n'
+        '[[ "$PATH" == *":$PORTAL_DIR/infra/bin" ]]\n')
+    infra = tmp_path / "HWAXPortal/infra"
+    infra.mkdir(parents=True)
+    (infra / ".env").write_text(
+        'HWAX_DRIVE_REMOTE=Old:images\nexit 27\nexport HWAX_DRIVE_REMOTE="Demo:HWAXPortal/images"\n')
+    inherited = _run_block(BUILD, repo)
+    assert inherited.returncode == 0 and inherited.stdout.strip() == "Demo", inherited
+    explicit = _run_block(BUILD, repo, RCLONE_REMOTE="Other")
+    assert explicit.stdout.strip() == "Other"
+    custom = _run_block(BUILD, repo, PM_DRIVE_REMOTE="PM:dist")
+    assert custom.stdout.strip() == "PM:dist"
 
 
 def test_build_error_propagates(tmp_path):

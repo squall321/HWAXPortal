@@ -15,6 +15,8 @@ PartManager 화면 둘은 `PM_BASE_PATH=/partmanager/` 로 빌드된다. 코드�
 
 앱만 다시 보낼 때는 `partmanager` 만 지정한다. 두 저장소의 상위 폴더가 다르면 빌드·배포 명령에 `PM_DIR` 로 PartManager 저장소를 지정한다.
 
+빌드 시 PartManager의 `PM_DRIVE_REMOTE`, 셸의 `RCLONE_REMOTE`, 포털 `infra/.env` 의 `HWAX_DRIVE_REMOTE` 에 적힌 별칭 순으로 사용한다. 포털 설정이 `Demo:HWAXPortal/images` 이면 앱 배포물은 `Demo:PartManager/dist` 로 간다.
+
 ## 2. cae00 준비
 
 1. Apptainer와 rclone, 두 저장소의 git 읽기 권한을 확인한다. PartManager 저장소는 추적 파일에 수정이 없는 `main` 을 사용한다.

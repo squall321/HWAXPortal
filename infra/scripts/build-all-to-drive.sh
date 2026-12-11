@@ -115,7 +115,14 @@ fi
 if want partmanager; then
   if [ -n "$PM_DIR" ] && [ -f "$PM_DIR/deploy/hwax/build-to-drive.sh" ]; then
     hr "PartManager — 본 화면과 TF 화면 + 앱·DB 이미지 → Drive"
-    ( cd "$PM_DIR"
+    ( # 포털 설정을 소싱하지 않고 원격 별칭만 빌린다. PartManager 가 자체 경로를 정한다.
+      if [ -z "${RCLONE_REMOTE:-}" ] && [ -r "$PORTAL_DIR/infra/.env" ]; then
+        RCLONE_REMOTE="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?HWAX_DRIVE_REMOTE=[[:space:]]*//p' "$PORTAL_DIR/infra/.env" |
+          tail -1 | cut -s -d: -f1 | tr -d "\"'")"
+        export RCLONE_REMOTE
+      fi
+      export PATH="$PATH:$PORTAL_DIR/infra/bin"
+      cd "$PM_DIR"
       bash deploy/hwax/build-to-drive.sh )
   else
     echo "  ○ PartManager 빌드 생략 — PartManager 리포와 deploy/hwax/build-to-drive.sh 확인(PM_DIR)"
