@@ -6,7 +6,7 @@
   · usage_daily(day, source, metric, dims, value) — 날 × 원천 × 지표 × 칸(JSON, 열쇠 정렬)마다 수. 사람(이메일)은 싣지 않는다.
   · usage_actor_daily(day, email, source, n, affiliation) — 날 × 사람 × 갈래마다 수와 그때의 소속. 관리자만 읽는다 · 400일 뒤 지운다(OD-4).
   · usage_fold(day, source, folded_at, final, ex, note) — 접은 기록. day='*' 는 그 원천의 마지막 시도(note 가 실패 까닭)다.
-  · usage_llm_daily(day, email, kind, model, calls, unknown, tokens_in, tokens_out, cache_read, affiliation) — 에이전트 서버가 센 사람별 LLM 토큰(사용자
+  · usage_llm_daily(day, email, kind, model, calls, unknown, tokens_in, tokens_out, cache_read, affiliation, cache_write, cache_write_1h) — 에이전트 서버가 센 사람별 LLM 토큰(사용자
     결정 2026-11-22 · OD-53). 관리자만 읽는다 · 400일 뒤 지운다. 이메일 칸이 빈 줄은 사람이 없는 일(시스템)이다.
 
 원천(source).
@@ -55,6 +55,7 @@ from app.usage_stats import (
     FOLD_NOCOVER,
     KST,
     LAT_LE_MS,
+    LLM_NUMS,
     MAX_DAYS,
     RA_DRAFT_TOOL,
     _day,
@@ -98,8 +99,12 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS usage_rule (source TEXT PRIMARY KEY, rule INTEGER NOT NULL) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS usage_llm_daily (day TEXT NOT NULL, email TEXT NOT NULL, kind TEXT NOT NULL, model TEXT NOT NULL,"
     " calls INTEGER NOT NULL, unknown INTEGER NOT NULL, tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, cache_read INTEGER NOT NULL,"
-    " affiliation TEXT NOT NULL DEFAULT '', PRIMARY KEY (day, email, kind, model)) WITHOUT ROWID",
+    " affiliation TEXT NOT NULL DEFAULT '', cache_write INTEGER NOT NULL DEFAULT 0, cache_write_1h INTEGER NOT NULL DEFAULT 0,"
+    " PRIMARY KEY (day, email, kind, model)) WITHOUT ROWID",
 )
+# 나중에 더한 칸 — 그 전에 만든 표에는 열 때 붙인다(기본 0 — 그때는 세지 않았다). 캐시 쓰기 · 그중 1시간 몫(docs/chat-llm-claude CC-11).
+LLM_ADDED = LLM_NUMS[5:]
+_LLM_COLS = ("day", "email", "kind", "model", *LLM_NUMS, "affiliation")
 # 에이전트 서버 usage_tokens.KINDS — offload 는 토큰 절감 2판(위임 · 절 초안 · 변환 · 결과에 묻기, docs/token-saving TS-16). 그 전에 접은 날의 그 몫은 other 그대로다.
 # pc 는 PC 에이전트 GLM 길(PC 의 Claude Code 가 사내 LLM 으로 부른 호출 — docs/local-workspace §3.3) — 같은 규칙(그 전에 접은 날은 그대로)
 LLM_KINDS = ("chat", "think", "delib", "routine", "card_review", "offload", "pc", "other")
@@ -157,6 +162,14 @@ def connect(settings: Settings) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path), timeout=30.0, isolation_level=None)
     for ddl in SCHEMA:
         conn.execute(ddl)
+    have = {r[1] for r in conn.execute("PRAGMA table_info(usage_llm_daily)")}
+    for col in LLM_ADDED:
+        if col not in have:
+            try:
+                conn.execute(f"ALTER TABLE usage_llm_daily ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+            except sqlite3.OperationalError as exc:     # 다른 연결이 먼저 붙였다
+                if "duplicate column" not in str(exc):
+                    raise
     return conn
 
 
@@ -213,13 +226,14 @@ def write_day(conn: sqlite3.Connection, source: str, day: str, fold: DayFold, *,
         if source == "agent":
             llm: dict[tuple, list] = {}
             for email, kind, model, *nums, aff in fold.llm:
-                cur = llm.setdefault((email, kind, model), [0, 0, 0, 0, 0, ""])
+                n = len(LLM_NUMS)
+                cur = llm.setdefault((email, kind, model), [0] * n + [""])
                 for i, v in enumerate(nums):
                     cur[i] += v
-                cur[5] = aff or cur[5]
+                cur[n] = aff or cur[n]
             conn.execute("DELETE FROM usage_llm_daily WHERE day = ?", (day,))
-            conn.executemany("INSERT INTO usage_llm_daily VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                             [(day, *k, *v[:5], v[5][:80]) for k, v in llm.items() if v[0] > 0])
+            conn.executemany(f"INSERT INTO usage_llm_daily ({', '.join(_LLM_COLS)}) VALUES ({', '.join('?' * len(_LLM_COLS))})",
+                             [(day, *k, *v[:-1], v[-1][:80]) for k, v in llm.items() if v[0] > 0])
         conn.execute("INSERT OR REPLACE INTO usage_fold VALUES (?, ?, ?, ?, ?, ?)", (day, source, int(now), final, fp, fold.note[:200]))
         conn.execute("COMMIT")
     except BaseException:
@@ -473,11 +487,13 @@ def agent_days(resp: dict, days: list[str], aff: dict[str, str]) -> dict[str, Da
                 continue
             kind = str(r["kind"]) if r["kind"] in LLM_KINDS else "other"
             model = str(r["model"])[:80] or "(unknown)"
-            nums = [int(r[k]) for k in ("calls", "unknown", "tokens_in", "tokens_out", "cache_read")]
+            # 캐시 쓰기 칸은 그 판(CC-11)부터다 — 옛 에이전트 서버의 답에는 없어 0
+            nums = [int(r[k]) for k in LLM_NUMS[:5]] + [int(r.get(k) or 0) for k in LLM_ADDED]
             e = _email(r.get("user"))
             f.llm.append((e, kind, model, *nums, aff.get(e, "") if e else ""))
             dims = {"kind": kind, "model": model}
-            f.rows += [(f"llm_{k}", dims, v) for k, v in zip(("calls", "unknown", "in", "out", "cache"), nums, strict=True)]
+            f.rows += [(f"llm_{k}", dims, v) for k, v in zip(("calls", "unknown", "in", "out", "cache", "cache_write", "cache_write_1h"), nums,
+                                                              strict=True)]
         return out
     except (KeyError, TypeError, ValueError) as exc:
         raise FoldError(f"에이전트 서버 답의 꼴이 다르다({type(exc).__name__})") from exc

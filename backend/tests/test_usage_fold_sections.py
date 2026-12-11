@@ -311,10 +311,11 @@ def test_사람별_LLM_토큰은_종류와_모델로_합치고_적기_전은_nul
     assert sec["since"] == "2026-11-18" and sec["daily"][-4:] == [None, 0, 5600, 9600] and sec["daily"][0] is None
     rows = {(r["kind"], r["model"]): r for r in sec["rows"]}
     assert rows[("chat", "qwen-chat")] == {"kind": "chat", "model": "qwen-chat", "calls": 3, "unknown": 1, "tokens_in": 900, "tokens_out": 100,
-                                           "cache_read": 500}
+                                           "cache_read": 500, "cache_write": 0, "cache_write_1h": 0}, "옛 에이전트 서버 답(쓰기 칸 없음)은 0"
     assert rows[("delib", "glm-5")]["tokens_in"] == 5000 and rows[("card_review", "glm-5")]["calls"] == 4
     assert [r["kind"] for r in sec["rows"]] == ["chat", "delib", "card_review"], "종류는 정해진 차례로"
-    assert sec["totals"] == {"calls": 10, "unknown": 1, "tokens_in": 13900, "tokens_out": 1300, "cache_read": 500, "people": 2}
+    assert sec["totals"] == {"calls": 10, "unknown": 1, "tokens_in": 13900, "tokens_out": 1300, "cache_read": 500, "cache_write": 0,
+                             "cache_write_1h": 0, "people": 2}
     assert "모른다" in sec["note"] and "LLM_STREAM_USAGE" in sec["note"]
 
 
@@ -396,7 +397,7 @@ def test_토큰_줄은_다시_접어도_같고_400일_뒤_지운다(decided):
     assert [(d, e, k, m, calls) for d, e, k, m, calls, *_ in first] == [
         ("2026-11-19", A, "chat", "qwen-chat", 3), ("2026-11-19", A, "delib", "glm-5", 2), ("2026-11-20", "", "card_review", "glm-5", 4),
         ("2026-11-20", C, "delib", "glm-5", 1)]
-    assert {r[-1] for r in first if r[1]} == {"CAEG", "LAB"}, "그때의 소속"
+    assert {r[9] for r in first if r[1]} == {"CAEG", "LAB"}, "그때의 소속(캐시 쓰기 칸 둘은 그 뒤 — 옛 표에 붙인 차례와 같다)"
     _fold(box, NOW + 600, rem)
     assert dump() == first
     rem.llm = [r for r in rem.llm if r["user"] != A]              # 다시 접은 날의 줄은 지우고 넣는다(늘지 않는다)
@@ -404,10 +405,51 @@ def test_토큰_줄은_다시_접어도_같고_400일_뒤_지운다(decided):
     _fold(box, _at(date(2026, 11, 21)), rem)                       # 날이 바뀐 첫 접기 — 닫히지 않은 11-19 · 11-20 을 다시 접는다
     assert [r[1] for r in dump()] == ["", C]
     with closing(usage_fold.connect(box.s)) as conn:
-        conn.execute("INSERT INTO usage_llm_daily VALUES ('2025-10-16', 'old@example.com', 'chat', 'm', 1, 0, 1, 1, 0, '')")
+        conn.execute("INSERT INTO usage_llm_daily (day, email, kind, model, calls, unknown, tokens_in, tokens_out, cache_read, affiliation)"
+                     " VALUES ('2025-10-16', 'old@example.com', 'chat', 'm', 1, 0, 1, 1, 0, '')")
     _fold(box, _at(date(2026, 11, 21), 13), rem)
     assert "old@example.com" not in json.dumps(dump())
 
+
+
+# ── 캐시 쓰기(docs/chat-llm-claude CC-11) ──────────────────────────────────────────────────────────────────────────
+def test_캐시_쓰기_칸을_접어_종류_모델_합계_사람별로_낸다(decided):
+    box, rem = decided
+    rem.llm.append({**_tok(D20, A, "chat", "claude-opus-5-5", 2, tin=40000, tout=900, cache=30000), "cache_write": 9000, "cache_write_1h": 8000})
+    _fold(box, NOW + 600, rem)
+    assert _q(box, "SELECT cache_read, cache_write, cache_write_1h FROM usage_llm_daily WHERE model = 'claude-opus-5-5'") == [(30000, 9000, 8000)]
+    sec = box.build(days=7, now=NOW + 600)["sections"]
+    row = {(r["kind"], r["model"]): r for r in sec["llm_tokens"]["rows"]}[("chat", "claude-opus-5-5")]
+    assert (row["cache_read"], row["cache_write"], row["cache_write_1h"]) == (30000, 9000, 8000)
+    assert (sec["llm_tokens"]["totals"]["cache_write"], sec["llm_tokens"]["totals"]["cache_write_1h"]) == (9000, 8000)
+    a = {r["email"]: r for r in sec["people"]["rows"]}[A]
+    assert (a["llm_cache_write"], a["llm_cache_write_1h"]) == (9000, 8000)
+
+
+def test_옛_토큰_표에는_칸을_붙이고_붙이기_전에_읽어도_0_이다(decided):
+    box, rem = decided
+    with closing(usage_fold.connect(box.s)) as conn:              # 칸을 더하기 전의 꼴로 되돌린다
+        for col in ("cache_write", "cache_write_1h"):
+            conn.execute(f"ALTER TABLE usage_llm_daily DROP COLUMN {col}")
+    sec = box.build(days=7, now=NOW)["sections"]                  # 읽기 전용 연결 — 칸을 붙이지 못한 채로 읽힌다
+    assert {(r["llm_cache_write"], r["llm_cache_write_1h"]) for r in sec["people"]["rows"]} == {(0, 0)}
+    assert sec["people"]["rows"][0]["llm_tokens_in"] > 0, "다른 칸은 그대로 읽는다"
+    _fold(box, NOW + 600, rem)                                    # 접는 쪽이 열 때 붙인다 — 지난 줄은 0
+    cols = [r[1] for r in _q(box, "PRAGMA table_info(usage_llm_daily)")]
+    assert cols[-2:] == ["cache_write", "cache_write_1h"] and _q(box, "SELECT SUM(cache_write) FROM usage_llm_daily") == [(0,)]
+
+
+def test_캐시_쓰기_칸은_에이전트_서버와_같은_이름이다():
+    import ast
+    from pathlib import Path
+
+    from app import usage_stats
+    ag = Path(__file__).resolve().parents[2].parent / "HWAXAgentServer" / "usage_tokens.py"
+    if not ag.exists():
+        pytest.skip("형제 리포 HWAXAgentServer 가 없다")
+    added = next(ast.literal_eval(n.value) for n in ast.parse(ag.read_text(encoding="utf-8")).body
+                 if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "_ADDED" for t in n.targets))
+    assert tuple(added) == usage_fold.LLM_ADDED == usage_stats.LLM_NUMS[5:], "에이전트 서버 원장 칸과 포털이 다르다 — 함께 고친다"
 
 def test_무기한_합계_표에는_이메일이_없다(decided):
     """이메일은 사람 줄 · 사람별 토큰(400일)에만 있다 — 합계(usage_daily)와 접기 기록(usage_fold)은 무기한이라 사람을 싣지 않는다."""

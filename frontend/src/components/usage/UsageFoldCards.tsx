@@ -350,7 +350,15 @@ export function FoldCards({ s, axis }: { s: Sections; axis: string[] }) {
             />
           )}
           <Table
-            head={['종류 · 모델', '호출', '모름', '입력', '출력', '캐시 읽기']}
+            head={[
+              '종류 · 모델',
+              '호출',
+              '모름',
+              '입력',
+              '출력',
+              '캐시 읽기',
+              '캐시 쓰기(그중 1시간)',
+            ]}
             rows={(s.llm_tokens?.rows ?? []).map((r) => [
               `${LLM_KIND[r.kind] ?? r.kind} · ${r.model}`,
               r.calls,
@@ -358,6 +366,7 @@ export function FoldCards({ s, axis }: { s: Sections; axis: string[] }) {
               compact(r.tokens_in),
               compact(r.tokens_out),
               compact(r.cache_read),
+              r.cache_write ? `${compact(r.cache_write)} (${compact(r.cache_write_1h ?? 0)})` : 0,
             ])}
           />
           <Table

@@ -58,6 +58,8 @@ TOP_TOOLS = 30
 _ACTOR_GROUPS = ("login", "chat", "tile", "mcp", "engine", "delib", "nginx")
 PEOPLE_MAX = 1000               # 사람별 표의 줄 상한 — 넘으면 truncated
 LLM_KINDS = ("chat", "think", "delib", "routine", "card_review", "offload", "pc", "other")   # usage_fold.LLM_KINDS 와 같은 차례(화면도 이 차례)
+# 사람별 LLM 토큰의 수 칸 — 캐시 쓰기 · 그중 1시간 몫은 docs/chat-llm-claude CC-11 부터(usage_fold 가 이 이름으로 접는다)
+LLM_NUMS = ("calls", "unknown", "tokens_in", "tokens_out", "cache_read", "cache_write", "cache_write_1h")
 _FOLD_PENDING = ("아직 접은 적이 없다 — 포털이 뜬 뒤 첫 접기가 돌면 채워진다(기동 30초 뒤 · 그 뒤 USAGE_FOLD_S 초마다 — 0 이면 접지 않는다).")
 
 
@@ -1003,15 +1005,18 @@ def _llm_since(c: sqlite3.Connection) -> str | None:
 
 
 def _llm_people(c: sqlite3.Connection, x: _Ctx) -> dict[str, dict]:
-    """기간 안의 사람별 LLM 토큰(usage_llm_daily — 뺄 계정은 여기서 뺀다) — {이메일: {calls, unknown, tokens_in, tokens_out, cache_read}}."""
+    """기간 안의 사람별 LLM 토큰(usage_llm_daily — 뺄 계정은 여기서 뺀다) — {이메일: {calls, unknown, tokens_in, tokens_out, cache_read,
+    cache_write, cache_write_1h}}. 캐시 쓰기 칸은 접는 쪽이 표를 열 때 붙인다 — 그 전에 읽히면(읽기 전용 연결) 0 으로 낸다(docs/chat-llm-claude CC-11)."""
     if "llm_people" not in x.memo:
         out: dict[str, dict] = {}
         if _has_table(c, "usage_llm_daily"):
+            have = {r[1] for r in c.execute("PRAGMA table_info(usage_llm_daily)")}
+            cols = [f"SUM({k})" if k in have else "0" for k in LLM_NUMS]
             q, a = _not_in(x.ex, "email")
-            for email, calls, unknown, tin, tout, cache in c.execute(
-                    "SELECT email, SUM(calls), SUM(unknown), SUM(tokens_in), SUM(tokens_out), SUM(cache_read) FROM usage_llm_daily"
+            for email, *nums in c.execute(
+                    f"SELECT email, {', '.join(cols)} FROM usage_llm_daily"
                     f" WHERE day >= ? AND day <= ? AND email != ''{q} GROUP BY email", (x.w.first.isoformat(), x.w.last.isoformat(), *a)):
-                out[email] = {"calls": calls, "unknown": unknown, "tokens_in": tin, "tokens_out": tout, "cache_read": cache}
+                out[email] = dict(zip(LLM_NUMS, nums, strict=True))
         x.memo["llm_people"] = out
     return x.memo["llm_people"]
 
@@ -1047,7 +1052,7 @@ def _people(c: sqlite3.Connection, x: _Ctx) -> dict:
         aff = r["affiliation"]
         rows.append({**r, "affiliation_label": labels.get(aff, aff) if aff else "", "active_days": len(days),
                      "first_day": days[0] if days else None, "last_day": days[-1] if days else None,
-                     **{f"llm_{k}": r.get(f"llm_{k}", 0) for k in ("calls", "unknown", "tokens_in", "tokens_out", "cache_read")}})
+                     **{f"llm_{k}": r.get(f"llm_{k}", 0) for k in LLM_NUMS}})
     rows.sort(key=lambda r: (-r["active_days"], -(r["chat"] + r["mcp"] + r["delib"] + r["llm_calls"]), r["email"]))
     return {"rows": rows[:PEOPLE_MAX], "total": len(rows), "truncated": len(rows) > PEOPLE_MAX,
             "note": "사람마다 기간 안의 이용이다 — 관리자 화면에서 이메일이 나오는 칸은 이것 하나다(사용자 결정 2026-11-22). login · chat · tile 은 그 "
@@ -1065,20 +1070,21 @@ def _llm_tokens(c: sqlite3.Connection, x: _Ctx) -> dict:
     meta, since = _fold_meta(c, x, "agent"), _llm_since(c)
     by: dict[tuple[str, str], dict] = {}
     daily: dict[str, int] = defaultdict(int)
-    names = {"llm_calls": "calls", "llm_unknown": "unknown", "llm_in": "tokens_in", "llm_out": "tokens_out", "llm_cache": "cache_read"}
+    names = {"llm_calls": "calls", "llm_unknown": "unknown", "llm_in": "tokens_in", "llm_out": "tokens_out", "llm_cache": "cache_read",
+             "llm_cache_write": "cache_write", "llm_cache_write_1h": "cache_write_1h"}
     for d, metric, dims, v in _fold_rows(c, x, "agent"):
         k = names.get(metric)
         if k is None:
             continue
         r = by.setdefault((str(dims.get("kind") or "other"), str(dims.get("model") or "(unknown)")),
-                          dict.fromkeys(("calls", "unknown", "tokens_in", "tokens_out", "cache_read"), 0))
+                          dict.fromkeys(LLM_NUMS, 0))
         r[k] += int(v)
         if k in ("tokens_in", "tokens_out"):
             daily[d] += int(v)
     order = {k: i for i, k in enumerate(LLM_KINDS)}
     rows = sorted(({"kind": k, "model": m, **r} for (k, m), r in by.items()),
                   key=lambda r: (order.get(r["kind"], len(order)), -(r["tokens_in"] + r["tokens_out"]), r["model"]))
-    tot = {k: sum(r[k] for r in rows) for k in ("calls", "unknown", "tokens_in", "tokens_out", "cache_read")}
+    tot = {k: sum(r[k] for r in rows) for k in LLM_NUMS}
     return {"rows": rows, "daily": _series(x.w.axis(), since, daily), "since": since,
             "totals": {**tot, "people": len(_llm_people(c, x))},
             "note": "에이전트 서버가 부른 LLM 호출의 토큰이다(챗 · 띵킹 · 심의 · 루틴 · 카드 대조 · 서버에 맡긴 일 · PC 에이전트 GLM · 그 밖 × 모델). daily 는 날마다 입력 + 출력 토큰이다. "

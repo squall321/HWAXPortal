@@ -189,6 +189,9 @@ export interface LlmTokens {
   tokens_in: number;
   tokens_out: number;
   cache_read: number;
+  /** 캐시 쓰기 · 그중 1시간 몫 — Claude 호출만 있다(사내 LLM 은 0). 그 판 전 날은 0(docs/chat-llm-claude CC-11) */
+  cache_write: number;
+  cache_write_1h: number;
 }
 
 export interface PersonRow {
