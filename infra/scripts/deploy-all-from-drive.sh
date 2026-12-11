@@ -3,7 +3,7 @@
 #   git pull  →  auto-fill the Drive remote in each .env  →  pull the prebuilt artifact from Google
 #   Drive  →  START the service.  Nothing is built here (cae00 can't reach npm / Docker Hub).
 #
-#   ./infra/scripts/deploy-all-from-drive.sh                 # pull + start ALL (portal mxwp heax aidh signalforge)
+#   ./infra/scripts/deploy-all-from-drive.sh                 # pull + start ALL (portal mxwp heax aidh signalforge kooremapper partmanager)
 #   ./infra/scripts/deploy-all-from-drive.sh portal heax     # only the named ones
 #   ./infra/scripts/deploy-all-from-drive.sh --remote=MyDrive # use a specific rclone remote alias
 #   MXWP_DIR=~/Projects/MXWhitePaper ./infra/scripts/deploy-all-from-drive.sh   # override a repo path
@@ -59,6 +59,7 @@ HEAX_DIR="$(find_repo "${HEAX_DIR:-}" HEAXHub)"
 AIDH_DIR="$(find_repo "${AIDH_DIR:-}" AIDataHub)"
 SF_DIR="$(find_repo "${SF_DIR:-}" SignalForge)"
 KOOR_DIR="$(find_repo "${KOOR_DIR:-}" KooRemapper)"
+PM_DIR="$(find_repo "${PM_DIR:-}" PartManager)"
 
 # Pick the rclone remote ALIAS: --remote=Name, else $RCLONE_REMOTE, else auto (ApptainerImages if
 # present, else the first configured remote). cae00 likely already has it (another project set it up).
@@ -160,7 +161,7 @@ set_remote() {  # $1=envfile  $2=KEY  $3=path
   printf '  · set %s=%s\n' "$key" "$val"
 }
 
-WANT="${*:-portal mxwp heax aidh signalforge kooremapper}"
+WANT="${*:-portal mxwp heax aidh signalforge kooremapper partmanager}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m [%s]\n' "$*" "$(date +%T)"; }   # 꼬리 시각 — SE-9(docs/request-1125)
 ok() { printf '  \033[1;32m✓\033[0m %s\n' "$*"; }
@@ -648,6 +649,28 @@ if want kooremapper; then
   else skip "KooRemapper repo not found — DynaForge(/apps/kooremapper*)는 502 가 된다. KOOR_DIR= 로 경로 지정 가능."; fi
 fi
 
+# ── 3e. PartManager — 최초 설정은 운영자가 한다. DB 리허설·재기동은 앱이 맡는다.
+if want partmanager; then
+  if [ -z "$PM_DIR" ] || [ ! -f "$PM_DIR/deploy/hwax/.env" ]; then
+    hwax_skip "PartManager" "리포 또는 deploy/hwax/.env 가 없다" "docs/partmanager/server-setup.md 에 따라 첫 설치를 한다"
+  elif [ "$RESTART" = 1 ]; then
+    hwax_skip "PartManager" "NO_RESTART=1 로 코드 교체와 재기동을 미뤘다" "NO_RESTART 없이 다시 실행한다"
+  else
+    hr "PartManager  ($PM_DIR)"
+    # 운영 코드에 로컬 변경이 있거나 최신화가 실패하면 옛 코드에 새 배포물을 섞지 않는다.
+    if ! ( cd "$PM_DIR" && [ -e .git ] && [ "$(git rev-parse --abbrev-ref HEAD)" = main ] &&
+           git diff --quiet HEAD -- && git fetch --quiet origin main && git merge --ff-only FETCH_HEAD &&
+           [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] ); then
+      echo "  ✗ git PartManager — main 을 업데이트할 수 없다. 로컬 변경과 origin 을 확인한다(배포 보류)"
+      mark_stale
+    elif ( cd "$PM_DIR" && RCLONE_REMOTE="${REMOTE_ALIAS%:}" PATH="$PATH:$(dirname "$RCLONE_BIN")" bash deploy/hwax/update.sh ); then
+      ok "partmanager up"
+    else
+      skip "PartManager 업데이트 실패 — 위 로그와 deploy/hwax/status.sh 를 확인한다"
+    fi
+  fi
+fi
+
 # ── Always refresh the portal routing: regenerate nginx conf + restart nginx so the per-service
 #    strip/proxy rules are live (a service deploy that didn't touch the portal would otherwise leave
 #    nginx on a stale conf → /mx-white-paper/assets etc. served wrong). Cheap; nginx-only bounce.
@@ -748,6 +771,11 @@ want signalforge && probe "sf     :17370   " "http://127.0.0.1:17370/"
 # 실제 엔드포인트는 /api/health 다({"success":true,...,"binary_present":true}).
 want kooremapper && [ "${_KPARK:-0}" != 1 ] && probe "koorm  /api/health" "http://127.0.0.1:8700/api/health"   # 멈춰 둔 사본은 보지 않는다(위 ○)
 
+if want partmanager && [ -n "$PM_DIR" ] && [ -f "$PM_DIR/deploy/hwax/.env" ]; then
+  _pm_port="$(_envv "$PM_DIR/deploy/hwax/.env" PM_API_PORT)" || _pm_port=
+  probe "partmanager /api/health" "http://127.0.0.1:${_pm_port:-8040}/api/health"
+fi
+
 hr "Done"
 if [ -s "$HWAX_RESTART_SKIPPED_FILE" ]; then
   echo "  · 재기동 생략(마지막 기동 뒤 변경 없음·살아 있음): $(tr '\n' ' ' < "$HWAX_RESTART_SKIPPED_FILE")— 전부 재기동하려면 HWAX_RESTART_ALL=1 (기준 지문: $HWAX_RESTART_STATE_DIR)"
@@ -760,9 +788,9 @@ if [ -e "$GIT_STALE_FLAG" ]; then
   echo "  ✗ 소스가 갱신되지 않은 레포가 있다 — Drive 산출물만 새것이고 코드는 옛것이다."
   echo "    위의 '✗ git' 줄을 보고 원인을 먼저 해결하라. 서비스는 떠 있어도 옛 코드다."
 fi
-echo "  Portal:  https://hwax.sec.samsung.net/   (tiles: /heax-hub/ /ai-data-hub/ /mx-white-paper/ /signalforge/)"
+echo "  Portal:  https://hwax.sec.samsung.net/   (tiles: /heax-hub/ /ai-data-hub/ /mx-white-paper/ /signalforge/ /partmanager/)"
 echo "  DynaForge(KooRemapper): HEAX 하위앱 /apps/kooremapper/ (portal_auth SSO), MCP /apps/kooremapper_mcp/"
-echo "  If a service shows a non-2xx above, re-run just it:  $0 <portal|mxwp|heax|aidh|signalforge|kooremapper>"
+echo "  If a service shows a non-2xx above, re-run just it:  $0 <portal|mxwp|heax|aidh|signalforge|kooremapper|partmanager>"
 
 # 종료코드로 무엇이 잘못됐는지 구분해 낸다. DEPLOY_FAILED 는 18곳에서 올라가기만 하고
 # 아무도 읽지 않아, 배포 항목이 통째로 skip 돼도 exit 0 이었다 — 호출자(update-all)가

@@ -43,7 +43,7 @@
 #
 # 순서:
 #   1) 포털 레포 자체 최신화(이 스크립트가 최신이 되도록) → 새 버전으로 1회 재실행
-#   2) deploy-all-from-drive.sh  — portal·mxwp·heax·signalforge·aidh·kooremapper (코드+Drive 아티팩트+기동+nginx)
+#   2) deploy-all-from-drive.sh  — portal·mxwp·heax·signalforge·aidh·kooremapper·partmanager (코드+Drive 아티팩트+기동+nginx)
 #   3) AIDataHub 데이터 동기화   — dev가 원본. 단 Drive 덤프가 지난 복원분과 같으면 복원 생략
 #                                  병합이 HE팀 운영자(he-*)를 덮었으면 백업 · 개수 확인 뒤 이 박스 판으로 되돌린다(HP-64)
 #   4) update-sites.sh 챗 스택   — mcp-gateway·agent-server·signalforge-mcp 만(2에서 처리된 것 재기동 금지)
@@ -1260,7 +1260,7 @@ case "$_llm_ups_rc" in
 esac
 
 # ── 2) 전 서비스 배포(코드+Drive 아티팩트+기동+nginx). SF DB는 기본 보존, SF_RESTORE_DB=1이면 복원 ──
-hr "2) deploy-all-from-drive (portal·mxwp·heax·signalforge·aidh·kooremapper)"
+hr "2) deploy-all-from-drive (portal·mxwp·heax·signalforge·aidh·kooremapper·partmanager)"
 # 종료코드 3 = 소스 갱신 실패(git fetch/reset). 서비스는 떠 있어도 옛 코드라 가장 위험한
 # 상태다 — "✓ up" 만 보고 끝내면 오늘 올린 변경이 하나도 반영되지 않은 채 정상으로 읽힌다.
 # (예전 주석은 'skip 건수를 종료코드로 낸다'였으나 실제로는 그런 코드가 없었다.)
