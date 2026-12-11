@@ -19,13 +19,28 @@ PartManager 화면 둘은 `PM_BASE_PATH=/partmanager/` 로 빌드된다. 코드�
 
 ## 2. cae00 준비
 
+포털 저장소에서 먼저 읽기 전용 사전 점검을 한다. 실패하면 원인을 해소한 뒤 다시 진행한다.
+
+```bash
+git fetch -q origin main && git show origin/main:infra/scripts/update-preflight.py | python3 -
+```
+
 1. Apptainer와 rclone, 두 저장소의 git 읽기 권한을 확인한다. PartManager 저장소는 추적 파일에 수정이 없는 `main` 을 사용한다.
 2. `ss -ltn` 으로 8040과 5438을 다른 서비스가 쓰지 않는지 확인한다. 두 포트 모두 127.0.0.1 에만 연다.
 3. 새 설치에서만 다음 명령으로 설정을 만든다. 기존 설정이나 데이터를 덮어쓰지 않는다.
 
 ```bash
-test -e ../PartManager/deploy/hwax/.env || \
-  install -m 600 ../PartManager/deploy/hwax/.env.example ../PartManager/deploy/hwax/.env
+# 두 저장소가 같은 GitHub 소유자 아래에 있는 기본 구성에서 실행한다.
+(
+  set -eu
+  if [ ! -e ../PartManager ]; then
+    origin="$(git remote get-url origin)"
+    git clone --branch main "${origin%/*}/PartManager.git" ../PartManager
+  fi
+  test -d ../PartManager/deploy/hwax
+  test -e ../PartManager/deploy/hwax/.env || \
+    install -m 600 ../PartManager/deploy/hwax/.env.example ../PartManager/deploy/hwax/.env
+)
 ```
 
 - `SIGNUP_CODE` 는 첫 로그인 때 비밀번호를 정하는 데 쓴다. 비워 두면 처음 기동할 때 임의로 생성한다.
@@ -35,10 +50,16 @@ test -e ../PartManager/deploy/hwax/.env || \
 - `PM_DRIVE_REMOTE` 에 rclone 원격 별칭 또는 전체 경로(`Drive:PartManager/dist` 등)를 지정한다. 비워 두면 `RCLONE_REMOTE` 로 지정한 별칭을 사용한다. 포털 배포 명령은 선택한 원격을 이 변수로 전달한다.
 - 앱 설정을 마쳤으면 PartManager 루트에서 `./deploy/hwax/update.sh` 한 번으로 받기·이행 리허설·기동을 진행할 수 있다. 아래 포털 일괄 배포도 같은 스크립트를 호출한다. 두 번 실행할 필요는 없다.
 
+- 포털이 별도의 `CATALOG_PATH` 를 사용하면, 실제 카탈로그에도 새 판 `backend/config/systems.yaml` 의
+  `partmanager` 항목이 있어야 한다. 이 항목은 JWT 자동 전송이 필요해 외부 링크용 `systems.local.yaml` 로는 등록할 수 없다.
+  기존 카탈로그의 다른 항목은 유지한다.
+
 ## 3. 운영 업데이트
 
 **cae00 에서만** 실행한다. [사고 기록](../gotchas.md) 3절과 [배포 안내](../cae00-deploy-guide.md)를 먼저 확인한다.
 포털 자체를 포함한 첫 배포와 이후 전체 업데이트는 HWAXPortal에서 `./infra/scripts/update-all.sh` 를 사용한다.
+다른 서비스의 업데이트를 함께 진행하기 어려우면 포털 저장소가 최신 main이고 사전 점검이 통과한 상태에서
+`./infra/scripts/deploy-all-from-drive.sh portal partmanager` 로 두 항목만 배포할 수 있다.
 포털에 새 타일과 경로가 이미 반영된 뒤 앱만 업데이트할 때는 아래 명령을 쓴다. nginx 설정도 다시 적용된다.
 
 ```bash
