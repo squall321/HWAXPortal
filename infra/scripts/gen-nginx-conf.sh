@@ -43,7 +43,8 @@ EOF
       if [ -n "$STE_RESULT_RATE" ]; then printf '            limit_rate $ste_result_rate;\n'; fi
       if [ -n "$STE_RESULT_CONN" ]; then printf '            limit_conn ste_result %s;\n            limit_conn_status 429;\n' "$STE_RESULT_CONN"; fi
       ;;
-    apps|heax-hub|report-archive|odb-hub)
+    # PartManager 회의 녹음(최대 1GB)은 임시 디스크에 쌓지 않고 TF 실시간 응답도 바로 보낸다.
+    apps|heax-hub|report-archive|odb-hub|partmanager)
       cat <<'EOF'
             client_max_body_size 0;
             proxy_request_buffering off;

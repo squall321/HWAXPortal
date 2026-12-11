@@ -184,6 +184,11 @@ def _if_env_state(svc: dict, *, warn: bool = True) -> tuple[bool, str]:
     """unless_env 의 거울 — `if_env: <KEY>` 는 그 키가 환경 또는 infra/.env 에 **있는** 박스에서만 다룬다(예: LLM_UPSTREAMS 가 있어야
     LLM 라우터를 띄운다 — docs/llm-pool). 읽는 규칙·순서는 unless_env 와 같다(환경 > infra/.env, 빈 값 = 없음). 못 읽으면 '모름' 이고
     모름은 닫는다 — 못 읽은 채 띄우면 그 박스가 켜지 않은 서비스를 되살린다."""
+    # PartManager 는 deploy-all 과 마찬가지로 앱의 설정 파일이 있는 서버에서만 관리한다.
+    if svc.get("name") == "partmanager":
+        root = resolve_dir(svc)
+        if not root or not (root / "deploy/hwax/.env").is_file():
+            return False, "PartManager/deploy/hwax/.env 없음"
     want = svc.get("if_env")
     if not want:
         return True, ""

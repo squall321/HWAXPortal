@@ -302,6 +302,50 @@ def test_관리자가_소속을_CAEG_로_두면_전부_열리고_표에_없는_�
     )
 
 
+def test_partmanager_권한이_있어야_타일과_로그인_토큰을_받는다(client):
+    import jwt
+
+    _setup_users(client)
+    h = _login(client, "user@corp.com")
+    assert client.get("/systems/partmanager").status_code == 404
+    assert client.post("/systems/partmanager/launch", headers=h).status_code == 404
+
+    admin = _login(client, "boss@corp.com")
+    assert client.patch(
+        "/auth/access/users/user@corp.com", json={"grants": ["plat:partmanager"]}, headers=admin
+    ).status_code == 200
+    h = _login(client, "user@corp.com")
+    tile = client.get("/systems/partmanager").json()
+    assert (tile["integration_type"], tile["status"]) == ("jwt-handoff", "available")
+    response = client.post("/systems/partmanager/launch", headers=h)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["mode"], body["action"]) == ("auto_post", "/partmanager/api/auth/portal-callback")
+    token = body["fields"]["token"]
+    keys = jwt.PyJWKSet.from_dict(client.get("/.well-known/jwks.json").json())
+    key = keys[jwt.get_unverified_header(token)["kid"]].key
+    claims = jwt.decode(token, key, algorithms=["RS256"], audience="partmanager")
+    assert claims["email"] == "user@corp.com" and claims["scope"] == "launch"
+    assert claims["jti"] and claims["exp"] > claims["iat"]
+
+    client.cookies.set("pm_token", "test", domain="testserver.local", path="/partmanager/tf")
+    logout = client.post("/auth/logout", headers=h)
+    assert logout.status_code == 200
+    assert "/partmanager/api/auth/logout" not in logout.json()["downstream_logout"]
+    assert "pm_token" not in client.cookies
+
+
+def test_partmanager_라우트가_접두를_떼고_등록된_서비스로_간다():
+    import yaml
+
+    routes = (_BACKEND / "config" / "routes.env").read_text().splitlines()
+    assert "partmanager=http://127.0.0.1:8040/" in routes
+    services = yaml.safe_load((_ROOT / "infra" / "services.yaml").read_text())["services"]
+    pm = next(s for s in services if s["name"] == "partmanager")
+    assert pm["health"] == "http://127.0.0.1:8040/api/health"
+    assert pm["update"] is False  # DB 이행 리허설을 거치는 앱의 업데이트 경로만 쓴다.
+
+
 def test_PAT_는_발급_때_권한이_아니라_지금_권한을_탄다(client):
     _setup_users(client)
     ha = _login(client, "boss@corp.com")

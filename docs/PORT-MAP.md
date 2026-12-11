@@ -14,7 +14,7 @@
 ## DB (PostgreSQL)
 
 각 프로젝트는 시스템 postgres 를 공유하지 않고 **자기 postgres 를 apptainer 인스턴스로**
-띄운다(데이터도 리포 안). 그래서 포트만 안 겹치면 서로 간섭하지 않는다.
+띄운다(PartManager 데이터는 리포 밖의 `PM_DATA_DIR` 에 둔다). 그래서 포트만 안 겹치면 서로 간섭하지 않는다.
 
 | 포트 | 프로젝트 | 인스턴스 | 설정 위치 |
 |---|---|---|---|
@@ -23,6 +23,7 @@
 | 5435 | AIDataHub | `aidh_postgres` | `AIDataHub/api_server/.env` |
 | 5436 | **DynaForge (KooRemapper)** | `koorm_postgres` | `KooRemapper/platform/.env` |
 | 5437 | **SceneForge** — 예약(10-28, 아직 없다) | SceneForge 가 정한다 | SceneForge 의 `.env` |
+| 5438 | PartManager TF 관리 | `pm_postgres` | `PartManager/deploy/hwax/.env` `PM_PG_PORT` |
 | 5732 | HEAXHub | `heax-pg` | `HEAXHub/.env` |
 
 **5433 은 쓰지 않는다.** Debian/Ubuntu 계열에서 apt 로 깔린 두 번째 PostgreSQL 클러스터가
@@ -38,6 +39,7 @@
 | 포트 | 무엇 | 듣는 곳 | 설정 |
 |---|---|---|---|
 | 8723 | 포털 백엔드(SPA 도 낸다) | 루프백 | `infra/.env` `PORTAL_PORT` |
+| 8040 | PartManager 본 화면 · TF 화면 · API | 루프백 | `PartManager/deploy/hwax/.env` `PM_API_PORT` |
 | 8088 | 포털 nginx(정문) | 모든 인터페이스 | `infra/.env` `HTTP_PORT` |
 | 9009 | 에이전트 서버(챗·심의 SSE) | 루프백 | `HWAXAgentServer/.env` |
 | 9110 | MCP 게이트웨이 | 루프백 | `HWAXMcpGateway` |

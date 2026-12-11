@@ -91,6 +91,13 @@ export const resetLocalUserPassword = (email: string, newPassword: string) =>
 
 export async function postLogout(): Promise<void> {
   const res = await apiFetch('/auth/logout', { method: 'POST' });
+  // PartManager 는 로그아웃 API 가 없다. 다른 앱 응답을 기다리는 동안에도 열린 탭이 토큰을 쓰지 않게 먼저 지운다.
+  try {
+    localStorage.removeItem('pm.token');
+    localStorage.removeItem('pm.auth-storage');
+  } catch {
+    /* 저장소 접근이 막혀 있어도 다른 앱의 로그아웃은 계속한다 */
+  }
   // 하위 서비스 세션도 끊는다. 그 쿠키들은 같은 호스트의 '경로 스코프' 라 포털 서버가
   // 대신 지울 수 없다 — 브라우저가 각 서비스의 로그아웃을 쳐야 한다. 안 그러면 포털에서
   // 로그아웃해도 /apps/<slug>/ 가 그 서비스의 토큰 수명(최대 1시간) 동안 직전 사용자

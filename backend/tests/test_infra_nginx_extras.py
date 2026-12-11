@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTES = """\
 # 추적 파일 — 예시
 ai-data-hub=http://127.0.0.1:8001/
+partmanager=http://127.0.0.1:8040/
 signalforge/api=http://127.0.0.1:18000/api/
 heax-hub=http://127.0.0.1:4040/
 apps=http://127.0.0.1:4040/apps/
@@ -48,7 +49,7 @@ def _generate(tmp_path: Path, *, tls: bool) -> str:
     r = subprocess.run(["bash", str(repo / "infra/scripts/gen-nginx-conf.sh")], capture_output=True, text=True, timeout=60,
                        env={"PATH": os.environ["PATH"], "HOME": str(tmp_path)})
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "9 system route(s)" in r.stdout, r.stdout
+    assert "10 system route(s)" in r.stdout, r.stdout
     return (repo / "infra/nginx/hwax.conf").read_text(encoding="utf-8")
 
 
@@ -82,6 +83,16 @@ def test_odb_hub_는_기존_큰_업로드_묶음에_든다(conf):
     for b in blocks:
         assert "client_max_body_size 0;" in b and "proxy_request_buffering off;" in b
         assert "proxy_buffering off;" in b and "proxy_read_timeout 600s;" in b
+
+
+def test_partmanager_녹음과_TF_실시간_응답은_버퍼링하지_않는다(conf):
+    text, servers = conf
+    blocks = _locations(text, "partmanager")
+    assert len(blocks) == servers
+    for b in blocks:
+        assert "proxy_pass http://127.0.0.1:8040/;" in b
+        assert "proxy_request_buffering off;" in b and "proxy_buffering off;" in b
+        assert "proxy_read_timeout 600s;" in b
 
 
 def test_큰_파일_묶음은_상한_없이_디스크에_쌓지_않고_흘린다(conf):

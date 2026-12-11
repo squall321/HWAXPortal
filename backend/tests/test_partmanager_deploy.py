@@ -35,6 +35,19 @@ def test_update_all_includes_partmanager():
     assert 'probe "partmanager' in DEPLOY and '/api/health' in DEPLOY.split('probe "partmanager')[1]
 
 
+def test_stack_skips_partmanager_until_configured(tmp_path):
+    import runpy
+
+    services = runpy.run_path(str(SCRIPTS / "services.py"))
+    pm = next(s for s in services["load"]() if s["name"] == "partmanager")
+    pm["dir"] = str(tmp_path)
+    assert not services["enabled_here"](pm)
+    assert "deploy/hwax/.env" in services["skip_reason"](pm)
+    (tmp_path / "deploy/hwax").mkdir(parents=True)
+    (tmp_path / "deploy/hwax/.env").touch()
+    assert services["enabled_here"](pm)
+
+
 def test_build_error_propagates(tmp_path):
     path = tmp_path / "deploy/hwax"
     path.mkdir(parents=True)

@@ -104,6 +104,9 @@ platforms:
     label: Report Archive
     systems: [report-archive]
     gateway: [reportarchive]
+  - id: partmanager
+    label: PartManager
+    systems: [partmanager]
   - id: testscope
     label: TestScope
     systems: [testscope]

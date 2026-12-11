@@ -356,7 +356,8 @@ def logout(
             # 키 사본을 가진 쪽은 최대 30일간 그대로 들어간다. 포털 로그아웃은
             # AIDataHub 접근을 회수하지 못한다 — 회수하려면 AIDataHub 에 그 행을
             # revoke 하는 경로가 필요하다(재로그인 때는 portal_sso 가 이전 키를 폐기한다).
-            if "/ai-data-hub/" in u:
+            # PartManager 도 로그아웃 API 가 없다. TF 쿠키는 응답에서, 브라우저 저장 키 둘은 포털 화면에서 지운다.
+            if "/ai-data-hub/" in u or "/partmanager/" in u:
                 continue
             # ⚠ aireadyportal 의 /api/auth/logout 은 있는지 확인된 적이 없다(요청서는 /api/auth/me 와 portal-callback 만 말한다).
             # 라우트가 있는 박스에서는 그래도 친다 — 빼면 '확실히 못 끊고 조용하다' 가 된다. 그 박스에서 재 본 뒤 없으면
@@ -368,4 +369,5 @@ def logout(
         outs = []
     response = JSONResponse({"status": "logged_out", "downstream_logout": outs})
     cookies.clear_session_cookies(response, settings)
+    response.delete_cookie("pm_token", path="/partmanager/tf", samesite="strict")
     return response

@@ -283,6 +283,17 @@ services:
     stop: bash scripts/down.sh
     tier: 10
 
+  # 앱 배포 스크립트가 DB 이행을 먼저 리허설한다. 설치한 박스만 전체 기동에 포함한다.
+  - name: partmanager
+    host: local
+    discover: PartManager
+    update: false
+    start: ./deploy/hwax/start.sh
+    stop: ./deploy/hwax/stop.sh
+    health: http://127.0.0.1:8040/api/health
+    expect: 200
+    tier: 10
+
   # ⚠ RA 는 2026-09-26 부터 **다른 서버쌍**에서 돈다(RA 요청서 §3-1). infra/.env 에 RA_HOST 가 있는 박스(cae00)에서는
   #   이 항목과 아래 reportarchive-mcp 가 "이 박스 대상 아님" 이다 — 안 그러면 스택 재기동이 헬스 실패를 보고
   #   **구 RA 를 되살려** 두 DB 가 조용히 갈라진다. RA_HOST 가 없는 박스(dev)는 종전대로 같은 박스의 :3000.
