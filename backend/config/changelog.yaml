@@ -22,6 +22,17 @@
 
 entries:
   - date: 2026-12-12
+    title: PartManager에서 파트 과제와 회의 후속 조치, TF 일정을 확인하세요
+    tag: 연결
+    items:
+      - "PartManager 타일을 열면 포털과 같은 이메일로 등록된 활성 계정으로 로그인합니다. 계정이 없으면 PartManager 관리자에게 등록을 요청하세요."
+      - "포털에서 로그아웃하면 이 브라우저에 저장된 PartManager 로그인 정보와 TF 실시간 연결용 쿠키도 지웁니다."
+  - date: 2026-12-12
+    title: PartManager를 포털 빌드와 운영 업데이트에 포함했습니다
+    tag: 기술
+    items:
+      - "파트 업무 화면과 TF 화면은 /partmanager/ 아래에서 열립니다. 운영 서버에서는 PartManager 설정이 있을 때 앱의 배포 스크립트를 호출해 DB 이행을 미리 시험합니다."
+  - date: 2026-12-12
     title: 웹 챗 Claude 의 프롬프트 캐시를 1시간으로 늘리고, 이용 통계에 캐시 쓰기 토큰을 더했습니다
     tag: 기술
     items:

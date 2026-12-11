@@ -43,6 +43,13 @@ function Glyph({ id }: { id: string }) {
           <path d="M16 42h26" />
         </g>
       );
+    case 'partmanager': // 파트 과제와 회의 후속 조치
+      return (
+        <g {...stroke}>
+          <rect x="17" y="17" width="22" height="24" rx="3" />
+          <path d="m21 24 2 2 3-4M30 24h5m-14 9 2 2 3-4M30 33h5" />
+        </g>
+      );
     case 'smart-twin-cluster': // twin interlocking hexes
       return (
         <g {...stroke}>

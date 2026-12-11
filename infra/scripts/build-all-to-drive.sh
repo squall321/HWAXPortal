@@ -25,8 +25,9 @@ MXWP_DIR="$(find_repo "${MXWP_DIR:-}" MXWhitePaper)"
 HEAX_DIR="$(find_repo "${HEAX_DIR:-}" HEAXHub)"
 SF_DIR="$(find_repo "${SF_DIR:-}" SignalForge)"
 KOOR_DIR="$(find_repo "${KOOR_DIR:-}" KooRemapper)"
+PM_DIR="$(find_repo "${PM_DIR:-}" PartManager)"
 STE_DIR="$(find_repo "${STE_DIR:-}" SmartTwinExplorer)"
-WANT="${*:-portal mxwp heax signalforge kooremapper ste}"
+WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m\n' "$*"; }
 
@@ -109,6 +110,24 @@ if want kooremapper && [ -n "$KOOR_DIR" ]; then
     bash platform/infra/scripts/build.sh            # 서비스 SIF(api/mcp/postgres/nginx, skip if present)
     bash platform/infra/scripts/build-cli.sh || echo "  ⚠ cli.sif 생략(비치명)"
     bash platform/infra/scripts/dist-to-drive.sh )  # bin+dist+*.sif → Drive
+fi
+
+if want partmanager; then
+  if [ -n "$PM_DIR" ] && [ -f "$PM_DIR/deploy/hwax/build-to-drive.sh" ]; then
+    hr "PartManager — 본 화면과 TF 화면 + 앱·DB 이미지 → Drive"
+    ( # 포털 설정을 소싱하지 않고 원격 별칭만 빌린다. PartManager 가 자체 경로를 정한다.
+      if [ -z "${RCLONE_REMOTE:-}" ] && [ -r "$PORTAL_DIR/infra/.env" ]; then
+        RCLONE_REMOTE="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?HWAX_DRIVE_REMOTE=[[:space:]]*//p' "$PORTAL_DIR/infra/.env" |
+          tail -1 | cut -s -d: -f1 | tr -d "\"'")"
+        export RCLONE_REMOTE
+      fi
+      export PATH="$PATH:$PORTAL_DIR/infra/bin"
+      cd "$PM_DIR"
+      bash deploy/hwax/build-to-drive.sh )
+  else
+    echo "  ○ PartManager 빌드 생략 — PartManager 리포와 deploy/hwax/build-to-drive.sh 확인(PM_DIR)"
+    [ "$#" = 0 ] || exit 1
+  fi
 fi
 
 # ste(SmartTwinExplorer): 에어갭 헤드노드라 코드가 github 이 아니라 **Drive 스테이징**으로 간다

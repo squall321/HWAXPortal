@@ -16,6 +16,7 @@ serves its assets:
 | mx-white-paper | `http://localhost:5173` (no slash) | **pass** `/mx-white-paper/` through | `vite preview` serves the built dist **under** the base `/mx-white-paper/` |
 | heax-hub | `http://localhost:4180/` (slash) | **strip** prefix → `/` | Caddy serves at root; dist built with base `/heax-hub/` so HTML URLs carry the prefix |
 | ai-data-hub | `http://localhost:8001/` (slash) | **strip** prefix → `/` | FastAPI serves `/dashboard`,`/api`,`/static` at root; dashboard derives its own prefix |
+| partmanager | `http://127.0.0.1:8040/` (slash) | **strip** prefix → `/` | One FastAPI server for the main and TF apps and both APIs. The portal posts a launch token to `/partmanager/api/auth/portal-callback`. |
 | report-archive | `http://127.0.0.1:3000/` (slash) | **strip** prefix → `/` | Combined FastAPI serves SPA+`/api` at root; dist built with base `/report-archive/` so HTML URLs carry the prefix |
 | ste | `http://<ste-headnode>:15810/` (slash) | **strip** prefix → `/` | Backend lives on the **ste** cluster (24 nodes, `smart_twin_cluster_26`, head icn401-0116-h01), not this box, and serves the SPA itself. dist built with base `/ste/`; its `strip_base` middleware also absorbs the prefix so direct access works identically. Not in `services.yaml` — the portal must never start it. Auth is the backend's own Bearer token (401 JSON, no SSO redirect). Extra directives: `client_max_body_size 0` (no limit since 2026-12-01 — docs/local-workspace LW-13; was 10240m, before that 2048m) + `proxy_request_buffering off` for CAE deck uploads — the backend's own cap is `STE_MAX_UPLOAD_MB` on the ste side (default 10240 since SmartTwinExplorer c588bb0, was 2048). |
 
@@ -29,6 +30,7 @@ carry `/<id>/`. Each linked repo documents that in its own `docs/HWAX-PORTAL-INT
 - MX White Paper: `MXWP_BASE_PATH=/mx-white-paper/` → build + `vite preview`.
 - HEAX Hub: `HEAX_BASE_PATH=/heax-hub/` → `pnpm build`; Caddy unchanged.
 - AI Data Hub: `AIDH_ROOT_PATH=/ai-data-hub` → uvicorn `--root-path`; dashboard derives the prefix.
+- PartManager uses `PM_BASE_PATH=/partmanager/` for both builds and the SSO redirect. See [setup](partmanager/server-setup.md) and [feature summary](PARTMANAGER-FEATURE-SUMMARY.md).
 - Report Archive: `vite build --base=/report-archive/` + React Router `basename` 1-line; combined FastAPI serves dist. See its repo `SSO_SETUP.local.md §A` (+ portal `docs/REPORTARCHIVE-FEATURE-SUMMARY.md`).
 
 ## external-url tiles (no proxy)

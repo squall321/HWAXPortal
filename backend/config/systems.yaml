@@ -102,6 +102,20 @@ systems:
     url: /report-archive/api/auth/portal-callback   # launch 토큰이 여기로 자동 POST(nginx STRIP → RA /api/auth/portal-callback)
     sort_order: 40
 
+  - id: partmanager
+    name: PartManager
+    tagline: 파트 과제 · 회의와 결정 · TF 관리
+    description: >-
+      파트 과제의 진행 상황과 회의에서 정한 후속 조치를 확인하고, TF별 일정과 이슈를 관리합니다.
+      포털과 같은 이메일로 등록된 PartManager 계정이 필요합니다.
+    accent: teal
+    category: Collaboration
+    status: available
+    integration_type: jwt-handoff
+    audience: partmanager
+    url: /partmanager/api/auth/portal-callback
+    sort_order: 42
+
   - id: testscope
     name: TestScope
     tagline: 시험 항목 지도 — 물성·시험·장비
