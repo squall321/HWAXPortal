@@ -47,3 +47,12 @@
 ## RL-D11 (12-12) 보낸 세션
 - StepForge — stepforge-d4(11-27 자동 파이프라인 · 그 전 요청의 받는 쪽). DynaForge — kooremapper-4a(11-25 · 11-27 요청의 받는 쪽 — fd 는 10-30 Drive 한 번).
   pyKooCAE — pykoocae-53(지난번 연락). SmartTwinMCP — smarttwinmcp-c8(11-27 KooSlurm 요청의 받는 쪽).
+
+## RL-D12 (12-12) pyKooCAE 제안 답 넷을 받아들인다 · RL-D5 정정
+- pykoocae-53 이 그쪽 사용자에게 직접 확인받아 PK-RL1 · PK-RL3 을 시작했다(계획 pyKooCAE `docs/design_study_20261212/` · `5c143d43`). 「묻는 것」 넷의 제안 답을
+  포털 쪽에서 막을 까닭이 없어 그대로 받는다(시험 수치 뒤 그쪽이 확정 — 계약 v1 에 싣는다).
+- **RL-D5 정정** — 요청서와 RL-D5 는 「scikit-learn · scipy · pyDOE 가 이미 있다」 고 했는데 그것은 리포의 requirements 기준이었다. 배포되는 KCR 묶음에는
+  scikit-learn 이 없어 그쪽은 numpy · scipy 로 가우스 과정을 짓는다. 새 꾸러미 없이 된다는 결론은 그대로다. 교훈 — 「있다」 는 배포본(SIF · 묶음) 기준으로 본다.
+- 원장을 NFS 위 JSON + jsonl + fcntl 잠금으로 두는 것은 KCR `simulation_index` 와 같은 꼴이라 계산 · 로그인 노드 모두 읽는다. 평가 주인은 KCR 제안이고 DynaForge 답을
+  기다린다 — 겹치게 짓지 않는 것이 요점이라 둘이 정한 대로 계약에 적는다.
+

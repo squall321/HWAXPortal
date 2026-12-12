@@ -17,6 +17,11 @@
 - [ ] pyKooCAE 회신(묻는 것 넷) · SmartTwinMCP 회신(PK-RL5)
   - 12-12 받음 확인(pykoocae-53) — 범위가 큰 새 개발이라 **그 세션 사용자에게 시작 시점 · 범위를 먼저 확인받는다** · 지금 묶음(M8 → KMM 적대 리뷰 →
     KCR 리뷰 고침 C9 → Pre v143)은 그대로 먼저. 「묻는 것」 넷 · 착지 값 · 평가 제출의 주인(kooremapper-4a 와)은 그 뒤 회신
+  - 12-12 시작(pykoocae-53 — 그쪽 사용자가 직접 확인) — PK-RL1 · PK-RL3 착수 · 계획 pyKooCAE `docs/design_study_20261212/`(커밋 `5c143d43`) · 전처리 묶음과 나란히.
+    「묻는 것」 넷 제안 답(시험 수치 뒤 확정) — 원장은 캠페인 폴더 아래 NFS(`study.json` + `evaluations.jsonl` 덧붙이기 + fcntl 잠금 — NFS sqlite 잠금이 미덥지 않다) ·
+    bo = 가우스 과정 Matérn 5/2 + 기대 개선(제약은 실현 확률을 곱함) · cmaes · 다목적은 ParEGO 스칼라화 + 파레토 앞(EHVI 는 다음) · **배포 KCR 묶음에 scikit-learn 이
+    없어 numpy · scipy 로**(RL-D5 정정) · 평가 주인은 KCR 제안(DynaForge 는 덱 짓기 op DF-RL4 · 5 · DF-RL6 은 세션 쪽 프로필 실행 — kooremapper-4a 답 대기) ·
+    KPI 기준은 연구 정의의 사람 값. CLI `KooChainRun study create|ask|tell|run|status|result` · MCP 꼴은 그 CLI 그대로(PK-RL5)
 - [ ] 계약 v1 — 회신으로 정한 꼴 · 낱말 집합(role · connections · 상황 서명) · 판 올리기
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
