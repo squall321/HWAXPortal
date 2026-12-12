@@ -111,3 +111,17 @@
 - 설계에서 앱에 더 청할 창구 넷이 드러났다(4절 — StepForge 이월 상태를 auto_changes 로 · DynaForge refs 의 묶인 StepForge 과제 · 파생 연산 멱등). 지금 커서 하나로 받으면 과제마다
   박자마다 묻지 않아도 된다.
 
+## RL-D19 (12-12) 덱 → StepForge 옮기기 — 닫힘은 바이트에서 · 변형 인클루드는 거절 · 창구는 OpenAPI 로 먼저
+- 사용자 「ㄱㄱ」 — StepForge 가 덱 등록 REST 의 꼴을 내놓아(경로 · multipart 칸 · 사람 단언 · 같은 sha256 이면 reused) RL-D13 에서 미룬 HB-RL1b 를 그 꼴로 지었다
+  (게이트웨이 `a090ba6`). 받는 쪽 꼴은 아직 안이라 경로 · 칸 이름을 상수 한 자리(`SF_DECK_*`)에 모았다 — 착지 때 그쪽 답신에 맞춘다.
+- **닫힘을 `meta.includes` 로 세지 않는다** — DynaForge `kfile_inspect._scan_keywords` 는 앞 8,000,000 바이트만 읽고 `truncated_scan` 을 남긴다. 메시를 주 덱에 둔 큰 덱은
+  흔하고, 그 뒤쪽의 `*INCLUDE`(재료 · 접촉 묶음 같은)를 놓치면 StepForge 에 반쪽 모델이 등록돼 이월 계획이 조용히 틀린다. DynaForge 도 stcx 제출 길에서 같은 까닭으로 meta 를
+  쓰지 않는다(`runner_loop._deck_has_include`). 그래서 받은 바이트를 끝까지 훑는다 — 규칙은 그쪽과 같게(줄머리 `*INCLUDE` · 그 뒤 첫 주석 · 빈 줄이 아닌 줄). 덱 대부분인 수치
+  줄에는 `*` 가 없어 mmap 에서 `*` 만 찾아 2 GB 도 C 속도로 지나간다.
+- **변형 인클루드는 거절** — `*INCLUDE_TRANSFORM` · `*INCLUDE_PATH` … 는 DynaForge 규칙도 StepForge 계약도 따라가지 않는다. 넘기면 그 파일이 빠진 덱이 되고, 빼고 넘기면
+  좌표 변환 · 검색 경로가 사라져 같은 꼴의 조용한 오답이다. 시끄럽게 멈추고 「*INCLUDE 로 바꾸거나 한 덱으로 펼쳐 올린다」 고 말한다. StepForge 가 변형을 받게 되면 푼다.
+- **창구는 받기 전에 OpenAPI 로** — 게이트웨이의 OpenAPI 캐시(5분)로 StepForge 에 `POST …/decks` 가 있는지 먼저 본다. 넣을 때의 404 는 「과제가 없다」 와 섞여 창구 판정에 못
+  쓰고, 창구 없이 2 GB 를 받은 뒤 실패하면 헛일이다. 문서를 못 받으면 모름이라 그대로 간다(막는 쪽으로 틀리지 않게). 경로 변수 이름은 보지 않는다.
+- 도구는 두 REST 다리(`rest.dyna-forge` per_user · `rest.step-forge` inject + delegate)가 다 있을 때만 보인다. 서비스 신원은 받지 않는다 — 자동 사슬(HB-RL2 W1)은 서비스 단언
+  길로 따로 짓는다. 이 규칙들은 계약 v1.2 §5 에 실었다(파생 연산이 앞 세션 덱의 닫힘을 셀 때도 같다 — DynaForge 에 알림).
+

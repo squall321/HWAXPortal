@@ -1,4 +1,4 @@
-# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.1 · 2026-12-12)
+# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.2 · 2026-12-12)
 
 > 정본은 이 파일이다. StepForge · DynaForge(KooRemapper) · pyKooCAE(KooChainRun · KMM) · 허브(포털 · 게이트웨이)가 같은 낱말과 꼴을 쓴다.
 > 이미 있는 계약은 그대로 두고 그 위에 더한다 — StepForge `docs/REQUEST-2026-11-06-carryover.md` §10(이월 계획 판 2 — 그 꼴의 정본은 StepForge) ·
@@ -125,6 +125,10 @@
   판정으로 다시 적용한 세션이 선다. 앞 세션은 덮지 않는다. 초안은 `auto_changes` 줄에 실리고 자동 해석 규칙을 돌릴지는 포털이 정한다 — 줄의 계보 · 초안 칸은
   자동 파이프라인 계약 v1.2 거리다.
 - 덱 → StepForge 방향(단계 2)은 덱 바이트와 인클루드 상대 경로를 **글자 그대로** 옮긴다 — 적용 op 이 덱 sha256 과 relpath 글자 일치를 본다.
+- **인클루드 닫힘(v1.2)** — 따라가는 것은 줄머리 `*INCLUDE` 하나다(DynaForge `kfile_inspect` 규칙 — 그 뒤 첫 주석 · 빈 줄이 아닌 줄이 경로). 경로는 주 덱 폴더 기준 상대
+  경로이고 `..` · 절대 경로는 받지 않는다. 변형 인클루드(`*INCLUDE_TRANSFORM` · `*INCLUDE_PATH` …)가 있는 덱은 허브가 옮기지 않는다 — 두 앱 규칙 모두 그것을 따라가지
+  않아 그 파일이 빠진 덱이 된다. **닫힘은 바이트를 끝까지 훑어 센다** — DynaForge `session_files.meta.includes` 는 앞 8,000,000 바이트만 본 값(`truncated_scan`)이라
+  큰 덱의 닫힘으로 쓰면 뒤쪽 인클루드가 조용히 빠진다(허브 HB-RL1b 는 받은 바이트를 훑는다 · DynaForge 파생 연산이 앞 세션 덱의 닫힘을 셀 때도 같다).
 - **상태 낱말** — `queued` · `running` · `done` · `failed` · `blocked`(사람 입력 · 권한 · 박스 문제). 실패는 단계 번호와 한 줄 까닭이다.
 - 단계 2 · 4 의 파일은 LLM 을 거치지 않는다. 허브가 그 사람 신원(챗 · 개인 Claude) 또는 서비스 신원(자동 파이프라인)으로 옮긴다.
 - 단계 3 의 자동 걸기(StepForge SF-RL2) — 앞 판 lineage match 와 같은 자리 · 같은 「두 번 걸지 않기」 · 기본 켬 · 끄는 배포 설정 `STEPFORGE_CORE_LINK=off`. 이월 상태 읽기
@@ -271,4 +275,6 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - v1.1(2026-12-12) — pyKooCAE PK-RL1 · PK-RL3 착지(`0e1ed40d`)의 시험 수치와 더 정한 칸: §7 KPI 값 칸(null 이면 reason · where · verdict unknown/null) · §9 elem 출처 ·
   `frame` 칸(기본 initial — DynaForge 동의) · §10 원장 · 최적화기 확정 · seed · n_init · settings · evaluator · cmaes 는 목적 하나 · ask 는 원장을 안 바꿈 · tell 줄 세우기 ·
   run 답 꼴은 PK-RL2 에서.
+- v1.2(2026-12-12) — §5 인클루드 닫힘 규칙(줄머리 `*INCLUDE` 만 · 변형 인클루드는 옮기지 않음 · 닫힘은 바이트를 끝까지 — `meta.includes` 는 앞 8MB) — 허브 HB-RL1b 를
+  지으며 드러났다(RL-D19).
 

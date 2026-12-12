@@ -12,7 +12,7 @@
 
 | 감시 | 언제 | 하는 일 |
 |---|---|---|
-| W1 덱 등록 | DynaForge 세션이 StepForge 개정에 묶였고(`linked_cad`) 해석에 넣을 덱이 갖춰졌다(`model_registered` · `final`) | 그 덱(+ 인클루드)을 StepForge 의 그 개정에 덱으로 등록한다(HB-RL1b — 같은 sha256 이면 건너뜀) |
+| W1 덱 등록 | DynaForge 세션이 StepForge 개정에 묶였고(`linked_cad`) 해석에 넣을 덱이 갖춰졌다(`model_registered` · `final`) | 그 덱(+ 인클루드)을 StepForge 의 그 개정에 덱으로 등록한다(HB-RL1b `dynaforge_deck_to_step_forge` 의 같은 셈 — 닫힘은 바이트를 끝까지 · 변형 인클루드는 `blocked` · 같은 sha256 이면 StepForge 가 reused) |
 | W2 계획 넘기기 | StepForge 가 새 개정의 이월 계획을 다 지었다 | 계획 묶음을 DynaForge 파생 연산에 넘긴다(앞 세션 · 새 `linked_cad` · dev_rev) |
 
 W1 은 미리 해 둔다 — 새 판이 오기 **전에** 덱이 등록돼 있어야 StepForge 가 스스로 이월을 건다(SF-RL2 는 등록된 덱만 본다).
@@ -41,7 +41,7 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 
 | 앱 | 창구 | 왜 |
 |---|---|---|
-| StepForge | 덱 등록에 허브가 바이트를 넣는 REST(multipart · 주 덱 + 인클루드 상대 경로 · 단언 머리로 주체) | W1 — 게이트웨이 사람 명의 쓰기 경로(`write_paths`)에 넣는다. 12-12 청함 |
+| StepForge | 덱 등록에 허브가 바이트를 넣는 REST(multipart · 주 덱 + 인클루드 상대 경로 · 단언 머리로 주체) | W1. 12-12 그쪽 안(`POST /api/projects/{id}/decks`)으로 사람 명의 도구를 지음(HB-RL1b `a090ba6`) — 서비스 단언도 받는지 · 착지 꼴은 그쪽 답 |
 | StepForge | 이월 계획이 서면 그 과제가 `auto_changes` 에 다시 나오고, 줄에 덱마다 `{deck_id, plan_key, state, review}` 를 싣기(또는 준비 키) | W2 — 과제마다 이월 상태를 박자마다 묻지 않고 지금 커서 하나로 받는다 |
 | DynaForge | 파생 연산의 REST 경로 · 요청 꼴 · 답 칸 | W2. 12-12 청함 |
 | DynaForge | 서비스 계정으로 부를 때의 허락(그 연산에 한해 모든 세션을 읽고 파생 · 주인은 앞 세션 그대로) | 자동 사슬은 서비스 신원이다. 12-12 청함 |

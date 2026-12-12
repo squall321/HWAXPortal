@@ -39,7 +39,12 @@
   - [x] HB-RL1a StepForge → DynaForge 세션 `artifact_to_dynaforge_session`(12-12 · 사용자 「ㄱㄱ」) — 이월 묶음(plan · field · fragment · section)을
         `carryover/<열쇠>/` 한 폴더로 · 그 밖의 산출물은 items · 그 사람 명의(StepForge MCP 조각 받기 + DynaForge REST per_user) · sha256 대조 · 같은 바이트는
         건너뜀 · 다른 바이트는 하나도 안 올림 · 게이트웨이 `d680e90` · 시험 21 · 변이 열 붉음 · 전체 1,449 · dev 재기동(02:54 UTC · 지도에 있음)(RL-D13)
-  - [ ] HB-RL1b DynaForge 세션 덱 → StepForge 덱 등록 — SF-RL1 창구가 정해진 뒤(지금 REST 업로드는 사람 명의 쓰기 경로 밖 · MCP 는 서버 경로만 — RL-D13)
+  - [ ] HB-RL1b DynaForge 세션 덱 → StepForge 덱 등록 `dynaforge_deck_to_step_forge`
+    - [x] 지음(12-12 · 사용자 「ㄱㄱ」) — StepForge 12-12 안의 꼴(`POST /api/projects/{id}/decks` multipart · 사람 단언)로 · 주 덱 + `*INCLUDE` 닫힘을 그 사람 명의로
+          받아(DynaForge REST per_user) 한 요청에 넣음 · 닫힘은 받은 바이트를 끝까지 훑음(`meta.includes` 는 앞 8MB) · 폴더 밖 · 절대 · 없음 · 변형 인클루드는 하나도
+          안 넣음 · 크기 받기 전 · 받는 중 · sha256 · 받기 전 StepForge OpenAPI 로 창구 확인 · 게이트웨이 `a090ba6` · 시험 19 · 변이 스물 붉음 · 전체 1,469 · dev
+          재기동(05:45 UTC · 지도에 있음 · 스모크 통과)(RL-D19)
+    - [ ] StepForge SF-RL1 착지 때 경로 · 칸 이름 · 답 꼴 맞추기(`SF_DECK_*` 한 자리) · 사람 PAT 로 dev 실호출
 - [ ] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
   - [x] 자동 파이프라인 계약 v1.2(12-12) — DynaForge 준비 키 `final`(초안이면 거짓 · 칸을 비우지 않음 · 규칙이 `kooremapper_mcp.final` 로 고름) · 선택 칸 `lineage` —
         포털 코드 변경 없음(엔진이 이미 준비 키로 거름) · kooremapper-4a 에 알림(RL-D15)
