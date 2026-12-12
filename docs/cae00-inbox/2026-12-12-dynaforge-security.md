@@ -6,6 +6,12 @@
 > update-all(Drive 판 · main) → DynaForge API 재기동, MCP · 계산 노드 SIF 는 그대로. **정기 받기를 기다리지 말고 바로 받기를 권한다**(DynaForge 세션). 큰 판은 §1-25 로 밀린다.
 > 아래 (가) · (나)는 판을 받기 전에도 뒤에도 **읽기만으로** 한다. 비밀 교체는 (가)의 결과를 본 뒤 정한다 — 지금 손대지 않는다.
 
+**§1-24 덧붙임(12-12 오후 · KooRemapper main `98028ae5` · 코드 `8e31083` — 새 Drive 판은 없다)** — ④ DynaForge nginx 가 바깥에서 들어온 `X-Heax-Gateway-Secret` ·
+`X-Heax-User-Email` · `X-Heax-User-Name` · `X-Heax-Client` 를 비운다(그 비밀과 메일 주소만 있으면 `/auth/sso` 가 그 사람의 kr_ PAT 를 냈다 — 허브 · 게이트웨이는 API · MCP
+포트에 직결하니 영향 없음) · ⑤ DynaForge postgres 가 `POSTGRES_LISTEN_ADDRESSES`(비우면 127.0.0.1)에만 붙는다(dev 는 모든 주소에 열려 인터넷 스캐너가 탐침했다).
+**운영 노드가 DynaForge 의 nginx.sif · postgres.sif 를 쓸 때만** main 의 정의로 다시 굽고 다시 띄운다 — 차례 · 확인 표는 §1-24 끝 「1-24 덧붙임」. 이 박스가 터널로 그 노드의
+DB 포트에 붙는다면 그 터널도 노드의 127.0.0.1 로 떨어지는지 아래 (나)에서 같이 본다. dev 는 둘 다 반영(09:00 · 09:01 UTC) · 포털 게이트웨이 스모크 그대로(DynaForge 3/3).
+
 **고친 것(§1-24 요지)** — ① 콘솔 묶음을 내는 자리(SPA fallback)가 묶음 안 파일만 내고 나머지는 콘솔 첫 화면으로 · ② 「원본 리포트 보기」 의 blob 주소를 틀에 붙인 직후(1 초)
 거둔다(12-04 긴급 판의 남은 구멍 — 새 탭에서 콘솔 원천으로 돌아 로그인 토큰을 읽을 수 있었다) · ③ api.sif 기동 줄이 붙는 주소를 `KOORM_API_BIND` 로 읽고 비우면
 127.0.0.1(Drive 판에는 api.sif 가 없다 — api.sif 로 띄우는 박스는 main 의 api.def 로 다시 굽고, 운영 노드처럼 uvicorn 을 직접 띄우는 곳은 그 기동 줄의 `--host` 만 본다).
@@ -41,9 +47,11 @@ HWAX 10-23 요청서 3장(KooRemapper `docs/requests/hwax-job-launcher-request-2
   **127.0.0.1 로 떨어지는지**(그대로 둔다), 운영 노드의 바깥 주소로 붙는지(그 노드에서만 `--host` 를 그 값으로 — api.sif 길이면 그 노드 `.env` 의 `KOORM_API_BIND`)를 본다.
   운영 노드에서 `ss -ltn 'sport = :<API 포트>'` 가 `127.0.0.1:<API 포트>` 면 루프백이다(§1-24 확인 표의 「붙는 주소」 줄).
 - 그 밖에 다른 호스트에서 운영 노드 8700 을 직접 부르는 것이 있는지 — KooSlurm 결과 귀환 · stcx · StepForge · 다른 앱.
+- (덧붙임 ⑤) 운영 노드 DynaForge DB 포트에 다른 호스트 · 이 박스의 터널이 바로 붙는지 — 붙으면 그 노드에서만 `POSTGRES_LISTEN_ADDRESSES` 를 넣는다(§1-24 덧붙임).
 
 **(다) 공유 비밀 교체** — dev 는 DynaForge · HEAXHub 가 갈기로 했다(DynaForge 세션이 그쪽 사용자와 값 넣는 법을 정한 뒤 — 1단계 「구멍을 막고 확인」 은 끝).
-dev 에서 갈면 포털 게이트웨이의 DynaForge 서비스 자격(kr_ PAT)을 다시 지어 맞춘다(이 세션 몫). 운영은 (가)의 결과를 본 뒤 정한다 — 지금은 손대지 않는다.
+dev 는 12-12 08:09~08:14 UTC 에 갈았고 포털 게이트웨이의 DynaForge 서비스 자격(kr_ PAT · 위임 비밀)도 08:17 UTC 에 다시 지었다(스모크 heax-kooremapper_mcp 3/3 ·
+허브 쪽 비밀은 HEAXHub 몫). 운영은 (가)의 결과를 본 뒤 정한다 — 지금은 손대지 않는다.
 
 ## 3. 돌려받을 것
 
