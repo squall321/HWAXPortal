@@ -171,7 +171,8 @@ def main() -> int:
         from mcp.client.session import ClientSession
         from mcp.client.streamable_http import streamablehttp_client
     except ImportError as exc:
-        print(f"✗ mcp 모듈 없음({exc}) — 스모크를 돌릴 수 없다. 게이트웨이 venv 로 실행하라.",
+        print(f"✗ mcp 모듈 없음({exc}) — 스모크를 돌릴 수 없다. 에이전트 서버 venv(mcp 1.x — update-all · 상태판과 같은 것)로 실행하라 "
+              "— 게이트웨이 venv 는 SDK 2.x 라 이 이름이 없다.",
               file=sys.stderr)
         return 2
 
