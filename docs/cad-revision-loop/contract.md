@@ -1,10 +1,12 @@
-# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(초안 v0.1 · 2026-12-12)
+# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(초안 v0.2 · 2026-12-12)
 
 > 정본은 이 파일이다. StepForge · DynaForge(KooRemapper) · pyKooCAE(KooChainRun · KMM) · 허브(포털 · 게이트웨이)가 같은 낱말과 꼴을 쓴다.
 > 이미 있는 계약은 그대로 두고 그 위에 더한다 — StepForge `docs/REQUEST-2026-11-06-carryover.md` §10(이월 계획 판 2 — 그 꼴의 정본은 StepForge) ·
 > StepForge `docs/BOUNDARY-DYNAFORGE.md`(경계 — 두 앱은 파일로만) · 포털 [../auto-pipeline/contract.md](../auto-pipeline/contract.md) v1.1 ·
 > [../mcp-modernize/contract.md](../mcp-modernize/contract.md) §2(도구 계약 아홉 항목).
 > 아래 꼴은 **제안**이다. 각 앱 회신으로 정하고 판(`version`)을 올린다. 배경 · 순서는 [PLAN.md](PLAN.md).
+> **v0.2(12-12)** — DynaForge 회신(kooremapper-4a · 그쪽 사용자 확인 — 묻는 것 다섯 · 더 정한 셋 · 바로잡음)과 pyKooCAE 회신(pykoocae-53 · 묻는 것 넷 ·
+> 평가 주인 두 세션 합의)을 실었다. **StepForge 회신 뒤 v1** — 그쪽 확인이 필요한 자리는 「StepForge 확인」 으로 적었다(plan_key 정의 · role 낱말 · 요약 크기).
 
 ## 0. 원칙 — 토큰을 아끼는 다섯 규칙
 
@@ -25,10 +27,16 @@
 | CAD 개정 | StepForge 과제 하나. 앞 판은 `set_revision(supersedes=…)` | 있다 |
 | 파트 계보 | StepForge `part_lineage`(신뢰 1.0 짝) · `part_history` | 있다 |
 | 해석 모델 | DynaForge 세션 하나. 어느 CAD 개정의 모델인지는 `linked_cad {project_id, revision}` | 있다 |
-| 세션 계보 | `derived_from {session_id, plan_key, step_forge_project, at}` — 이월로 지은 세션이 어느 세션에서 왔나 | **새로**(DF-RL1) |
+| 세션 계보 | `derived_from {session_id, plan_key, step_forge_project, at, by, state}` — 이월로 지은 세션이 어느 세션에서 왔나 · 지은 신원 · `final` \| `draft`(review 가 남음) | **새로**(DF-RL1) |
 | 덱 등록 | StepForge 과제(개정)마다 그 개정의 해석 덱 — `{deck_id, source: {kind: "dynaforge_session" \| "step_forge_mesh" \| "upload", session_id?, file?}, sha256, includes[], registered_at}` | **새로**(SF-RL1) |
 
-- 덱 열쇠 = 주 덱 + 인클루드 닫힘의 sha256(이월 계획 판 2 의 `deck.sha256` · `deck.includes` 와 같은 셈). CAD 열쇠 = StepForge 형상 키. 이월 열쇠 = `report_key` · 계획 열쇠(있다).
+- 덱 열쇠 = 주 덱 + 인클루드 닫힘의 sha256(이월 계획 판 2 의 `deck.sha256` · `deck.includes` 와 같은 셈). CAD 열쇠 = StepForge 형상 키. 이월 열쇠 = `report_key`(있다).
+- **`plan_key` = plan.json 바이트 sha256 의 앞 12 자**(DynaForge 제안 — StepForge 코드에 「계획 열쇠」 정의가 없다 · **StepForge 확인**). StepForge 산출물 ref 의
+  `<열쇠 12>`(잡 결과 폴더 열쇠)와 다르다 — 같은 열쇠로 계획을 다시 지으면 plan_key 가 바뀐다. 세션 안 묶음 자리는 `carryover/<plan_key>/` 다(DynaForge 파생 연산 ·
+  게이트웨이 `artifact_to_dynaforge_session` 이 같은 이름을 쓴다).
+- 파생 세션의 꼴(DynaForge 결정) — 주인 · 보이기는 앞 세션 그대로(서비스 계정이 지어도 — 지은 신원은 `derived_from.by`) · task_key 는 앞 세션 것 · dev_rev 는 허브가 준 값
+  (없으면 앞 세션 것) · 인클루드 덱은 적용 뒤 펼친 한 파일이 입력 덱(자동 낙하가 `*INCLUDE` 를 막는다)이고 원래 닫힘은 carryover 종류로 남긴다 · 같은 개정에 파생이
+  여럿이면 계보의 머리(가장 늦은 `final`)가 다음 판의 원천이다.
 - 사람 이메일은 앱 안에만 둔다. 계약 꼴(요약 · 봉투)에는 싣지 않는다.
 
 ## 2. 바뀐 것 요약 — StepForge 가 내고 누구나 읽는다
@@ -47,6 +55,8 @@
 
 - `changes[].what` 은 피처 낱말(hole · fillet · chamfer · rib · boss · wall · part)과 수치로 쓴다. 면 번호 나열이 아니다. 줄은 변위가 큰 차례로 20개까지다.
 - `review[].options` 는 3개까지, 근거는 수치 한 줄이다. `remembered` 는 판정 기억(§4)으로 정한 줄 수다.
+- **거절 · 문제 목록은 낱말로 접는다** — `{낱말: {count, pids: [앞 다섯]}}`. 줄 목록은 `view="refusals"`(또는 그 앱의 상세 보기) 쪽으로 따로 준다(20 줄 + `next_cursor` ·
+  한 줄 120 자). DynaForge 실측 — 거절 앞 20 줄이 1,995 자(까닭까지 3,395 자)라 1,500 자에 안 들고 접으면 893 자였다. SF-RL3 요약도 같은 셈이면 넘을 수 있다(**StepForge 확인**).
 
 ## 3. 모델링 레시피 — 「같은 개념으로 다시 짓기」의 재료
 
@@ -67,9 +77,11 @@
  "source": {"cad_by": "step_forge@<판>", "deck_by": "dynaforge@<판>"}}
 ```
 
-- `role` 의 낱말은 닫힌 집합으로 정한다(StepForge 파트 분류와 같은 낱말 — 회신으로 정한다). 모르면 `"unknown"`.
+- `role` 의 낱말은 닫힌 집합으로 정한다(StepForge 파트 분류와 같은 낱말 — **StepForge 확인**). 모르면 `"unknown"`. 닫힌 집합이 서기 전에는 DynaForge 가 새 파트 줄의
+  `suggestion.deck_pid`(닮은 옛 파트)를 근거로 쓰고 신뢰도와 함께 싣는다 — 둘 다 없으면 review.
 - `mesh.kind` — `shell` · `solid` · `tshell` · `beam` · `mass` · `rigid` · `approx`. `simplify.approx` — `null` · `"box"` · `"voxel"` · 그 밖(회신으로 정한다).
-- `connections[].type` — `spotweld_beam` · `bolt_beam_cnrb` · `tie` · `cnrb` · `rigid` · `mass` · `adhesive` · 그 밖(회신으로 정한다).
+- `connections[].type` — 덱 키워드 족으로 가른 열한 낱말 + `other`(DynaForge 확정) — `spotweld_beam` · `spotweld_solid` · `spotweld_constraint` · `bolt_beam_cnrb` ·
+  `cnrb` · `rigid_merge` · `extra_nodes` · `tie` · `mass` · `adhesive` · `discrete` · `other`.
 - 레시피는 **판째** 산다(StepForge `core/editions.py` 꼴 — 저장은 늘 새 판 · 사람이 고친 판이 정본). 새 개정은 앞 판의 레시피를 이어받고 바뀐 줄만 다시 짓는다.
 - 쓰는 자리 — remesh · add 조각(StepForge) · 다시 지은 파트와 새 파트의 접촉 · 연결 붙이기(DynaForge) · 새 파트의 레시피 고르기(닮은 파트 · 같은 역할 — 근거와 신뢰도를 함께).
 
@@ -84,7 +96,8 @@
 
 - 다음 판에서 같은 열쇠 · 같은 상황이면 코드가 그 판정을 쓰고 요약의 `remembered` 에 센다. 상황이 다르면 다시 review 다.
 - `by` — `human` · `llm` · `rule`. 누가 했는지(이메일)는 앱 안의 감사 칸에만 둔다.
-- 주인 — 이월 판정은 StepForge(SF-RL4), 재결속 · 연결 판정은 DynaForge(DF-RL2 · DF-RL3). 사람이 고치거나 지울 수 있다(판째).
+- 주인 — 이월 판정은 StepForge(SF-RL4), 재결속 · 연결 판정은 DynaForge(DF-RL2 · DF-RL3 — DynaForge DB 표 하나 · 판째 · 지우지 않고 은퇴 · 열쇠 = StepForge 계보
+  열쇠 + 덱 PID + 상황 서명). 사람이 고치거나 은퇴시킬 수 있다.
 - 경계 3-5 의 「자동으로 못 푼 쌍은 수동 확정 후 재사용(감사 흔적 포함)」 — 파트 짝 확정도 같은 기억에 든다.
 
 ## 5. 자동 개정 이월 사슬
@@ -96,13 +109,15 @@
 | 1 | 앞 판에 묶인 DynaForge 세션을 찾는다(`linked_cad.project_id` = 앞 판) | 허브(HB-RL2) |
 | 2 | 그 세션의 덱(+ 인클루드)을 StepForge 덱 등록에 옮긴다 — 같은 sha256 이 이미 있으면 건너뛴다 | 허브(HB-RL1) · StepForge(SF-RL1) |
 | 3 | StepForge 이월 잡을 `build=true` 로 건다 — 덱 등록 · 판정 기억 · 레시피를 쓴다 | StepForge(SF-RL2) |
-| 4 | 계획 묶음(plan · field · fragment · section)을 DynaForge 로 옮긴다 | 허브(HB-RL1) |
-| 5 | 앞 세션에서 새 세션을 파생하며 계획을 적용한다 — `linked_cad` = 새 판 · `derived_from` = 앞 세션 · 재결속 `geometric`(§6) | DynaForge(DF-RL1) |
+| 4 | 계획 묶음(plan · field · fragment · section)을 DynaForge **파생 연산** 한 번에 넘긴다 — REST multipart 한 요청(파일마다 512 MB · 묶음 합 2 GB, 넘으면 413 + 넘은 파일 목록) | 허브(HB-RL1) |
+| 5 | DynaForge 가 그 자리에서 새 세션을 짓고 묶음을 `carryover/<plan_key>/`(새 파일 종류 carryover — 입력 덱으로 세지 않는다)에 흘려 두고 계획 files 로 대조한 뒤 적용 잡을 건다 — `linked_cad` = 새 판 · `derived_from` = 앞 세션 · 재결속 `geometric`(§6) | DynaForge(DF-RL1) |
 | 6 | 새 세션이 DynaForge `auto_changes` 에 나오고, 포털 자동 파이프라인의 해석 규칙(전각도 등)이 그대로 돈다 | 있다(포털 · DynaForge) |
 
 - **출력** — 바뀐 것 요약(§2) 하나와 새 세션 id 다.
-- **review 가 남으면** 그 파트는 옛 메시 그대로(keep 처럼) 두고 표시한 **초안 세션**이 선다. 사람(또는 LLM)이 판정하면 판정 기억에 남고, 그 판정으로 다시 적용한
-  세션이 선다. 앞 세션은 덮지 않는다.
+- **review 가 남으면** 그 파트는 옛 메시 그대로(keep 처럼) 두고 표시한 **초안 세션**(`derived_from.state = draft`)이 선다. 사람(또는 LLM)이 판정하면 판정 기억에 남고, 그
+  판정으로 다시 적용한 세션이 선다. 앞 세션은 덮지 않는다. 초안은 `auto_changes` 줄에 실리고 자동 해석 규칙을 돌릴지는 포털이 정한다 — 줄의 계보 · 초안 칸은
+  자동 파이프라인 계약 v1.2 거리다.
+- 덱 → StepForge 방향(단계 2)은 덱 바이트와 인클루드 상대 경로를 **글자 그대로** 옮긴다 — 적용 op 이 덱 sha256 과 relpath 글자 일치를 본다.
 - **상태 낱말** — `queued` · `running` · `done` · `failed` · `blocked`(사람 입력 · 권한 · 박스 문제). 실패는 단계 번호와 한 줄 까닭이다.
 - 단계 2 · 4 의 파일은 LLM 을 거치지 않는다. 허브가 그 사람 신원(챗 · 개인 Claude) 또는 서비스 신원(자동 파이프라인)으로 옮긴다.
 
@@ -112,10 +127,11 @@
 
 | 옵션 | 값 | 뜻 |
 |---|---|---|
-| `rebind` | `refuse`(기본) \| `geometric` | `geometric` — 바꿔 넣거나 지우는 PID 를 절점 · 세그먼트 · 요소로 가리키는 세트 · 접촉 · 구속 · 하중 · 출력을 **자리로** 다시 잇는다. 절점은 허용 거리 안의 가장 가까운 새 절점, 세그먼트는 새 겉면에 투영(법선 확인), 요소는 중심이 든 새 요소. 허용 거리 밖인 줄만 거절하고 목록 |
-| `shared_nodes` | `refuse`(기본) \| `follow` \| `tie` | `follow` — 움직이는 쪽을 따른다. `tie` — 절점을 갈라 tie 로 잇는다 |
+| `rebind` | `refuse`(기본) \| `geometric` | `geometric` — 바꿔 넣거나 지우는 PID 를 가리키는 세트 · 접촉 · 구속 · 하중 · 출력을 **자리로** 다시 잇는다. 세트(세그먼트 · 요소)는 **영역 덮기** — 옛 멤버가 덮던 겉면 · 부피 안에 중심이 드는 새 멤버를 모두(개수가 바뀐다 · 겉면 투영 · 중심 거리 ≤ max(0.05 mm, 새 변 길이 p50 × 0.1) · 법선 45° 안). 절점 하나를 가리키는 카드(SPC · CNRB 대표 절점 · 이력 절점)는 새 변 길이 p50 × 1.0 안의 가장 가까운 새 절점 하나. 둘 다 `rebind_tol` 로 덮을 수 있고 넘은 줄만 거절하고 목록. 새로 지은 요소의 `*INITIAL_STRESS_*` 는 geometric 에서도 거절 · 목록 |
+| `shared_nodes` | `refuse`(기본) \| `follow` | `follow` — transform · morph 줄에서 나눠 쓴 절점을 움직이는 쪽으로 옮기고 이웃 요소에 품질 관문(뒤집힘 · 최소 야코비안 비 — §2 `min_ratio` 를 채운다). remesh · delete 줄은 여전히 거절. `tie` 는 조사 뒤(P3 이후)로 미룬다 |
 
-보고에는 엔티티마다 옮긴 거리 · 못 이은 것 · 쓴 정책을 싣는다.
+보고에는 엔티티마다 옮긴 거리 · 못 이은 것 · 쓴 정책을 싣는다. 근거 실측(DynaForge) — 이월 예제의 다시 지은 파트에서 가장 가까운 새 절점 p95 0.42 ~ 0.69 mm(변의
+0.6 ~ 0.7 배) · 겉면 투영 p50 0(형상이 바뀐 자리 1 ~ 12 % 만 0.05 mm 초과).
 
 ## 7. 설계 변수 · 후보 · 평가 — 세 앱이 같은 꼴
 
@@ -129,6 +145,12 @@
 | `morph_basis` | 그 `cad_op` 를 모프 기저(§8)로 바꾼 것 — 덱 절점만 옮긴다 | 빠르다 · 메시 번호 그대로 · 유효 범위 안에서만 |
 | `deck_param` | 덱 칸 하나 — 셸 두께 · 재질 · 파트 옮김 · 마찰 · 질량 등(DynaForge op 또는 KMM 레시피 매개변수) | 빠르다 |
 
+- 대상 지목 `target` 의 꼴 — 피처 주소(StepForge — `F12` · `hole#2` · `rib#1`) · `pid:<n>` · `pids:<n,…>` · `contact:id:<n>` · `contact:title:<글>` · `section:id:<n>`
+  (접촉은 순번이 아니라 ID · 제목으로 — DynaForge 바로잡음). 고르기 변수(재질 등)는 `bounds` 대신 `choices: [..]`. 인자 스키마에는 `unit` · `minimum` · `maximum` 을 싣는다
+  (공통 계약 C2 · C4).
+- 메시 번호가 바뀌는 연산(restack 층 두께 · 차수가 바뀌는 elform · map · meshfix · tetremesh · refine · convert · cnrb2solid · cnrb2spring · disconnect)은 반복 변수로 쓰지 않는다
+  (DynaForge 목록).
+
 ```json
 {"candidate": {"id": "<값 지문 12>", "values": {"rib_t": 1.2}, "source": "lhs"},
  "evaluation": {"candidate": "<id>", "deck": "<deck ref>", "runs": [{"ref": "<잡 ref>", "state": "done"}],
@@ -137,7 +159,10 @@
 ```
 
 - `source` — `lhs` · `sobol` · `grid` · `bo` · `cmaes` · `llm` · `human`. `status` — `done` · `failed`(까닭 한 줄 — 실패한 평가도 남긴다).
-- 이름은 `[a-z0-9_]{1,40}` 이다. 단위는 덱 단위계(mm-t-s → MPa · mm · ms) 그대로 적는다. 후보 id 는 값의 지문이라 같은 값이면 같은 후보다.
+- 이름은 `[a-z0-9_]{1,40}` 이다. 단위는 덱 단위계 그대로 적는다 — mm-t-s 는 mm · t · **s** · N · MPa(ms 는 g-mm-ms 의 시간이다 — DynaForge 바로잡음). 후보 id 는 값의
+  지문 12 자라 같은 값이면 같은 후보다.
+- KPI 이름과 기준 꼴은 DynaForge `auto_result` 의 kpis 와 맞춘다 — 이름 예 `axis_partN` · 기준 `{op: "<", value}`(지금 판정 경계 그대로 · 자동 파이프라인 계약 v1.1 의
+  metrics 목록은 그대로 둔다 — 두 세션 합의).
 
 ## 8. 모프 기저 — 빠른 반복
 
@@ -152,7 +177,11 @@ DynaForge 가 기저의 선형 결합을 덱에 더한다(DF-RL4).
  "baseline": 1.0, "delta": 0.1, "field": "basis_rib_t.bin", "valid": [0.8, 1.6], "nonlinearity": 0.02, "pids": [2]}
 ```
 
-- 적용 — 절점 변위 = Σᵢ (valueᵢ − baselineᵢ) / deltaᵢ × fieldᵢ. 값이 `valid` 밖이면 거절한다. 품질 관문(뒤집힘)은 지금 이월 적용과 같다.
+- 적용 — 절점 변위 = Σᵢ (valueᵢ − baselineᵢ) / deltaᵢ × fieldᵢ. 값이 `valid` 밖이면 거절한다. 품질 관문(뒤집힘)은 지금 이월 적용과 같다. DynaForge 는 기저 적용(DF-RL4)과
+  덱 변수(DF-RL5)를 **C++ op 하나**로 짓는다 — 기준 덱을 한 번 읽어 후보 N 개 · 번호 그대로 검사 · 같은 품질 관문 · CLI SIF 에서도 같은 op. 나눠 쓴 절점은 `follow` 로
+  돌고, 기저가 `pids` 밖 절점을 옮기면 거절한다.
+- 일괄 덱의 자리(DynaForge 결정) — 세션 안 파일 `variants/<일괄 열쇠 12>/<값 지문 12>.k`(새 파일 종류 variant · 같은 값 지문이면 다시 안 짓는다). 사람 · LLM · 연구가 고른
+  후보만 「후보를 세션으로 올리기」 연산으로 자식 세션이 된다(그때 `auto_changes` 한 줄).
 - `valid` — 면 구성이 그대로이고 요소가 뒤집히지 않는 범위(StepForge 가 끝점에서 확인). `nonlinearity` — Δ 와 2Δ 변위장의 상대 차(선형 가정이 얼마나 맞나).
 
 ## 9. 결과 → CAD 피처 → 수정안
@@ -169,6 +198,8 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 ```
 
 - 핫스폿은 DynaForge 리포트 · pyKooCAE(KooD3plotReader 후처리)가 이 꼴로 낸다(DF-RL8 · PK-RL3).
+- `elem` — sphere 압축 리포트에는 `peak_element_id` 가 없다(deep 에는 있다). 어느 리포트에서 요소를 뽑을지는 KooD3plotReader 후처리(PK-RL3)와 함께 정한다.
+  `xyz_mm` — 리포트의 군집 중심은 결과(변형) 틀이라, DynaForge 는 요소 번호로 덱의 처음 자리를 다시 재서 낸다(CAD 면 대응은 처음 자리여야 한다).
 - 수정안 규칙 표는 판째 사전이다(사람이 고친다 — StepForge `editions` 꼴). 수정안은 곧바로 설계 변수(§7)가 된다.
 
 ## 10. 연구(study) — pyKooCAE 가 주인
@@ -183,6 +214,11 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - `study_ask` 가 내는 후보는 §7 꼴이고 `study_tell` 은 평가 꼴이다. LLM 은 `study_tell(source="llm")` 로 후보를 직접 넣을 수 있다.
 - 평가 사슬 — `morph_basis` · `deck_param` 후보는 DynaForge op(KooRemapperStep)와 KMM 레시피 → KCR 시나리오 → KPI. `cad_op` 후보는 허브 사슬(§5 와 같은 길 —
   설계안 → 이월 → 적용 — HB-RL4)을 거친다.
+- **평가 주인(두 세션 합의 12-12)** — 연구 평가의 해석 제출은 pyKooCAE KCR(Slurm 사슬 · 출처 · 거두기). DynaForge 는 덱 짓기 op · KPI 꼴 · 핫스폿을 낸다. DynaForge 의
+  해석 제출(DF-RL6)은 전각도 자동 사슬(개정 따라가기 모델 · 사람 · 포털이 거는 해석)로만 둔다.
+- 원장 · 최적화기(pyKooCAE 제안 — 시험 수치 뒤 확정) — 원장은 캠페인 폴더 아래 NFS 의 `study.json` + `evaluations.jsonl` 덧붙이기 + fcntl 잠금(NFS 의 sqlite 잠금이 미덥지
+  않다) · `bo` = 가우스 과정(Matérn 5/2) + 기대 개선 · 제약은 실현 확률을 곱한다 · `cmaes` · 다목적은 ParEGO 스칼라화 + 파레토 앞(EHVI 는 다음) · numpy · scipy 로(배포 KCR
+  묶음에 scikit-learn 이 없다) · KPI 기준값은 연구 정의의 사람 값. CLI `KooChainRun study create|ask|tell|run|status|result` — MCP 이름 · 꼴은 이 CLI 그대로.
 - MCP 노출은 SmartTwinMCP(KooSlurm 리포)를 거친다(PK-RL5).
 
 ## 11. 응답 크기

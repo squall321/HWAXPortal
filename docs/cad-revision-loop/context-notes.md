@@ -68,3 +68,14 @@
   SF-RL1(덱 등록)의 창구를 정하면 그 창구로 짓는다 — 지금 지으면 헛일이 될 수 있다.
 - 서비스 신원은 두 방향 모두 아직 받지 않는다 — DynaForge 세션의 주인이 사람이고, 자동 파이프라인의 서비스 길(KR-AP3)이 서야 HB-RL2 가 그 길을 쓴다.
 
+## RL-D14 (12-12) DynaForge 회신을 계약 v0.2 에 싣는다 · 옮기기 도구를 같은 자리 이름에 맞춘다
+- kooremapper-4a 회신(그쪽 사용자 확인)을 고쳐 쓰지 않고 그대로 받았다 — 묻는 것 다섯(파생 연산 한 번에 묶음 받기 · geometric 허용 거리 · 연결 낱말 열하나 · 일괄 덱 자리 ·
+  평가 길) · 더 정한 셋(파생 세션 꼴 · shared_nodes 는 follow 까지 · 요약의 거절은 낱말로 접기) · 바로잡음 넷(mm-t-s 의 시간은 s · plan_key 정의 · 핫스폿 elem/xyz · 접촉은
+  ID · 제목으로). 영역 덮기(세트는 개수가 바뀐다)가 「요소는 중심이 든 새 요소」 보다 맞다 — 다시 지은 파트는 요소 수가 바뀌어 하나 대 하나가 성립하지 않는다.
+- **plan_key** — 계약 §2 가 쓴 `plan_key` 는 StepForge 코드에 정의가 없었다(제 요청서가 지어낸 칸). DynaForge 의 「plan.json sha256 앞 12」 를 받아들이되 StepForge 파일이라
+  그쪽 확인을 받는다. 게이트웨이 `artifact_to_dynaforge_session` 의 기본 폴더를 `carryover/<열쇠>` 에서 `carryover/<plan_key>` 로 바꿨다(`6250755`) — 같은 계획이면 두 길이 같은
+  폴더이고, StepForge 가 같은 열쇠로 계획을 다시 지으면(코드 판이 바뀜) 열쇠 폴더에서는 겹침 거절이던 것이 새 폴더로 선다.
+- **도구 설명 바로잡음** — 이월 잡은 옛 CAD 과제에서 돈다(`other_project_id` 가 새 CAD · 산출물이 옛 과제 `export/carryover/<열쇠>/` — StepForge job_worker 인자표). 도구 설명이
+  「새 CAD 과제」 라 틀렸다 — 그대로 두면 LLM 이 엉뚱한 과제에서 산출물을 찾는다. 함께 고쳤다.
+- v1 은 StepForge 회신 뒤에 올린다 — plan_key · role 낱말 · 요약 크기(거절 접기)가 StepForge 몫이라 그쪽 확인 없이 정본으로 못 박지 않는다.
+

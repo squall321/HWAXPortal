@@ -11,10 +11,13 @@
 - [ ] StepForge 회신(묻는 것 여섯)
   - 12-12 받음 확인(stepforge-d4) — D-717(웹 콘솔) 착지를 마친 뒤 읽고 회신. D-717 푸시 · Drive 전에 cae00 푸시 보류를 물어 「아는 보류 없음」 으로 답함(받은 편지함 ·
     커밋에 동결 · 보류 지시 없음 · 11-25 동결 해제) — 올린 뒤 dist · sha256 · .sif.hash · tip 을 받아 다음 받은 편지함 판 표에 싣는다
-- [ ] DynaForge 회신(묻는 것 다섯)
+- [x] DynaForge 회신(묻는 것 다섯) — 12-12 내용 회신(그쪽 사용자 확인 — 다섯 + 더 정한 셋 · 변수 칸 · 바로잡음 넷) → 계약 v0.2 에 실음(RL-D14). 짓기는 「미완료 전부 + 콘솔 UX」 판 뒤
+      P1 부터(파생 연산 · 이관 먼저 — C++ 변경 없음), 이름은 짓기 전에 그쪽 사용자 확인 뒤 알림
   - 12-12 받음 확인(kooremapper-4a) — 그쪽 사용자와 정한 순서: 「미완료 전부 + 콘솔 UX」 판 먼저(C++ 합침 셋 · 적대 재검토 · Drive · cae00 §1-24 — 따로 알림) →
     DF-RL 짓기. 설계 조사(묻는 것 다섯 답 초안 · 변수로 받을 칸 목록 · 계획)는 오늘부터 나란히, 답 초안은 그쪽 사용자 확인 뒤 회신 → 계약 v1. 착지 값은 지은 뒤
-- [ ] pyKooCAE 회신(묻는 것 넷) · SmartTwinMCP 회신(PK-RL5)
+- [x] pyKooCAE 회신(묻는 것 넷) — 제안 답 넷(시험 수치 뒤 확정) · 평가 주인 두 세션 합의(KCR 이 연구 평가의 해석 제출 · DynaForge 는 덱 짓기 op · KPI 꼴 · 핫스폿 ·
+      DF-RL6 은 전각도 자동 사슬로만) · KPI 이름 · 기준은 DynaForge auto_result kpis 와 맞춤 → 계약 v0.2
+- [ ] SmartTwinMCP 회신(PK-RL5) — pyKooCAE 가 꼴을 정한 뒤
   - 12-12 받음 확인(pykoocae-53) — 범위가 큰 새 개발이라 **그 세션 사용자에게 시작 시점 · 범위를 먼저 확인받는다** · 지금 묶음(M8 → KMM 적대 리뷰 →
     KCR 리뷰 고침 C9 → Pre v143)은 그대로 먼저. 「묻는 것」 넷 · 착지 값 · 평가 제출의 주인(kooremapper-4a 와)은 그 뒤 회신
   - 12-12 시작(pykoocae-53 — 그쪽 사용자가 직접 확인) — PK-RL1 · PK-RL3 착수 · 계획 pyKooCAE `docs/design_study_20261212/`(커밋 `5c143d43`) · 전처리 묶음과 나란히.
@@ -22,7 +25,9 @@
     bo = 가우스 과정 Matérn 5/2 + 기대 개선(제약은 실현 확률을 곱함) · cmaes · 다목적은 ParEGO 스칼라화 + 파레토 앞(EHVI 는 다음) · **배포 KCR 묶음에 scikit-learn 이
     없어 numpy · scipy 로**(RL-D5 정정) · 평가 주인은 KCR 제안(DynaForge 는 덱 짓기 op DF-RL4 · 5 · DF-RL6 은 세션 쪽 프로필 실행 — kooremapper-4a 답 대기) ·
     KPI 기준은 연구 정의의 사람 값. CLI `KooChainRun study create|ask|tell|run|status|result` · MCP 꼴은 그 CLI 그대로(PK-RL5)
-- [ ] 계약 v1 — 회신으로 정한 꼴 · 낱말 집합(role · connections · 상황 서명) · 판 올리기
+- [x] 계약 v0.2(12-12) — DynaForge · pyKooCAE 회신 반영(plan_key 제안 · 파생 세션 꼴 · 연결 낱말 열하나 · 영역 덮기 재결속 · shared_nodes follow · 단위 바로잡음 ·
+      대상 지목 · 일괄 덱 자리 · 한 op · 평가 주인 · 원장 · 최적화기)
+- [ ] 계약 v1 — StepForge 회신 뒤(plan_key 정의 확인 · role 낱말 · 요약 크기 · SF 묻는 것 여섯)
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
 - [ ] HB-RL1 파일 옮기기 도구 둘(DynaForge 세션 덱 → StepForge 덱 등록 · StepForge 이월 묶음 → DynaForge 파생 세션)
