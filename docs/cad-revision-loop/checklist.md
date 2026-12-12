@@ -36,9 +36,14 @@
         건너뜀 · 다른 바이트는 하나도 안 올림 · 게이트웨이 `d680e90` · 시험 21 · 변이 열 붉음 · 전체 1,449 · dev 재기동(02:54 UTC · 지도에 있음)(RL-D13)
   - [ ] HB-RL1b DynaForge 세션 덱 → StepForge 덱 등록 — SF-RL1 창구가 정해진 뒤(지금 REST 업로드는 사람 명의 쓰기 경로 밖 · MCP 는 서버 경로만 — RL-D13)
 - [ ] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
+  - [x] 자동 파이프라인 계약 v1.2(12-12) — DynaForge 준비 키 `final`(초안이면 거짓 · 칸을 비우지 않음 · 규칙이 `kooremapper_mcp.final` 로 고름) · 선택 칸 `lineage` —
+        포털 코드 변경 없음(엔진이 이미 준비 키로 거름) · kooremapper-4a 에 알림(RL-D15)
+  - [ ] 단계 짓기 — DynaForge 파생 연산의 REST 경로 · 이름과 StepForge SF-RL2(이월을 스스로 거는지)가 정해진 뒤(그전에 지으면 일 나누기가 달라져 헛일)
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다
+  - [x] 둘째 조각 — 목적 `cad-design-edit`「CAD 설계안 편집을 해석 덱에 반영」(describe_part → export_step 열기 · 짓기 → shape_op → match_parts_across →
+        run_job carryover → carryover_report → 옮기기 → apply · StepForge 안내 사슬 차례 · 게이트웨이 `4af3b44` · dev 반영 — 목적 76 · 살아 있는 것 73)
 - [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref)
 
 ## 받아들이기
