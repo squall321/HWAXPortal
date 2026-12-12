@@ -218,8 +218,9 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 
 - 핫스폿은 DynaForge 리포트 · pyKooCAE(KooD3plotReader 후처리)가 이 꼴로 낸다(DF-RL8 · PK-RL3).
 - `elem` — deep 산출 키(브리프 `parts[].peak.von_mises.element_id` 등)에서 채우고, 없으면 `null` + `reason`(pyKooCAE · DynaForge 합의 — sphere 압축 리포트에는 요소 번호가 없다).
-- `xyz_mm` 과 **`frame`**(v1.1 — pyKooCAE 제안 · **DynaForge 답 대기**) — `frame: "initial" | "deformed"`(기본 `initial`). CAD 면 대응에는 처음(변형 전) 자리가 맞다 — 두 앱 모두
-  처음 자리를 낸다(DynaForge 는 요소 번호로 덱의 처음 자리를 다시 잰다 · pyKooCAE 는 KooD3plotReader 군집 중심이 처음 형상이라 한다). 변형 자리를 낼 때만 `deformed` 로 적는다.
+- `xyz_mm` 과 **`frame`**(v1.1 — pyKooCAE 제안 · DynaForge 동의) — `frame: "initial" | "deformed"`(기본 `initial`). CAD 면 대응에는 처음(변형 전) 자리가 맞다 — 두 앱 모두
+  처음 자리를 낸다(DynaForge 는 요소 번호로 덱의 처음 자리를 다시 잰다 — 전각도처럼 자세마다 결과 틀이 돌면 그 회전은 덱 쪽으로 되돌려 낸다 · pyKooCAE 는 KooD3plotReader
+  군집 중심이 처음 형상이라 한다). 변형 자리를 낼 때만 `deformed` 로 적는다.
 - 수정안 규칙 표는 판째 사전이다(씨앗은 StepForge 리포 yaml · 사람이 고친 판이 정본 · 문턱은 지어내지 않고 표시만). 씨앗 규칙 여섯 — 작은 필렛 둘레 → 반경 · 얇은 벽 큰
   변형 → 두께 · 리브 뿌리 → 뿌리 필렛 · 리브 두께 · 구멍 둘레 → 구멍 둘레 살(보스) · 모서리 집중 → 필렛 · 모따기 · 낮은 이용률 → 경량 창. 수정안 인자 범위는 그 피처의
   지금 값 기준 상대 범위다. 수정안은 곧바로 설계 변수(§7)가 된다.
@@ -268,6 +269,6 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - v1(2026-12-12) — StepForge 회신(묻는 것 여섯 · plan_key · 요약 접기 · role · 핫스폿 자리): 덱 등록 자리 · plan_key 확정 · role 열일곱 + unknown · 상황 서명 ·
   CAD 편집 연산 갈래(자유 변형은 안 함) · 모프 기저 다섯 점 · 수정안 씨앗 여섯 · 자동 걸기 끄기 설정.
 - v1.1(2026-12-12) — pyKooCAE PK-RL1 · PK-RL3 착지(`0e1ed40d`)의 시험 수치와 더 정한 칸: §7 KPI 값 칸(null 이면 reason · where · verdict unknown/null) · §9 elem 출처 ·
-  `frame` 칸(기본 initial — DynaForge 답 대기) · §10 원장 · 최적화기 확정 · seed · n_init · settings · evaluator · cmaes 는 목적 하나 · ask 는 원장을 안 바꿈 · tell 줄 세우기 ·
+  `frame` 칸(기본 initial — DynaForge 동의) · §10 원장 · 최적화기 확정 · seed · n_init · settings · evaluator · cmaes 는 목적 하나 · ask 는 원장을 안 바꿈 · tell 줄 세우기 ·
   run 답 꼴은 PK-RL2 에서.
 

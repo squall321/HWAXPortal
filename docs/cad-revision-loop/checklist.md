@@ -21,7 +21,7 @@
       DF-RL6 은 전각도 자동 사슬로만) · KPI 이름 · 기준은 DynaForge auto_result kpis 와 맞춤 → 계약 v0.2
 - [x] pyKooCAE PK-RL1 · PK-RL3 착지(12-12 · main `0e1ed40d` · 결정 기록 `9763b5b2`) — 시험 수치(K1 bo 가 같은 예산 lhs 보다 Branin 0.398 대 1.168 · K3 끊고 다시 띄워도
       이어짐 · K4 요약 1,020 자) · KPI 가 실제 Post v59 · v60 산출과 같음 → 계약 v1.1 에 실음(RL-D17)
-- [ ] 핫스폿 `frame` 칸(initial · deformed — 기본 initial) — pyKooCAE 가 DynaForge 에 제안 · 답 대기
+- [x] 핫스폿 `frame` 칸(initial · deformed — 기본 initial) — DynaForge 동의(자세마다 도는 결과 틀은 덱 쪽으로 되돌려 냄)
 - [ ] SmartTwinMCP 회신(PK-RL5) — pyKooCAE 가 꼴을 정한 뒤(CLI 꼴 그대로 넘김)
   - 12-12 받음 확인(pykoocae-53) — 범위가 큰 새 개발이라 **그 세션 사용자에게 시작 시점 · 범위를 먼저 확인받는다** · 지금 묶음(M8 → KMM 적대 리뷰 →
     KCR 리뷰 고침 C9 → Pre v143)은 그대로 먼저. 「묻는 것」 넷 · 착지 값 · 평가 제출의 주인(kooremapper-4a 와)은 그 뒤 회신
