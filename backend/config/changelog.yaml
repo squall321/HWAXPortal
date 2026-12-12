@@ -22,6 +22,12 @@
 
 entries:
   - date: 2026-12-12
+    title: StepForge 이월 계획을 DynaForge 세션으로 서버끼리 옮기는 도구를 더했습니다
+    tag: 연결
+    items:
+      - "개인 Claude · 웹 챗에서 쓰는 도구 artifact_to_dynaforge_session — StepForge 가 지은 이월 묶음(계획 · 변위장 · 조각 · 새 섹션)을 내 DynaForge 세션의 한 폴더로 옮깁니다. 파일이 모델을 거치지 않아 토큰을 쓰지 않고, 지문(sha256)을 맞대며, 같은 파일은 건너뛰고 다른 파일이 같은 자리에 있으면 하나도 올리지 않습니다. 그 뒤 DynaForge 의 apply_carryover_plan 으로 새 덱을 짓습니다."
+      - "도구 찾기에 목적 「CAD 개정을 해석 모델로 이월」 이 생겨, 앞 판 지정 → 이월 계획 짓기 → 옮기기 → 적용 사슬이 한 묶음으로 나옵니다."
+  - date: 2026-12-12
     title: PartManager에서 파트 과제와 회의 후속 조치, TF 일정을 확인하세요
     tag: 연결
     items:
