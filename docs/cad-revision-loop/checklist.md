@@ -5,7 +5,7 @@
       KooRemapperStep · 핫스폿 후처리 · 꾸러미)
 - [x] 계약 초안 v0.1 [contract.md](contract.md) — 원칙 다섯 · 계보 · 요약 · 레시피 · 판정 기억 · 사슬 · 재결속 · 변수 · 기저 · 결과 → 수정안 · 연구 · 응답 크기
 - [x] 요청서 셋 — [requests/stepforge.md](requests/stepforge.md) · [requests/dynaforge.md](requests/dynaforge.md) · [requests/pykoocae.md](requests/pykoocae.md)
-- [ ] 보냄 — stepforge-d4 · kooremapper-4a · pykoocae-53 · smarttwinmcp-c8(PK-RL5 알림)
+- [x] 보냄(12-12) — stepforge-d4 · kooremapper-4a · pykoocae-53 · smarttwinmcp-c8(PK-RL5 알림) — 네 세션 받은 함에 들어감(읽음은 회신으로 안다)
 
 ## 회신 · 계약 v1
 - [ ] StepForge 회신(묻는 것 여섯)
