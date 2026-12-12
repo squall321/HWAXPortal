@@ -8,7 +8,9 @@
 - [x] 보냄(12-12) — stepforge-d4 · kooremapper-4a · pykoocae-53 · smarttwinmcp-c8(PK-RL5 알림) — 네 세션 받은 함에 들어감(읽음은 회신으로 안다)
 
 ## 회신 · 계약 v1
-- [ ] StepForge 회신(묻는 것 여섯)
+- [x] StepForge 회신(묻는 것 여섯) — 12-12 내용 회신(묻는 것 여섯 + 둘째 글의 넷 · 꼴은 그 답대로 v1) — 덱 등록 `raw/decks/<deck_id>/` · plan_key 받음 · 요약 접기 ·
+      role 열일곱 + unknown · 상황 서명 · 연산 갈래(자유 변형 안 함) · 기저 다섯 점 · 수정안 씨앗 여섯 · SF-RL2 기본 켬(`STEPFORGE_CORE_LINK=off`). 묶음 넷으로
+      차례 착지(① P1 ② 치수 · 피처 더하기 ③ SF-RL8 · 9 · 6 ④ SF-RL10 · 몸체 · 조립) — 착수 시기는 그쪽 사용자 결정 뒤
   - 12-12 받음 확인(stepforge-d4) — D-717(웹 콘솔) 착지를 마친 뒤 읽고 회신. D-717 푸시 · Drive 전에 cae00 푸시 보류를 물어 「아는 보류 없음」 으로 답함(받은 편지함 ·
     커밋에 동결 · 보류 지시 없음 · 11-25 동결 해제) — 올린 뒤 dist · sha256 · .sif.hash · tip 을 받아 다음 받은 편지함 판 표에 싣는다
 - [x] DynaForge 회신(묻는 것 다섯) — 12-12 내용 회신(그쪽 사용자 확인 — 다섯 + 더 정한 셋 · 변수 칸 · 바로잡음 넷) → 계약 v0.2 에 실음(RL-D14). 짓기는 「미완료 전부 + 콘솔 UX」 판 뒤
@@ -27,7 +29,7 @@
     KPI 기준은 연구 정의의 사람 값. CLI `KooChainRun study create|ask|tell|run|status|result` · MCP 꼴은 그 CLI 그대로(PK-RL5)
 - [x] 계약 v0.2(12-12) — DynaForge · pyKooCAE 회신 반영(plan_key 제안 · 파생 세션 꼴 · 연결 낱말 열하나 · 영역 덮기 재결속 · shared_nodes follow · 단위 바로잡음 ·
       대상 지목 · 일괄 덱 자리 · 한 op · 평가 주인 · 원장 · 최적화기)
-- [ ] 계약 v1 — StepForge 회신 뒤(plan_key 정의 확인 · role 낱말 · 요약 크기 · SF 묻는 것 여섯)
+- [x] 계약 v1(12-12) — StepForge 회신으로 「StepForge 확인」 자리를 모두 채움(판 이력 절)
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
 - [ ] HB-RL1 파일 옮기기 도구 둘(DynaForge 세션 덱 → StepForge 덱 등록 · StepForge 이월 묶음 → DynaForge 파생 세션)
