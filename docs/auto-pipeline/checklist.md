@@ -27,6 +27,7 @@
   - [ ] SED 단위 — 원표에 없어 `config.SED_UNIT` 「원표 단위(미기재)」(짐작 안 함). 사람이 확인하면 그 한 줄
   - [ ] cae00 — 게이트웨이 `service_tools.local.json` 의 auto-pipeline 작업에 `heax-thermal_shock_mcp:auto_*` 다섯(켤 때)
 - [ ] ODB 허브 요청서 — 사용자가 건넴(AP-D9) · OH-AP2 에 metrics 이름 · 단위 표를 옮김(11-29)
+- [ ] StepForge `ready.parsed` 가 pipeline 반입 과제에서 늘 거짓(AP-33 — D-720 이 짚음) — SF-RL2 착지 알림 뒤 cae00 그림자에서 StepForge 원천이 `parsed` 참으로 나오는지 확인
 - [x] cae00 물음 `cae00-questions.md` AQ-1 ~ AQ-9(11-27)
 - [x] 87 에 넘김(11-27) → [x] cae00 답(11-28 — 사실만) → [x] 사용자 결정 AP-D6 ~ D9(11-29, 모두 권장안) → [ ] 받은 편지함 2026-11-29 에 실음
 - [x] StepForge `ready.current` — main `777aaf30`(코드 `6be8e925`) · Drive `dist-20261130-001553Z`(11-30 D-711 · D-712 착지 — 앞서 가지 `58512db0`)(11-29 — draft · superseded · 개정 안 정함 · 지움은 false, 상태가 바뀌면 커서 뒤에 다시 나옴 · 지울 때도) → 규칙 틀 `ready_when` 에 `step_forge.current` 를 더함(AP-D8). `auto_changes` 자체가 아직 cae00 에 없어 먼저 넣어도 더 막히는 것이 없다. 알아 둘 것 — 새 판을 current 로 정해도 앞 판이 저절로 superseded 가 되지 않아 한 과제에 current 가 둘일 수 있다(사람이 정한다)

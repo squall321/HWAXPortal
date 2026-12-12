@@ -35,7 +35,9 @@
 - [x] 계약 v1(12-12) — StepForge 회신으로 「StepForge 확인」 자리를 모두 채움(판 이력 절)
 - [x] StepForge SF-RL P1 착수(12-12 · D-720 · 갈래 `feat-sfrl-p1` · 그쪽 사용자 넷 다 추천안) — 덱 등록 REST 는 허브 도구 꼴 그대로 · 사람 · 서비스 단언(D2) · 바로잡을 셋
       (plan_key 는 빌드에 딸림 · 덱 열쇠 = 닫힘 지문 · `ready.parsed` 가 pipeline 잡을 안 셈) · 덱 자리 `decks/<deck_id>/` → 계약 v1.3(RL-D20)
-  - [ ] 1열 규칙(들여 쓴 `*` 줄은 자료)을 StepForge 닫힘에 맞춰 달라 — 12-12 알림 · 맞추면 허브의 `odd` 거절을 걷는다
+  - [x] 1열 규칙(들여 쓴 `*` 줄은 자료)을 StepForge 닫힘에 맞춰 달라 — 12-12 알림 · **받음**(SF-RL1 에 넣음 — DynaForge isKeywordLine · isDataLine · namesFrom 그대로)(RL-D21)
+    - [ ] SF-RL1 착지 알림 뒤 게이트웨이의 `odd` 거절 걷기(시험의 들여 쓴 꼴 셋을 「옮긴다」 쪽으로 바꿈)
+  - [x] W2 이월 상태 받는 길 — **받음**: StepForge `auto_changes` 줄의 `carryover: [{deck_id, plan_key, state, review}]`(inputs 밖 · 칸 자리 · 상한은 SF-RL2 착지 때)(RL-D21)
   - [ ] `ready.parsed` 고침(SF-RL2) 착지 알림 — 자동 파이프라인의 StepForge `parsed` 준비 키도 함께 산다
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
@@ -57,7 +59,8 @@
         포털 코드 변경 없음(엔진이 이미 준비 키로 거름) · kooremapper-4a 에 알림(RL-D15)
   - [x] 설계(12-12) — [hb-rl2-design.md](hb-rl2-design.md) · 감시 둘(W1 덱 등록 — 새 판 전에 미리 · W2 계획 넘기기) · 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` off|shadow|click|auto ·
         원장 `revision_follow` · 앱에 더 청할 창구 넷(RL-D18)
-  - [ ] 단계 짓기 — 앱 창구(StepForge 덱 등록 REST · 이월 상태 feed, DynaForge 파생 연산 경로 · 서비스 계정 허락 · refs · 멱등)가 정해진 뒤
+  - [ ] 단계 짓기 — 앱 창구가 정해진 뒤. 정해진 것(12-12): StepForge 덱 등록 REST(사람 · 서비스 단언) · 이월 상태 `auto_changes.carryover` · DynaForge `links.step_forge` ·
+        `deck_ready`(이미 있다). 남은 것: DynaForge 파생 연산 경로 · 서비스 계정 허락(파생 + **W1 덱 내려받기** — 12-12 더 청함) · 멱등 · 착지 값
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다

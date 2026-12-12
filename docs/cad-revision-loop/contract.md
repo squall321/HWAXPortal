@@ -36,8 +36,9 @@
 - **`plan_key` = plan.json 바이트 sha256 의 앞 12 자**(DynaForge 제안 · StepForge 받음 — plan.json 에는 시각 칸이 없고 같은 보고서 열쇠 · 판 · 빌드면 다시 짓지 않아 바이트가
   같다 · 이월 상태 · 요약 · 묶음 머리에 싣고 plan.json 안에는 싣지 않는다). StepForge 산출물 ref 의
   `<열쇠 12>`(잡 결과 폴더 열쇠)와 다르다 — 같은 열쇠로 계획을 다시 지으면 plan_key 가 바뀐다. **빌드가 plan.json(`code_build`)과 이월 열쇠에 들어 있어 StepForge 배포가
-  바뀌면 같은 입력이어도 plan_key 가 바뀐다**(v1.3 — StepForge D-720 바로잡음 · 회신의 「다른 빌드가 지어도 같은 열쇠」 는 틀렸다) — 허브는 같은 개정의 새 plan_key 를 새
-  계획으로 넘긴다(같은 개정에 파생 세션이 둘이면 계보의 머리가 원천 — 아래). 세션 안 묶음 자리는 `carryover/<plan_key>/` 다(DynaForge 파생 연산 ·
+  바뀌면 같은 입력이어도 plan_key 가 바뀐다**(v1.3 — StepForge D-720 바로잡음 · 회신의 「다른 빌드가 지어도 같은 열쇠」 는 틀렸다). StepForge 자동 걸기는 사건(파싱 끝 ·
+  set_revision · 덱 등록)에서만 걸어 재배포만으로는 다시 걸리지 않는다 — 재배포 뒤 새 사건이 같은 개정을 다시 걸 때만 새 plan_key 가 서고, 허브는 그것을 새 계획으로 넘긴다
+  (같은 개정에 파생 세션이 둘이면 계보의 머리가 원천 — 아래). 세션 안 묶음 자리는 `carryover/<plan_key>/` 다(DynaForge 파생 연산 ·
   게이트웨이 `artifact_to_dynaforge_session` 이 같은 이름을 쓴다).
 - 파생 세션의 꼴(DynaForge 결정) — 주인 · 보이기는 앞 세션 그대로(서비스 계정이 지어도 — 지은 신원은 `derived_from.by`) · task_key 는 앞 세션 것 · dev_rev 는 허브가 준 값
   (없으면 앞 세션 것) · 인클루드 덱은 적용 뒤 펼친 한 파일이 입력 덱(자동 낙하가 `*INCLUDE` 를 막는다)이고 원래 닫힘은 carryover 종류로 남긴다 · 같은 개정에 파생이
@@ -144,13 +145,17 @@ StepForge 는 걸기 자리에 **덱 등록**도 둔다(SF-RL2 — 등록이 새
   - 옮기는 덱의 경로는 주 덱 폴더 기준 상대 경로이고 `..` · 절대 경로는 받지 않는다(StepForge 는 받은 덱을 주 덱 폴더를 뿌리로 다시 걸어, 받은 파일 집합이 제 닫힘과 같을
     때만 받는다).
   - ⚠ 12-12 StepForge main 은 들여 쓴 `*` 줄도 키워드로 읽는다(`_KEYWORD_LINE` 이 앞 빈칸을 받고 이름 카드도 들여 쓴 `*` 에서 끝낸다) — DynaForge 와 갈린다.
-    StepForge 가 맞출 때까지 허브는 들여 쓴 `*INCLUDE` · `*END` 와 이름 자리의 `*` 줄이 있는 덱을 옮기지 않는다(StepForge 에 알림 12-12).
+    StepForge 가 SF-RL1 에서 DynaForge `isKeywordLine` · `isDataLine` · `namesFrom` 그대로 맞춘다(12-12 답 — 그쪽 리더 본체는 이미 1열 규칙이었다). 그 착지 전까지
+    허브는 들여 쓴 `*INCLUDE` · `*END` 와 이름 자리의 `*` 줄이 있는 덱을 옮기지 않고, 착지하면 그 거절을 걷는다.
   - **닫힘은 바이트를 끝까지 훑어 센다** — DynaForge `session_files.meta.includes` 는 콘솔의 Python 훑기(`kfile_inspect`)가 앞 8,000,000 바이트만 본 값(`truncated_scan`)이고
     첫 이름만 · ` +` 이음 · `*END` 를 모른다. 닫힘으로 쓰지 않는다(허브 HB-RL1b 는 받은 바이트를 위 규칙으로 걷는다 · DynaForge 파생 연산은 C++ 닫힘으로 센다).
 - **상태 낱말** — `queued` · `running` · `done` · `failed` · `blocked`(사람 입력 · 권한 · 박스 문제). 실패는 단계 번호와 한 줄 까닭이다.
 - 단계 2 · 4 의 파일은 LLM 을 거치지 않는다. 허브가 그 사람 신원(챗 · 개인 Claude) 또는 서비스 신원(자동 파이프라인)으로 옮긴다.
 - 단계 3 의 자동 걸기(StepForge SF-RL2) — 앞 판 lineage match 와 같은 자리 · 같은 「두 번 걸지 않기」 · 기본 켬 · 끄는 배포 설정 `STEPFORGE_CORE_LINK=off`. 이월 상태 읽기
-  도구는 300 자 안.
+  도구(`carryover_state`)는 300 자 안.
+- 이월 상태의 기계 길(v1.3 · StepForge 12-12 답) — 새 판 과제의 이월 계획 상태가 바뀌면 그 과제가 StepForge `auto_changes` 에 다시 나오고 줄에
+  `carryover: [{deck_id, plan_key, state, review}]`(state 는 위 상태 낱말)를 싣는다. `inputs` 밖이라 입력 지문은 안 바뀐다 — 허브 HB-RL2 W2 가 커서 하나로 받는다.
+  칸 자리 · 상한은 SF-RL2 착지 때 확정. 묶인 StepForge 과제는 DynaForge `auto_changes` 줄의 `links.step_forge`(= `linked_cad.project_id`)로 이미 온다(W1).
 
 ## 6. 재결속 정책 — DynaForge
 
@@ -297,5 +302,6 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   지으며 드러났다(RL-D19).
 - v1.3(2026-12-12) — StepForge D-720(SF-RL P1 계획 — 덱 등록 REST 는 허브 도구의 꼴 그대로 · 사람 · 서비스 단언)의 바로잡음과 정함을 실음: §1 덱 자리 `decks/<deck_id>/` ·
   덱 열쇠 = 닫힘 지문 · plan_key 는 빌드에 딸린다 · §5 `ready.parsed` 가 pipeline 잡을 안 세는 결함과 덱 등록 걸기 자리. §5 닫힘 규칙을 두 앱의 정본(DynaForge
-  `include_closure::read` = StepForge `kfile.include_closure`)으로 바로잡음 — v1.2 는 콘솔의 Python 훑기(첫 이름만)를 규칙으로 적었다(RL-D20).
+  `include_closure::read` = StepForge `kfile.include_closure`)으로 바로잡음 — v1.2 는 콘솔의 Python 훑기(첫 이름만)를 규칙으로 적었다(RL-D20). 같은 날 StepForge 답 —
+  1열 규칙을 SF-RL1 에서 맞춤 · 이월 상태를 `auto_changes` 줄의 `carryover` 칸으로 · 재배포만으로는 다시 걸리지 않음(RL-D21).
 

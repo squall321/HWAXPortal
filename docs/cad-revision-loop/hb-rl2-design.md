@@ -12,7 +12,7 @@
 
 | 감시 | 언제 | 하는 일 |
 |---|---|---|
-| W1 덱 등록 | DynaForge 세션이 StepForge 개정에 묶였고(`linked_cad`) 해석에 넣을 덱이 갖춰졌다(`model_registered` · `final`) | 그 덱(+ 인클루드)을 StepForge 의 그 개정에 덱으로 등록한다(HB-RL1b `dynaforge_deck_to_step_forge` 의 같은 셈 — 닫힘은 바이트를 끝까지 · 변형 인클루드는 `blocked` · 같은 sha256 이면 StepForge 가 reused) |
+| W1 덱 등록 | DynaForge 세션이 StepForge 개정에 묶였고(`auto_changes` 줄의 `links.step_forge` — 이미 있다) 해석에 넣을 덱이 갖춰졌다(준비 키 `deck_ready` — 파생 세션이면 `final` 도) | 그 덱(+ 인클루드)을 StepForge 의 그 개정에 덱으로 등록한다(HB-RL1b `dynaforge_deck_to_step_forge` 의 같은 셈 — 닫힘은 바이트를 끝까지 · 변형 인클루드는 `blocked` · 같은 sha256 이면 StepForge 가 reused) |
 | W2 계획 넘기기 | StepForge 가 새 개정의 이월 계획을 다 지었다 | 계획 묶음을 DynaForge 파생 연산에 넘긴다(앞 세션 · 새 `linked_cad` · dev_rev) |
 
 W1 은 미리 해 둔다 — 새 판이 오기 **전에** 덱이 등록돼 있어야 StepForge 가 스스로 이월을 건다(SF-RL2 는 등록된 덱만 본다).
@@ -35,7 +35,8 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 - `blocked` — 사람이 할 일이 있을 때만(권한 · 서비스 계정 미설정 · 크기 413). review 가 남은 것은 막힘이 아니다 — DynaForge 가 초안 세션(`derived_from.state = draft`)을 세우고
   자동 파이프라인 계약 v1.2 의 `final` 키로 규칙이 기다릴지 고른다.
 - 같은 (앞 세션, plan_key)는 한 번만 넘긴다 — 파생 연산이 같은 열쇠면 앞 결과를 돌려주게 청한다(4절). 같은 계획을 다시 지어 plan_key 가 바뀌면 새로 넘긴다.
-  plan_key 는 StepForge 빌드에 딸린다(계약 v1.3) — 재배포 뒤 같은 개정의 이월이 다시 걸리면 새 plan_key 로 한 번 더 넘기고 파생 세션이 둘 선다(계보의 머리가 원천 · RL-D20).
+  plan_key 는 StepForge 빌드에 딸린다(계약 v1.3) — StepForge 자동 걸기는 사건(파싱 끝 · set_revision · 덱 등록)에서만 걸어 **재배포만으로는 다시 걸리지 않는다**(12-12 답).
+  재배포 뒤 새 사건이 같은 개정을 다시 걸 때만 새 plan_key 가 서고, 그때는 한 번 더 넘겨 파생 세션이 둘 선다(계보의 머리가 원천 · RL-D20 · RL-D21).
 - 실패 — 연결 · 5xx · 시간 초과는 박자마다 다시(간격을 늘려 다섯 번까지), 4xx 는 다시 하지 않고 까닭을 원장에. 까닭은 앱 낱말 그대로(자동 파이프라인 §0.3 의 머리 떼기).
 
 ## 4. 앱에 더 청할 창구(설계로 드러난 것)
@@ -43,10 +44,10 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 | 앱 | 창구 | 왜 |
 |---|---|---|
 | StepForge | 덱 등록에 허브가 바이트를 넣는 REST(multipart · 주 덱 + 인클루드 상대 경로 · 단언 머리로 주체) | W1. StepForge D-720(12-12 SF-RL P1 계획)이 이 꼴 그대로 받기로 정함 — 사람 · **서비스 단언 둘 다**(D2 · `SERVICE_WORK` 에 일 하나) · OpenAPI 에 남김 · 덱 등록도 이월 걸기 자리. 허브 도구 HB-RL1b(`a090ba6` · 닫힘 규칙 `1a369f7`) — 착지 값은 SF-RL1 뒤 대조 |
-| StepForge | 이월 계획이 서면 그 과제가 `auto_changes` 에 다시 나오고, 줄에 덱마다 `{deck_id, plan_key, state, review}` 를 싣기(또는 준비 키) | W2 — 과제마다 이월 상태를 박자마다 묻지 않고 지금 커서 하나로 받는다. D-720 은 읽기 도구 `carryover_state`(새 판 과제 → 앞 판 덱마다 한 줄 · ≤ 300자)를 짓는다 — auto_changes 에도 실을지 12-12 다시 물음(아니면 W2 는 원장에 `waiting_carryover` 인 과제만 박자마다 `carryover_state` 로 묻는다) |
+| StepForge | 이월 계획이 서면 그 과제가 `auto_changes` 에 다시 나오고, 줄에 덱마다 `{deck_id, plan_key, state, review}` 를 싣기(또는 준비 키) | W2 — 과제마다 이월 상태를 박자마다 묻지 않고 지금 커서 하나로 받는다. **StepForge 받음(12-12 답)** — 새 판 과제의 이월 계획 상태가 바뀌면 그 과제가 다시 나오고 줄에 `carryover: [{deck_id, plan_key, state, review}]`(state queued · running · done · failed · blocked)를 싣는다 · `inputs` 밖이라 입력 지문은 안 바뀐다 · 칸 자리 · 상한은 SF-RL2 착지 때. `carryover_state`(≤ 300자)는 LLM 용으로 따로 남는다 |
 | DynaForge | 파생 연산의 REST 경로 · 요청 꼴 · 답 칸 | W2. 12-12 청함 |
-| DynaForge | 서비스 계정으로 부를 때의 허락(그 연산에 한해 모든 세션을 읽고 파생 · 주인은 앞 세션 그대로) | 자동 사슬은 서비스 신원이다. 12-12 청함 |
-| DynaForge | `auto_changes` 줄의 `refs` 에 묶인 StepForge 과제(`step_forge: <linked_cad.project_id>`) | W1 — 어느 개정의 덱인지 |
+| DynaForge | 서비스 계정으로 부를 때의 허락(그 연산에 한해 모든 세션을 읽고 파생 · 주인은 앞 세션 그대로) **+ W1 — StepForge 개정에 묶인 세션(`links.step_forge`)의 덱 · 인클루드 파일을 서비스 신원으로 내려받기** | 자동 사슬은 서비스 신원이다. 파생은 12-12 청함 · 내려받기는 12-12 더 청함(W1 은 사람 명의 도구 HB-RL1b 와 같은 셈을 서비스 신원으로 한다 — 앱 시야 규칙은 DynaForge 가 정한다) |
+| DynaForge | ~~`auto_changes` 줄의 `refs` 에 묶인 StepForge 과제~~ — **이미 있다**: 줄의 `links.step_forge`(= `linked_cad.project_id` — `modules/auto/services.py` `links()` · AP-28) · 준비 키 `deck_ready`(세션 입력 덱이 하나) | W1 감지는 지금 꼴로 된다(포털은 지금 `links` 를 읽지 않고 버린다 — HB-RL2 가 읽는다) |
 | DynaForge | 파생 연산의 멱등 — 같은 (앞 세션, plan_key)면 앞 파생 세션을 돌려준다 | W2 를 다시 돌려도 세션이 늘지 않게 |
 
 ## 5. 신원 · 권한

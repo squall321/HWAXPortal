@@ -142,3 +142,14 @@
   (받는 쪽이 같은 자리를 볼 수 없다).
 - HB-RL2 에 닿는 것 — plan_key 가 빌드에 딸려 StepForge 재배포 뒤 같은 개정에서 이월이 다시 걸리면 새 plan_key 가 서고 W2 는 그것을 새 계획으로 넘긴다(파생 세션이 둘 —
   계보의 머리가 원천이라 받아들인다). `ready.parsed` 결함은 SF-RL2 가 고칠 때까지 자동 파이프라인의 StepForge `parsed` 준비 키에도 걸린다(StepForge 가 고치면 알린다).
+
+## RL-D21 (12-12) StepForge 답 — 1열 규칙은 그쪽이 맞추고 W2 는 auto_changes 의 carryover 칸 · W1 감지는 이미 있는 꼴로 된다
+- StepForge(stepforge-d4) 12-12 답 넷 — ① 덱 등록 REST 는 지금 꼴 그대로 짓고 착지 때 실제 답(deck_id · reused · sha256)과 경로를 알린다. ② 1열 규칙을 SF-RL1 에서
+  맞춘다 — 그쪽 덱 리더 본체(read_k · head)는 이미 1열 규칙이었고 닫힘 셈(`_KEYWORD_LINE` · `_include_names`)만 갈려 있었다(그쪽 안에서도 리더와 닫힘이 갈렸다). DynaForge
+  `isKeywordLine` · `isDataLine` · `namesFrom` 을 그대로 옮긴다 — 착지하면 허브의 `odd` 거절을 걷는다. ③ W2 는 `auto_changes` 줄로 — 이월 계획 상태가 바뀌면 그 과제가 다시
+  나오고 `carryover: [{deck_id, plan_key, state, review}]` 를 `inputs` 밖에 싣는다(입력 지문은 안 바뀐다 · `carryover_state` 는 LLM 용으로 그대로). ④ 자동 걸기는 사건(파싱 끝 ·
+  set_revision · 덱 등록)에서만 — 재배포만으로는 다시 걸리지 않는다. `ready.parsed` 고침은 SF-RL2 착지 알림에 싣는다.
+- 허브 쪽에서 찾은 것 — DynaForge `auto_changes` 줄에는 `links.step_forge`(= `linked_cad.project_id` — `modules/auto/services.py` `links()` · 11-29 AP-28 에서 받아 두고 포털이
+  버리던 칸)와 준비 키 `deck_ready`(세션 입력 덱이 하나)가 이미 있다. HB-RL2 설계 4절의 「DynaForge refs 에 묶인 StepForge 과제」 는 청할 것이 아니었다 — W1 의 감지는 지금 꼴로
+  된다. W1 에 남은 것은 **서비스 신원으로 그 세션의 덱 · 인클루드를 내려받는 허락** 하나다(사람 명의 HB-RL1b 와 같은 셈을 자동 사슬이 하려면 — 12-12 DynaForge 에 더 청함).
+  세션 주인 명의로 바꿔 부르는 길은 쓰지 않는다 — 자동 사슬은 주인의 행동이 아니고 `auto_changes` 는 사람 이메일을 싣지 않는다(계약 §1).

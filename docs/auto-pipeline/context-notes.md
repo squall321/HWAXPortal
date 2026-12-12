@@ -329,3 +329,13 @@ cae00 이 11-28 에 AQ 를 사실만으로 답했다(받은 편지함 답 6절 �
   근거 수 · 판정 셈을 보이고 화두 · 유형은 사람이 고른다. 다시 시도는 같은 실행 id 로 다시 보낸다(글만 다시 가면 근거 없는 심의가 조용히 돈다 — W-117 과 같다).
 - **계획의 `kind: deliberation` 단계 칸은 짓지 않았다** — 규칙 스펙에 심의 단계를 두면 엔진이 그 단계에서 무엇을 해야 하는지(서비스 신원 심의)를 다시 묻게 된다.
   결정이 「사람이 눌러 시작」 이라 단계 칸 없이 실행 화면의 단추로 갈음한다.
+
+## AP-33 StepForge `ready.parsed` 가 pipeline 반입 과제에서 늘 거짓 — `step_forge.parsed` 규칙이 그 과제에 안 선다(2026-12-12, StepForge D-720 이 짚음)
+- StepForge 가 SF-RL P1 계획(D-720 · 바로잡을 것 3)에서 짚었다 — `auto_changes` 의 `ready.parsed` 는 `kind='parse'` 잡만 보는데, 반입 기본(intake · REST)은 pipeline 잡이고
+  pipeline 은 단계를 한 잡 안에서 돌려 parse 행을 남기지 않는다(`run_pipeline`). 그래서 **반입 기본으로 들어온 과제는 `ready.parsed` 가 늘 거짓**이고, 이 계약의 대표 예인
+  `trigger.ready_when: ["step_forge.parsed"]` 규칙은 그 과제에서 서지 않는다(StepForge 안의 다른 자리 `_last_parses` 는 둘을 함께 센다 — 같은 물음에 진입점 둘). 포털은 켜지
+  않은 채(기본 꺼짐)라 운영 피해는 없었다.
+- 고침은 StepForge 몫(SF-RL2 — pipeline 의 parse 단계 끝을 참으로)이고 착지 알림에 한 줄 싣기로 했다(12-12 답). 포털 코드는 바꾸지 않는다 — 준비 키의 뜻은 원천 앱이 정한다.
+  켜기 전 cae00 그림자에서 StepForge 원천이 `parsed` 참으로 나오는지 한 번 본다(아래 체크리스트).
+- 같은 날 정해진 원천 칸 둘(CAD 개정 이월 HB-RL2 가 읽는다 — `docs/cad-revision-loop` RL-D21) — StepForge 줄의 `carryover: [{deck_id, plan_key, state, review}]`(inputs 밖 ·
+  SF-RL2), DynaForge 줄의 `links.step_forge`(AP-28 에서 받아 두고 검증기가 버리던 칸 — 이미 있다). 둘 다 모르는 칸이라 검증기(`contract.py`)는 지금처럼 거절하지 않는다.
