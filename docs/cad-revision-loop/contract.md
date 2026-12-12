@@ -1,4 +1,4 @@
-# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1 · 2026-12-12)
+# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.1 · 2026-12-12)
 
 > 정본은 이 파일이다. StepForge · DynaForge(KooRemapper) · pyKooCAE(KooChainRun · KMM) · 허브(포털 · 게이트웨이)가 같은 낱말과 꼴을 쓴다.
 > 이미 있는 계약은 그대로 두고 그 위에 더한다 — StepForge `docs/REQUEST-2026-11-06-carryover.md` §10(이월 계획 판 2 — 그 꼴의 정본은 StepForge) ·
@@ -178,6 +178,8 @@
   지문 12 자라 같은 값이면 같은 후보다.
 - KPI 이름과 기준 꼴은 DynaForge `auto_result` 의 kpis 와 맞춘다 — 이름 예 `axis_partN` · 기준 `{op: "<", value}`(지금 판정 경계 그대로 · 자동 파이프라인 계약 v1.1 의
   metrics 목록은 그대로 둔다 — 두 세션 합의).
+- KPI 값 칸(pyKooCAE PK-RL3 착지 — v1.1) — 값이 `null` 이면 `reason`(예 탄성 런의 ε_p) · 최대 자리 `where: {pid, run}` · `verdict` 는 `pass` · `fail` · `unknown`(값이 null) ·
+  `null`(기준 없음). 실제 Post v59 · v60 산출에서 뽑은 값이 원문과 같았다.
 
 ## 8. 모프 기저 — 빠른 반복
 
@@ -215,8 +217,9 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 ```
 
 - 핫스폿은 DynaForge 리포트 · pyKooCAE(KooD3plotReader 후처리)가 이 꼴로 낸다(DF-RL8 · PK-RL3).
-- `elem` — sphere 압축 리포트에는 `peak_element_id` 가 없다(deep 에는 있다). 어느 리포트에서 요소를 뽑을지는 KooD3plotReader 후처리(PK-RL3)와 함께 정한다.
-  `xyz_mm` — 리포트의 군집 중심은 결과(변형) 틀이라, DynaForge 는 요소 번호로 덱의 처음 자리를 다시 재서 낸다(CAD 면 대응은 처음 자리여야 한다).
+- `elem` — deep 산출 키(브리프 `parts[].peak.von_mises.element_id` 등)에서 채우고, 없으면 `null` + `reason`(pyKooCAE · DynaForge 합의 — sphere 압축 리포트에는 요소 번호가 없다).
+- `xyz_mm` 과 **`frame`**(v1.1 — pyKooCAE 제안 · **DynaForge 답 대기**) — `frame: "initial" | "deformed"`(기본 `initial`). CAD 면 대응에는 처음(변형 전) 자리가 맞다 — 두 앱 모두
+  처음 자리를 낸다(DynaForge 는 요소 번호로 덱의 처음 자리를 다시 잰다 · pyKooCAE 는 KooD3plotReader 군집 중심이 처음 형상이라 한다). 변형 자리를 낼 때만 `deformed` 로 적는다.
 - 수정안 규칙 표는 판째 사전이다(씨앗은 StepForge 리포 yaml · 사람이 고친 판이 정본 · 문턱은 지어내지 않고 표시만). 씨앗 규칙 여섯 — 작은 필렛 둘레 → 반경 · 얇은 벽 큰
   변형 → 두께 · 리브 뿌리 → 뿌리 필렛 · 리브 두께 · 구멍 둘레 → 구멍 둘레 살(보스) · 모서리 집중 → 필렛 · 모따기 · 낮은 이용률 → 경량 창. 수정안 인자 범위는 그 피처의
   지금 값 기준 상대 범위다. 수정안은 곧바로 설계 변수(§7)가 된다.
@@ -235,9 +238,14 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   설계안 → 이월 → 적용 — HB-RL4)을 거친다.
 - **평가 주인(두 세션 합의 12-12)** — 연구 평가의 해석 제출은 pyKooCAE KCR(Slurm 사슬 · 출처 · 거두기). DynaForge 는 덱 짓기 op · KPI 꼴 · 핫스폿을 낸다. DynaForge 의
   해석 제출(DF-RL6)은 전각도 자동 사슬(개정 따라가기 모델 · 사람 · 포털이 거는 해석)로만 둔다.
-- 원장 · 최적화기(pyKooCAE 제안 — 시험 수치 뒤 확정) — 원장은 캠페인 폴더 아래 NFS 의 `study.json` + `evaluations.jsonl` 덧붙이기 + fcntl 잠금(NFS 의 sqlite 잠금이 미덥지
-  않다) · `bo` = 가우스 과정(Matérn 5/2) + 기대 개선 · 제약은 실현 확률을 곱한다 · `cmaes` · 다목적은 ParEGO 스칼라화 + 파레토 앞(EHVI 는 다음) · numpy · scipy 로(배포 KCR
-  묶음에 scikit-learn 이 없다) · KPI 기준값은 연구 정의의 사람 값. CLI `KooChainRun study create|ask|tell|run|status|result` — MCP 이름 · 꼴은 이 CLI 그대로.
+- 원장 · 최적화기(pyKooCAE — **v1.1 확정**, PK-RL1 착지 `0e1ed40d`) — 원장은 캠페인 폴더 아래 NFS 의 `study.json` + `evaluations.jsonl` 덧붙이기 + fcntl 잠금(NFS 의 sqlite 잠금이
+  미덥지 않다) · `bo` = 가우스 과정(Matérn 5/2) + 기대 개선 · 제약은 실현 확률을 곱한다 · `cmaes`(목적 하나만) · 다목적은 ParEGO 스칼라화 + 파레토 앞(EHVI 는 다음) · numpy ·
+  scipy 로(배포 KCR 묶음에 scikit-learn 이 없다) · KPI 기준값은 연구 정의의 사람 값. CLI `KooChainRun study create|ask|tell|run|status|result` — MCP 이름 · 꼴은 이 CLI 그대로.
+- 연구 꼴의 더한 칸(v1.1) — `seed` · `n_init` · `settings` · `evaluator` 는 study 블록 옆에 둔다. `study_ask` 는 원장을 바꾸지 않는다(같은 원장이면 같은 후보). `study_tell` 에
+  평가 없이 후보만 주면 줄 세우기다(LLM · 사람이 넣은 후보가 평가를 기다린다). `study_run` 의 답은 지금 동기 300 자 한 줄이고, 잡 시작 꼴은 PK-RL2 에서 정한다.
+- 시험 수치(K1 — 변수 둘 · 가짜 평가 · 예산 30 · 씨앗 1 ~ 5 의 중앙값) — Branin(최솟값 0.3979) `lhs` 1.168 · `bo` 0.398 · `cmaes` 0.713 · Rosenbrock(0) `lhs` 1.281 · `bo` 0.067 ·
+  `cmaes` 0.629 · 제약이 있으면 제약을 지킨 최선 `lhs` 30 ~ 57 대 `bo` 2.39 · 다목적 초부피 `lhs` 0.38 대 `bo` 0.41. 끊고 다시 띄우기(K3) — SIGKILL 두 번에도 이어짐(같은 평가
+  두 번 없음). 요약(K4) — 변수 8 · 목적 3 · 제약 2 · 평가 30 에서 1,020 자 · 변수 30 개도 890 자 + `truncated`.
 - MCP 노출은 SmartTwinMCP(KooSlurm 리포)를 거친다(PK-RL5).
 
 ## 11. 응답 크기
@@ -259,4 +267,7 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - v0.2(2026-12-12) — DynaForge 회신(묻는 것 다섯 · 더 정한 셋 · 바로잡음 넷)과 pyKooCAE 회신(묻는 것 넷 · 평가 주인 합의).
 - v1(2026-12-12) — StepForge 회신(묻는 것 여섯 · plan_key · 요약 접기 · role · 핫스폿 자리): 덱 등록 자리 · plan_key 확정 · role 열일곱 + unknown · 상황 서명 ·
   CAD 편집 연산 갈래(자유 변형은 안 함) · 모프 기저 다섯 점 · 수정안 씨앗 여섯 · 자동 걸기 끄기 설정.
+- v1.1(2026-12-12) — pyKooCAE PK-RL1 · PK-RL3 착지(`0e1ed40d`)의 시험 수치와 더 정한 칸: §7 KPI 값 칸(null 이면 reason · where · verdict unknown/null) · §9 elem 출처 ·
+  `frame` 칸(기본 initial — DynaForge 답 대기) · §10 원장 · 최적화기 확정 · seed · n_init · settings · evaluator · cmaes 는 목적 하나 · ask 는 원장을 안 바꿈 · tell 줄 세우기 ·
+  run 답 꼴은 PK-RL2 에서.
 

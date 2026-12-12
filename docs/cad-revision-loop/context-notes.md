@@ -95,3 +95,10 @@
 - 예시의 `housing` 은 role 낱말에 없어 `frame` 으로 고쳤다 — 계약 예시가 닫힌 집합 밖 낱말을 쓰면 앱이 그대로 베낀다.
 - 착수는 세 앱 모두 각자 사용자 결정 뒤다. pyKooCAE 는 PK-RL1 · PK-RL3 을 이미 시작했다.
 
+## RL-D17 (12-12) pyKooCAE 착지 수치를 받아 계약 v1.1 — 핫스폿 틀은 칸으로 드러낸다
+- pyKooCAE 가 PK-RL1 · PK-RL3 을 main 에 넣고(`0e1ed40d`) 시험 수치를 보냈다. 같은 예산 30 에서 `bo` 가 Branin 최솟값에 거의 닿고(0.398 대 최솟값 0.3979) `lhs` 는 1.168 이었다 —
+  반복 바퀴를 코드가 돌리면 LLM 이 후보를 고르지 않아도 수렴한다는 RL-D5 의 전제를 수치로 봤다. 끊고 다시 띄워도 같은 평가를 두 번 내지 않는다(K3).
+- 더 정한 칸(KPI null 의 reason · where · verdict unknown/null · 연구 꼴의 seed · n_init · settings · evaluator · ask 는 원장을 안 바꿈 · tell 줄 세우기)은 앱 꼴이라 그대로 받았다(RL-D8).
+- **핫스폿 틀** — DynaForge 는 「리포트 군집 중심은 결과(변형) 틀」 이라 했고 pyKooCAE 는 「KooD3plotReader 군집 중심은 처음 형상」 이라 한다. 둘 다 내는 값은 처음 자리이고 CAD 면
+  대응에도 처음 자리가 맞아, 틀을 말로 미루지 않고 `frame` 칸(기본 initial)으로 드러낸다 — 받는 쪽(StepForge SF-RL10)이 틀을 짐작하지 않게. DynaForge 답이 오면 「답 대기」 를 뗀다.
+

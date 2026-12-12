@@ -19,7 +19,10 @@
     DF-RL 짓기. 설계 조사(묻는 것 다섯 답 초안 · 변수로 받을 칸 목록 · 계획)는 오늘부터 나란히, 답 초안은 그쪽 사용자 확인 뒤 회신 → 계약 v1. 착지 값은 지은 뒤
 - [x] pyKooCAE 회신(묻는 것 넷) — 제안 답 넷(시험 수치 뒤 확정) · 평가 주인 두 세션 합의(KCR 이 연구 평가의 해석 제출 · DynaForge 는 덱 짓기 op · KPI 꼴 · 핫스폿 ·
       DF-RL6 은 전각도 자동 사슬로만) · KPI 이름 · 기준은 DynaForge auto_result kpis 와 맞춤 → 계약 v0.2
-- [ ] SmartTwinMCP 회신(PK-RL5) — pyKooCAE 가 꼴을 정한 뒤
+- [x] pyKooCAE PK-RL1 · PK-RL3 착지(12-12 · main `0e1ed40d` · 결정 기록 `9763b5b2`) — 시험 수치(K1 bo 가 같은 예산 lhs 보다 Branin 0.398 대 1.168 · K3 끊고 다시 띄워도
+      이어짐 · K4 요약 1,020 자) · KPI 가 실제 Post v59 · v60 산출과 같음 → 계약 v1.1 에 실음(RL-D17)
+- [ ] 핫스폿 `frame` 칸(initial · deformed — 기본 initial) — pyKooCAE 가 DynaForge 에 제안 · 답 대기
+- [ ] SmartTwinMCP 회신(PK-RL5) — pyKooCAE 가 꼴을 정한 뒤(CLI 꼴 그대로 넘김)
   - 12-12 받음 확인(pykoocae-53) — 범위가 큰 새 개발이라 **그 세션 사용자에게 시작 시점 · 범위를 먼저 확인받는다** · 지금 묶음(M8 → KMM 적대 리뷰 →
     KCR 리뷰 고침 C9 → Pre v143)은 그대로 먼저. 「묻는 것」 넷 · 착지 값 · 평가 제출의 주인(kooremapper-4a 와)은 그 뒤 회신
   - 12-12 시작(pykoocae-53 — 그쪽 사용자가 직접 확인) — PK-RL1 · PK-RL3 착수 · 계획 pyKooCAE `docs/design_study_20261212/`(커밋 `5c143d43`) · 전처리 묶음과 나란히.
