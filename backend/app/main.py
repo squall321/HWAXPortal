@@ -12,16 +12,17 @@ from pathlib import Path
 
 import httpx
 from fastapi.exceptions import RequestValidationError
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from app import changelog as changelog_routes
 from app import setup_requests as setup_routes
 from app import usage_fold     # 이용 통계의 날마다 접기(docs/ops-dashboard M2 — 손잡이 USAGE_FOLD_S, 0 이면 띄우지 않는다)
 from app import routes_health
 from app.access import routes as access_routes
-from app.access.policy import AccessPolicy, sso_default_problems
+from app.access.policy import ADMIN_GROUP, AccessPolicy, sso_default_problems
 from app.agent import routes as agent_routes
 from app.agent import panel as agent_panel   # MCP Apps 패널 호스트(docs/request-1027 HP-42 — 손잡이 MCP_APPS_HOST 기본 꺼짐)
 from app.agent import local_folder as agent_local_folder  # 웹 챗 「내 PC 폴더」 결과 창구 · 상태(docs/local-workspace — 박스 스위치 LOCAL_FOLDER_ENABLED 기본 켬)
@@ -58,7 +59,8 @@ from app.auth.user_store import UserStore
 from app.catalog import routes as catalog_routes
 from app.catalog.registry import CatalogRegistry
 from app.config import get_settings, startup_problems, startup_warnings
-from app.deps import build_services
+from app.auth.provider import Principal
+from app.deps import build_services, require_role
 from app.mail import routes as mail_routes
 from app.mail.service import build_mail_backend
 from app.mcp import routes as mcp_routes
@@ -293,7 +295,31 @@ app = FastAPI(
     version="0.1.0",
     description="SSO broker + system catalog + mail for hwax.sec.samsung.net",
     lifespan=lifespan,
+    # 기본 문서 셋은 끄고 아래에서 같은 경로에 관리자 문을 단다(_openapi_doc — 사용자 결정 2026-12-12)
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
+
+
+# API 문서(/openapi.json · /docs · /redoc)는 로그인한 관리자에게만(사용자 결정 2026-12-12 — docs/access-control/context-notes.md D-10). 포털 nginx 가 0.0.0.0 이라
+# 로그인 없이 API 지도 전체(경로 · 칸 · 관리 창구)가 보였다 — 엔드포인트는 인증으로 막혀 있지만 바깥 스캐너가 dev 를 훑은 일이 있다(12-12 DynaForge 보안 긴급).
+# 세션 쿠키로 판정하니(require_role → get_current_principal) 브라우저에서 포털에 로그인한 관리자는 그대로 연다. SPA 폴백보다 먼저 등록해야 이 경로가 산다.
+@app.get("/openapi.json", include_in_schema=False)
+def _openapi_doc(_admin: Principal = Depends(require_role(ADMIN_GROUP))) -> JSONResponse:
+    return JSONResponse(app.openapi())
+
+
+@app.get("/docs", include_in_schema=False)
+def _swagger_doc(request: Request, _admin: Principal = Depends(require_role(ADMIN_GROUP))) -> HTMLResponse:
+    root = str(request.scope.get("root_path") or "").rstrip("/")
+    return get_swagger_ui_html(openapi_url=f"{root}/openapi.json", title=f"{app.title} — docs")
+
+
+@app.get("/redoc", include_in_schema=False)
+def _redoc_doc(request: Request, _admin: Principal = Depends(require_role(ADMIN_GROUP))) -> HTMLResponse:
+    root = str(request.scope.get("root_path") or "").rstrip("/")
+    return get_redoc_html(openapi_url=f"{root}/openapi.json", title=f"{app.title} — redoc")
 
 # Same-origin in prod; dev permits the Vite origin so the SPA can call the API with cookies.
 app.add_middleware(

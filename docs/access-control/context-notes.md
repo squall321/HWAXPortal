@@ -52,3 +52,12 @@ PAT 경로는 이 값을 싣지 못한다(검증된 PAT 그룹으로 갈아 끼�
 - HWAXRisk 는 포털 PAT(HWAXRISK_PORTAL_PAT)로 게이트웨이를 부른다. 그 PAT 계정이 CAEG 이거나
   관리자여야 도구가 보인다(게이트웨이가 그 계정의 지금 권한을 쓴다).
 - mock SSO 버튼은 누구나 portal-admin 으로 만든다 — 켜 둔 박스에서는 권한 모델이 의미가 없다.
+
+## D-10. API 문서(/openapi.json · /docs · /redoc)는 로그인한 관리자에게만(2026-12-12 · 사용자 결정 — 권장안)
+- 포털 nginx(8088)가 0.0.0.0 이라 로그인 없이 API 지도 전체(경로 267 · 칸 · 관리 창구)가 보였다. 엔드포인트는 인증으로 막혀 있어 데이터가 새지는 않지만, 12-12 바깥
+  스캐너가 dev 를 훑은 일(DynaForge 보안 긴급 — `docs/cae00-inbox/2026-12-12-dynaforge-security.md`)이 있어 지도는 걷는다. 고른 안 셋 가운데 「관리자만」(dev · cae00 같이) —
+  「cae00 에서만 끄기」 · 「그대로」 는 고르지 않았다.
+- FastAPI 기본 셋을 끄고(`docs_url=None` · `redoc_url=None` · `openapi_url=None`) 같은 경로에 `require_role(portal-admin)` 문을 단 셋을 SPA 폴백보다 먼저 등록했다. 판정은
+  세션 쿠키(`get_current_principal`)라 포털에 로그인한 관리자는 브라우저에서 전처럼 연다. 문서 내용은 그대로(전체 스키마).
+- 막아도 깨지는 소비처가 없음을 봤다 — 게이트웨이는 포털의 JWKS · 폐기 목록만 읽고(`gateway_config` 의 portal 칸), 포털 시험 · 화면 · 스크립트는 `/openapi.json` 을
+  읽지 않는다. 시험 `tests/test_api_docs_admin_only.py` 가 셋을 지킨다(기본 셋이 되살아나면 문 없는 경로가 먼저 걸리는 것까지).

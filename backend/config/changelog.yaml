@@ -22,6 +22,12 @@
 
 entries:
   - date: 2026-12-12
+    title: 포털 API 문서는 관리자만 볼 수 있습니다
+    tag: 기술
+    items:
+      - "/openapi.json · /docs · /redoc 은 포털에 로그인한 관리자에게만 열립니다. 전에는 로그인 없이 API 경로 전체가 보였습니다(엔드포인트 자체는 전에도 인증으로 막혀 있었습니다)."
+      - "기술 — FastAPI 기본 문서 셋을 끄고 같은 경로에 관리자 문을 달았습니다. docs/access-control D-10."
+  - date: 2026-12-12
     title: DynaForge 덱을 StepForge 에 등록하는 도구가 두 앱과 같은 인클루드 규칙으로 덱을 셉니다
     tag: 수정
     items:
