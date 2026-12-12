@@ -33,6 +33,10 @@
 - [x] 계약 v0.2(12-12) — DynaForge · pyKooCAE 회신 반영(plan_key 제안 · 파생 세션 꼴 · 연결 낱말 열하나 · 영역 덮기 재결속 · shared_nodes follow · 단위 바로잡음 ·
       대상 지목 · 일괄 덱 자리 · 한 op · 평가 주인 · 원장 · 최적화기)
 - [x] 계약 v1(12-12) — StepForge 회신으로 「StepForge 확인」 자리를 모두 채움(판 이력 절)
+- [x] StepForge SF-RL P1 착수(12-12 · D-720 · 갈래 `feat-sfrl-p1` · 그쪽 사용자 넷 다 추천안) — 덱 등록 REST 는 허브 도구 꼴 그대로 · 사람 · 서비스 단언(D2) · 바로잡을 셋
+      (plan_key 는 빌드에 딸림 · 덱 열쇠 = 닫힘 지문 · `ready.parsed` 가 pipeline 잡을 안 셈) · 덱 자리 `decks/<deck_id>/` → 계약 v1.3(RL-D20)
+  - [ ] 1열 규칙(들여 쓴 `*` 줄은 자료)을 StepForge 닫힘에 맞춰 달라 — 12-12 알림 · 맞추면 허브의 `odd` 거절을 걷는다
+  - [ ] `ready.parsed` 고침(SF-RL2) 착지 알림 — 자동 파이프라인의 StepForge `parsed` 준비 키도 함께 산다
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
 - [ ] HB-RL1 파일 옮기기 도구 둘(DynaForge 세션 덱 → StepForge 덱 등록 · StepForge 이월 묶음 → DynaForge 파생 세션)
@@ -44,7 +48,10 @@
           받아(DynaForge REST per_user) 한 요청에 넣음 · 닫힘은 받은 바이트를 끝까지 훑음(`meta.includes` 는 앞 8MB) · 폴더 밖 · 절대 · 없음 · 변형 인클루드는 하나도
           안 넣음 · 크기 받기 전 · 받는 중 · sha256 · 받기 전 StepForge OpenAPI 로 창구 확인 · 게이트웨이 `a090ba6` · 시험 19 · 변이 스물 붉음 · 전체 1,469 · dev
           재기동(05:45 UTC · 지도에 있음 · 스모크 통과)(RL-D19)
-    - [ ] StepForge SF-RL1 착지 때 경로 · 칸 이름 · 답 꼴 맞추기(`SF_DECK_*` 한 자리) · 사람 PAT 로 dev 실호출
+    - [x] 닫힘을 두 앱의 정본 규칙 그대로(12-12 · 사용자 「더 해」) — DynaForge `include_closure::read` = StepForge `kfile.include_closure` 의 걸음을 세션 목록 위에서 ·
+          이름 여러 장 · ` +` 이음 · 파일마다 `*END` · 1열 키워드 · 중첩도 주 덱 폴더 · `*INCLUDE_PATH` 찾기 · 다시 끌어오기 · 깊이 16 · 들여 쓴 꼴은 거절 · 게이트웨이
+          `1a369f7` · 시험 30 · 변이 37 붉음 · 전체 1,480 · dev 재기동(07:35 UTC · 지도에 있음 · 스모크 통과)(RL-D20)
+    - [ ] StepForge SF-RL1 착지 때 경로 · 칸 이름 · 답 꼴 대조(D-720 은 지금 꼴 그대로라 맞출 것 없음 예상) · 사람 PAT 로 dev 실호출
 - [ ] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
   - [x] 자동 파이프라인 계약 v1.2(12-12) — DynaForge 준비 키 `final`(초안이면 거짓 · 칸을 비우지 않음 · 규칙이 `kooremapper_mcp.final` 로 고름) · 선택 칸 `lineage` —
         포털 코드 변경 없음(엔진이 이미 준비 키로 거름) · kooremapper-4a 에 알림(RL-D15)

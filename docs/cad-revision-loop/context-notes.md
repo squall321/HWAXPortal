@@ -125,3 +125,20 @@
 - 도구는 두 REST 다리(`rest.dyna-forge` per_user · `rest.step-forge` inject + delegate)가 다 있을 때만 보인다. 서비스 신원은 받지 않는다 — 자동 사슬(HB-RL2 W1)은 서비스 단언
   길로 따로 짓는다. 이 규칙들은 계약 v1.2 §5 에 실었다(파생 연산이 앞 세션 덱의 닫힘을 셀 때도 같다 — DynaForge 에 알림).
 
+
+## RL-D20 (12-12) 덱 닫힘은 두 앱의 정본 규칙 그대로 — v1.2(RL-D19)의 「kfile_inspect 규칙」 을 바로잡음
+- 사용자 「더 해」 — StepForge 가 SF-RL P1 계획을 올렸다(D-720 · 갈래 `feat-sfrl-p1`). 덱 등록 REST 는 허브 도구의 꼴 그대로(`POST /api/projects/{id}/decks` · multipart
+  다섯 칸 · OpenAPI 에 남김)이고 사람 · 서비스 단언 둘 다 받는다(D2) — 허브 쪽 꼴은 바꿀 것이 없다. 바로잡을 셋(plan_key 는 빌드에 딸림 · 덱 열쇠는 닫힘 지문 ·
+  `ready.parsed` 가 pipeline 잡을 안 셈)과 덱 자리(`decks/<deck_id>/` — raw/ 밖)는 계약 v1.3 에 실었다.
+- 그 계획이 받은 덱을 `include_closure(root=임시)` 로 다시 걸어 **받은 파일 집합 = 제 닫힘** 일 때만 받는다고 해서 두 앱의 닫힘 코드를 읽었다. 정본은 DynaForge C++
+  `include_closure::read`(StepForge 가 「받는 쪽과 같은 규칙」 으로 맞춰 둠)이고, RL-D19 가 따른 DynaForge Python `kfile_inspect._scan_keywords` 는 콘솔의 메타 훑기(앞 8MB ·
+  첫 이름만)였다. 첫 판의 허브는 넷이 달랐다 — 이름 카드 여러 장 중 첫 장만 · ` +` 이음 모름 · `*END` 뒤까지 따라감 · 세션 뿌리로 내려가 찾음, 그리고 다시 끌어온 파일을
+  조용히 한 번만. 앞의 넷은 멀쩡한 덱을 StepForge 가 거절하게 했고(빠진 파일 · 남는 파일), 마지막은 두 앱이 불완전으로 보는 덱을 넘겨 거절당하게 했다. 이제 허브는 C++ 의
+  걸음(walk · card · namesFrom · resolvePath)을 세션 파일 목록 위에서 그대로 한다(게이트웨이 `1a369f7` — 시험 30 · 변이 37 · 전체 1,480).
+- **두 앱이 갈리는 자리 하나** — DynaForge 는 11-08 · 11-23(`723f6f38`)부터 1열 규칙(들여 쓴 `*` 줄은 자료)인데 StepForge main 의 닫힘은 들여 쓴 줄도 키워드로 읽는다
+  (`_KEYWORD_LINE` · `_include_names`). 들여 쓴 `*INCLUDE` · `*END` 나 이름 자리의 `*` 줄이 있는 덱은 어느 쪽으로 옮겨도 한쪽이 거절하거나 계획 대조가 갈린다 — 허브는
+  그런 덱을 거절하고(까닭 `odd`) StepForge 에 1열 규칙으로 맞춰 달라고 알렸다. 맞추면 이 거절을 걷는다. LS-DYNA 매뉴얼(「키워드 앞 `*` 는 1열」)은 DynaForge 쪽이다.
+- `*INCLUDE_PATH` 는 거절하지 않고 따라간다(v1.2 는 변형으로 거절했다) — 두 앱이 찾는 폴더로 쓰고 불완전으로 보지 않으므로. 폴더 밖 · 절대 경로의 찾는 폴더만 거절한다
+  (받는 쪽이 같은 자리를 볼 수 없다).
+- HB-RL2 에 닿는 것 — plan_key 가 빌드에 딸려 StepForge 재배포 뒤 같은 개정에서 이월이 다시 걸리면 새 plan_key 가 서고 W2 는 그것을 새 계획으로 넘긴다(파생 세션이 둘 —
+  계보의 머리가 원천이라 받아들인다). `ready.parsed` 결함은 SF-RL2 가 고칠 때까지 자동 파이프라인의 StepForge `parsed` 준비 키에도 걸린다(StepForge 가 고치면 알린다).
