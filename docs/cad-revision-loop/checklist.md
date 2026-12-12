@@ -26,8 +26,14 @@
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
 - [ ] HB-RL1 파일 옮기기 도구 둘(DynaForge 세션 덱 → StepForge 덱 등록 · StepForge 이월 묶음 → DynaForge 파생 세션)
+  - [x] HB-RL1a StepForge → DynaForge 세션 `artifact_to_dynaforge_session`(12-12 · 사용자 「ㄱㄱ」) — 이월 묶음(plan · field · fragment · section)을
+        `carryover/<열쇠>/` 한 폴더로 · 그 밖의 산출물은 items · 그 사람 명의(StepForge MCP 조각 받기 + DynaForge REST per_user) · sha256 대조 · 같은 바이트는
+        건너뜀 · 다른 바이트는 하나도 안 올림 · 게이트웨이 `d680e90` · 시험 21 · 변이 열 붉음 · 전체 1,449 · dev 재기동(02:54 UTC · 지도에 있음)(RL-D13)
+  - [ ] HB-RL1b DynaForge 세션 덱 → StepForge 덱 등록 — SF-RL1 창구가 정해진 뒤(지금 REST 업로드는 사람 명의 쓰기 경로 밖 · MCP 는 서버 경로만 — RL-D13)
 - [ ] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
+  - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
+        artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다
 - [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref)
 
 ## 받아들이기

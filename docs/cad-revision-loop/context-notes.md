@@ -56,3 +56,15 @@
 - 원장을 NFS 위 JSON + jsonl + fcntl 잠금으로 두는 것은 KCR `simulation_index` 와 같은 꼴이라 계산 · 로그인 노드 모두 읽는다. 평가 주인은 KCR 제안이고 DynaForge 답을
   기다린다 — 겹치게 짓지 않는 것이 요점이라 둘이 정한 대로 계약에 적는다.
 
+## RL-D13 (12-12) 허브 몫을 막히지 않은 것부터 — 옮기기는 한쪽만 먼저
+- 사용자 「ㄱㄱ」 — 앱 회신을 기다리지 않고 지금 창구만으로 되는 허브 몫부터 지었다.
+- **HB-RL1a(StepForge → DynaForge)는 지금 된다** — 받기는 StepForge MCP `download_artifact` 조각(부르는 사람 명의 · `artifact_to_ste_upload` 와 같은 길), 올리기는
+  게이트웨이 REST 다리 `dyna-forge`(per_user — 그 사람의 DynaForge 자격)로 `POST /api/v1/sessions/{id}/files`. DynaForge 는 파일 이름의 하위 경로를 살려
+  (`safe_relpath`) `carryover/<열쇠>/` 폴더째 둘 수 있고, apply_carryover_plan 은 동반 파일이 plan.json 과 같은 폴더여야 한다. DynaForge 는 같은 이름을
+  `<이름>_1` 로 바꿔 넣어 계획의 이름이 깨지므로, 먼저 목록을 보고 같은 바이트는 건너뛰고 다른 바이트면 하나도 올리지 않는다. 업로드는 분당 한도가 있어
+  한 번의 multipart 로 묶었다. 계획 files 표의 지문과 다르면 DynaForge 에 닿기 전에 멈춘다(반쪽 묶음을 세션에 남기지 않는다).
+- **HB-RL1b(DynaForge → StepForge)는 미뤘다** — StepForge REST 업로드(`/projects/{id}/files`)는 게이트웨이의 사람 명의 쓰기 경로(`write_paths`) 밖이라 서비스 주입
+  자격으로만 쓸 수 있고(「쓰기는 누가 했는지가 남아야 한다」 와 부딪친다), MCP `upload_step` 은 서버 안 절대경로만 받아 박스가 갈리면 못 쓴다. StepForge 가
+  SF-RL1(덱 등록)의 창구를 정하면 그 창구로 짓는다 — 지금 지으면 헛일이 될 수 있다.
+- 서비스 신원은 두 방향 모두 아직 받지 않는다 — DynaForge 세션의 주인이 사람이고, 자동 파이프라인의 서비스 길(KR-AP3)이 서야 HB-RL2 가 그 길을 쓴다.
+
