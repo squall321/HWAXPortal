@@ -43,7 +43,9 @@
 - [ ] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
   - [x] 자동 파이프라인 계약 v1.2(12-12) — DynaForge 준비 키 `final`(초안이면 거짓 · 칸을 비우지 않음 · 규칙이 `kooremapper_mcp.final` 로 고름) · 선택 칸 `lineage` —
         포털 코드 변경 없음(엔진이 이미 준비 키로 거름) · kooremapper-4a 에 알림(RL-D15)
-  - [ ] 단계 짓기 — DynaForge 파생 연산의 REST 경로 · 이름과 StepForge SF-RL2(이월을 스스로 거는지)가 정해진 뒤(그전에 지으면 일 나누기가 달라져 헛일)
+  - [x] 설계(12-12) — [hb-rl2-design.md](hb-rl2-design.md) · 감시 둘(W1 덱 등록 — 새 판 전에 미리 · W2 계획 넘기기) · 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` off|shadow|click|auto ·
+        원장 `revision_follow` · 앱에 더 청할 창구 넷(RL-D18)
+  - [ ] 단계 짓기 — 앱 창구(StepForge 덱 등록 REST · 이월 상태 feed, DynaForge 파생 연산 경로 · 서비스 계정 허락 · refs · 멱등)가 정해진 뒤
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다

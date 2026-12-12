@@ -1,0 +1,66 @@
+# HB-RL2 — 자동 개정 이월 사슬(허브 몫) 설계(2026-12-12)
+
+> 계약 [contract.md](contract.md) v1.1 §5 의 허브 몫을 짓기 전에 굳힌 설계다. 앱 창구의 이름 · 경로가 정해지면(아래 4절) 이 설계대로 짓는다. 결정 기록 RL-D18.
+
+## 1. 무엇을
+
+새 CAD 개정이 오면 **사람 · LLM 호출 없이** 앞 판의 DynaForge 모델에서 새 모델(파생 세션)이 서게 한다. 그 뒤 새 세션은 DynaForge `auto_changes` 에 나와 지금
+자동 파이프라인의 해석 규칙(전각도 등)이 그대로 돈다 — 그 단계는 이미 있다.
+
+회신으로 정해진 것 — StepForge 는 새 판이 앞 판을 대체하고 파싱이 끝나면 **앞 판에 등록된 덱마다 이월을 스스로 건다**(SF-RL2 · 기본 켬). DynaForge 는 계획 묶음을
+**파생 연산 한 번**으로 받아 새 세션을 짓고 적용한다(DF-RL1). 그래서 허브가 할 일은 둘뿐이다.
+
+| 감시 | 언제 | 하는 일 |
+|---|---|---|
+| W1 덱 등록 | DynaForge 세션이 StepForge 개정에 묶였고(`linked_cad`) 해석에 넣을 덱이 갖춰졌다(`model_registered` · `final`) | 그 덱(+ 인클루드)을 StepForge 의 그 개정에 덱으로 등록한다(HB-RL1b — 같은 sha256 이면 건너뜀) |
+| W2 계획 넘기기 | StepForge 가 새 개정의 이월 계획을 다 지었다 | 계획 묶음을 DynaForge 파생 연산에 넘긴다(앞 세션 · 새 `linked_cad` · dev_rev) |
+
+W1 은 미리 해 둔다 — 새 판이 오기 **전에** 덱이 등록돼 있어야 StepForge 가 스스로 이월을 건다(SF-RL2 는 등록된 덱만 본다).
+
+## 2. 자리 — 자동 파이프라인 안의 새 감시 둘
+
+- 포털 `backend/app/autopipe` 의 같은 박자(틱)에서 돈다. 원천을 읽는 커서(`auto_changes`) · 서비스 신원(`system:auto-pipeline`) · 그림자 모드 · 한 번 눌러 · 자동 · 기본 꺼짐 ·
+  update-all 의 박자 접기(AP-26)를 그대로 쓴다. 해석 규칙(`auto_*` 단계)과 따로 둔다 — 이 사슬은 해석이 아니라 모델을 짓는 일이고, 파일을 옮기는 단계가 있어 `auto_*`
+  계약(JSON 만 오간다)에 안 맞는다.
+- 스위치 하나 — `AUTO_PIPELINE_REVISION_FOLLOW` = `off`(기본) | `shadow`(무엇을 할지만 원장에 · 쓰기 0) | `click`(화면의 한 번 눌러) | `auto`.
+- 원장 — 자동 파이프라인 저장소에 표 하나 `revision_follow`(열쇠 = (앞 세션 id, 새 StepForge 과제 id)) — 덱 id · plan_key · 파생 세션 id · 상태 · 단계별 시각 · 마지막 까닭.
+
+## 3. 상태
+
+```text
+W1:  seen → deck_registered | skipped(이미 같은 sha256) | failed
+W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived(draft) | failed | blocked
+```
+
+- `blocked` — 사람이 할 일이 있을 때만(권한 · 서비스 계정 미설정 · 크기 413). review 가 남은 것은 막힘이 아니다 — DynaForge 가 초안 세션(`derived_from.state = draft`)을 세우고
+  자동 파이프라인 계약 v1.2 의 `final` 키로 규칙이 기다릴지 고른다.
+- 같은 (앞 세션, plan_key)는 한 번만 넘긴다 — 파생 연산이 같은 열쇠면 앞 결과를 돌려주게 청한다(4절). 같은 계획을 다시 지어 plan_key 가 바뀌면 새로 넘긴다.
+- 실패 — 연결 · 5xx · 시간 초과는 박자마다 다시(간격을 늘려 다섯 번까지), 4xx 는 다시 하지 않고 까닭을 원장에. 까닭은 앱 낱말 그대로(자동 파이프라인 §0.3 의 머리 떼기).
+
+## 4. 앱에 더 청할 창구(설계로 드러난 것)
+
+| 앱 | 창구 | 왜 |
+|---|---|---|
+| StepForge | 덱 등록에 허브가 바이트를 넣는 REST(multipart · 주 덱 + 인클루드 상대 경로 · 단언 머리로 주체) | W1 — 게이트웨이 사람 명의 쓰기 경로(`write_paths`)에 넣는다. 12-12 청함 |
+| StepForge | 이월 계획이 서면 그 과제가 `auto_changes` 에 다시 나오고, 줄에 덱마다 `{deck_id, plan_key, state, review}` 를 싣기(또는 준비 키) | W2 — 과제마다 이월 상태를 박자마다 묻지 않고 지금 커서 하나로 받는다 |
+| DynaForge | 파생 연산의 REST 경로 · 요청 꼴 · 답 칸 | W2. 12-12 청함 |
+| DynaForge | 서비스 계정으로 부를 때의 허락(그 연산에 한해 모든 세션을 읽고 파생 · 주인은 앞 세션 그대로) | 자동 사슬은 서비스 신원이다. 12-12 청함 |
+| DynaForge | `auto_changes` 줄의 `refs` 에 묶인 StepForge 과제(`step_forge: <linked_cad.project_id>`) | W1 — 어느 개정의 덱인지 |
+| DynaForge | 파생 연산의 멱등 — 같은 (앞 세션, plan_key)면 앞 파생 세션을 돌려준다 | W2 를 다시 돌려도 세션이 늘지 않게 |
+
+## 5. 신원 · 권한
+
+- 서비스 신원 `system:auto-pipeline` 으로 부른다. 게이트웨이 박스 파일 `service_tools.local.json` 의 `jobs.auto-pipeline.tools` 에 새 도구를, StepForge `write_paths` 에 덱 등록
+  경로를 더한다(단언의 주체 `s` = 그 작업). 사람 명의 경로(챗 · 개인 Claude)는 HB-RL1a 처럼 그 사람의 세션 · 과제만 닿는다.
+- 쓰기는 앱이 판정한다 — 허브는 서비스 계정이 무엇을 볼 수 있는지 넓히지 않는다(앱의 서비스 계정 시야 규칙 — 자동 파이프라인 §0.2).
+
+## 6. 화면 · 토큰
+
+- 관리 › 자동 파이프라인 탭에 「개정 따라가기」 표 하나 — 앞 세션 · 새 개정 · 상태 · 파생 세션 · 까닭(20 줄 쪽). 그림자 모드에서는 「무엇을 했을지」.
+- LLM 호출 0. 사람이 보는 알림은 상태가 `derived` · `failed` · `blocked` 로 바뀔 때만.
+
+## 7. 받아들이기
+
+- 가짜 앱 셋(StepForge 덱 등록 · auto_changes, DynaForge auto_changes · 파생 연산)으로 — W1 이 덱을 한 번만 등록(같은 sha256 다시 오면 건너뜀) · W2 가 계획이 서자 한 번 넘김(다시 돌려도
+  세션이 안 늚) · 413 은 `blocked` · 5xx 는 다섯 번 다시 · 그림자는 쓰기 0 · 스위치 off 면 원천도 안 읽음.
+- 실물 — 앱 셋이 착지한 뒤 dev 에서 E2E-1(계획 PLAN.md 5절 — 사람 · LLM 없이 새 세션 · LLM 이 보는 것 0).
