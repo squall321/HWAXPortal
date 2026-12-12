@@ -115,8 +115,9 @@ def test_멈춤_판정은_services_py_의_unless_env_와_같다(tmp_path, monkey
 
 # ── deploy-all KooRemapper 구역 ───────────────────────────────────────────────────────────────────────────────
 def _koorm_block() -> str:
+    # 끝은 KooRemapper 구역 뒤의 첫 구역 머리(1열 `# ── `)다 — 사이에 새 구역이 들어와도(12-11 PartManager `# ── 3e.`) 그 구역까지 떼어 돌리지 않는다
     i = DEPLOY.index("if want kooremapper; then\n")
-    return DEPLOY[i:DEPLOY.index("# ── Always refresh the portal routing", i)]
+    return DEPLOY[i:DEPLOY.index("\n# ── ", i) + 1]
 
 
 def _deploy_koorm(tmp_path: Path, env_text: str | None, **env):
