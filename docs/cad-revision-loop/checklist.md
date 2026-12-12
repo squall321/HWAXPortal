@@ -1,0 +1,26 @@
+# CAD 개정 이월 · 설계 반복 — 체크리스트
+
+## 조사 · 계약 · 요청(12-12)
+- [x] 세 리포 읽기 — StepForge(이월 a87 ~ a89 · 개정 줄 · auto_changes) · DynaForge(apply_carryover_plan 판 2 · 세션 linked_cad · 연산) · pyKooCAE(KCR · DOE · KMM 레시피 ·
+      KooRemapperStep · 핫스폿 후처리 · 꾸러미)
+- [x] 계약 초안 v0.1 [contract.md](contract.md) — 원칙 다섯 · 계보 · 요약 · 레시피 · 판정 기억 · 사슬 · 재결속 · 변수 · 기저 · 결과 → 수정안 · 연구 · 응답 크기
+- [x] 요청서 셋 — [requests/stepforge.md](requests/stepforge.md) · [requests/dynaforge.md](requests/dynaforge.md) · [requests/pykoocae.md](requests/pykoocae.md)
+- [ ] 보냄 — stepforge-d4 · kooremapper-4a · pykoocae-53 · smarttwinmcp-c8(PK-RL5 알림)
+
+## 회신 · 계약 v1
+- [ ] StepForge 회신(묻는 것 여섯)
+- [ ] DynaForge 회신(묻는 것 다섯)
+- [ ] pyKooCAE 회신(묻는 것 넷) · SmartTwinMCP 회신(PK-RL5)
+- [ ] 계약 v1 — 회신으로 정한 꼴 · 낱말 집합(role · connections · 상황 서명) · 판 올리기
+
+## 허브 몫(앱 꼴이 정해진 뒤)
+- [ ] HB-RL1 파일 옮기기 도구 둘(DynaForge 세션 덱 → StepForge 덱 등록 · StepForge 이월 묶음 → DynaForge 파생 세션)
+- [ ] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
+- [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
+- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref)
+
+## 받아들이기
+- [ ] E2E-1 개정 따라가기(사람 · LLM 없이 · LLM 이 보는 것 도구 3번 · 4,000자 안)
+- [ ] E2E-2 판정 기억
+- [ ] E2E-3 빠른 반복(연구 다섯 바퀴 LLM 없이)
+- [ ] E2E-4 결과 → 수정안 → 설계안 → 덱
