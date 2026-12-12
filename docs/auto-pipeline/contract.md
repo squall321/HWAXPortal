@@ -1,4 +1,4 @@
-# 자동 파이프라인 계약 v1.1 — 원천 앱 · 해석 앱이 갖출 도구와 꼴(2026-11-27)
+# 자동 파이프라인 계약 v1.2 — 원천 앱 · 해석 앱이 갖출 도구와 꼴(2026-11-27 · v1.2 2026-12-12)
 
 > 계획은 [PLAN.md](PLAN.md). 이 문서가 앱 세션에 보내는 정본이다. 바꾸면 판을 올리고 맨 아래 「판 이력」에 적는다.
 
@@ -70,6 +70,13 @@
   - 정해진 키(사용자 결정 11-29 AP-D8 — 「시작해도 되는」 신호는 있는 것으로만) — StepForge `parsed`(파싱 끝) · `current`(그 CAD 개정의 `cad_revision.status`
     가 `current` — draft · superseded 면 거짓, 상태가 바뀌면 그 항목이 커서 뒤에 다시 나온다 · 11-29 청함) · DynaForge `model_registered`(해석에 넣을 덱이 갖춰짐).
     설계 동결 같은 없는 신호는 짓지 않는다. 포털은 규칙이 적은 키가 항목에 없으면 준비 안 됨으로 막는다(닫힌 쪽).
+  - **v1.2 — DynaForge `final`**(CAD 개정 이월 — [../cad-revision-loop/contract.md](../cad-revision-loop/contract.md) §5) — 사람 판정이 남지 않은 모델이면 참이다. 이월로 파생한 세션이
+    review 를 남겼으면(초안 — `derived_from.state = draft`) 거짓, 그 밖(파생이 아닌 세션 · 파생 final)은 늘 참이다 — **칸을 비우지 않는다**(규칙이 이 키를 적었는데 칸이 없으면
+    위 닫힌 쪽 규칙대로 모든 세션이 막힌다). 초안을 기다릴 규칙은 `ready_when` 에 `kooremapper_mcp.final` 을 적고, 적지 않은 규칙은 초안에도 돈다 — 돌릴지는 규칙(포털)이
+    정한다. 앱 이름은 게이트웨이 백엔드 키에서 `heax-` 를 뗀 것이다(DynaForge 는 `kooremapper_mcp` · StepForge 는 `step_forge`).
+- **v1.2 — 선택 칸 `lineage`**(DynaForge 원천 줄) — `{"derived_from": "<앞 세션 id>", "state": "final" | "draft", "plan_key": "<plan.json sha256 앞 12>"}`. 정보 칸이다 —
+  포털은 판정에 쓰지 않는다. 같은 개정에 파생이 여럿이면(사람 판정 뒤 다시 파생) 새 세션의 줄은 `refs` · 입력 지문이 달라 앞 실행을 대체한다 — 계보의 머리를 따로 가리지 않아도
+  `updated_at` 차례대로 늦은 것이 이긴다(그래서 앱은 그 차례를 지킨다).
 - `complete: false` 면 아직 더 있다(같은 `next_since` 로 다시 부른다).
 - 서비스 신원으로 불러도 모든 과제가 보여야 한다(§0.2).
 
@@ -200,3 +207,5 @@
 - v1.1(2026-11-27) — 앱 코드 조사 반영: `project` 는 허브 key(과제명) · `revision` 은 개발 단계 코드(DynaForge 낱말) · 둘 다 모르면 null · 사람별 위임 앱의
   서비스 계정 시야 · 상태 · 판정 낱말 바꾸기는 앱 몫 · `human_input` · `revision` 막힘 낱말 · `sync` 앱은 제출이 곧 done · `upstream`(앞 단계 결과 넘기기) ·
   완료 판정은 합부가 아님 · 쪽을 끝까지 · §5 누가 무엇을.
+- v1.2(2026-12-12) — CAD 개정 이월의 파생 세션(DynaForge DF-RL1 회신): §1 준비 키 `final`(초안이면 거짓 · 칸을 비우지 않는다 · 규칙이 `kooremapper_mcp.final` 로 고른다) ·
+  선택 칸 `lineage`(정보 — 판정에 안 씀 · 늦은 파생이 대체). 포털 코드는 그대로다(엔진이 이미 준비 키로 거른다 · 기본 규칙은 DynaForge 키를 쓰지 않는다).
