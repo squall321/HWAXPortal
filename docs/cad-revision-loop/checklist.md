@@ -59,6 +59,10 @@
         포털 코드 변경 없음(엔진이 이미 준비 키로 거름) · kooremapper-4a 에 알림(RL-D15)
   - [x] 설계(12-12) — [hb-rl2-design.md](hb-rl2-design.md) · 감시 둘(W1 덱 등록 — 새 판 전에 미리 · W2 계획 넘기기) · 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` off|shadow|click|auto ·
         원장 `revision_follow` · 앱에 더 청할 창구 넷(RL-D18)
+  - [x] W1 그림자 미리 지음(12-12 · 사용자 결정 「그림자만 미리 짓기」) — 포털 `revision.py` · 엔진 `_follow_tick`(따로 둔 커서 `follow:<백엔드>`) · 원장
+        `revision_follow` · 창구 `GET /autopipe-api/revision-follow` · 화면 「개정 따라가기」 · 스위치 `AUTO_PIPELINE_REVISION_FOLLOW`(off 기본) · 검증기가 `links` ·
+        입력 `name` 을 남김(자동 파이프라인 계약 v1.3) · 시험 15 · 변이 21 붉음(RL-D22 · AP-34)
+    - [ ] cae00 에서 그림자로 켜 묶인 세션 수 · `main_deck_ambiguous` 수 보기(엔진 `AUTO_PIPELINE_ENABLED` 도 켜야 한다 — 박스 결정)
   - [ ] 단계 짓기 — 앱 창구가 정해진 뒤. 정해진 것(12-12): StepForge 덱 등록 REST(사람 · 서비스 단언) · 이월 상태 `auto_changes.carryover` · DynaForge `links.step_forge` ·
         `deck_ready`(이미 있다). 남은 것: DynaForge 파생 연산 경로 · 서비스 계정 허락(파생 + **W1 덱 내려받기** — 12-12 더 청함) · 멱등 · 착지 값
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이

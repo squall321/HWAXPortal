@@ -66,3 +66,16 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 - 가짜 앱 셋(StepForge 덱 등록 · auto_changes, DynaForge auto_changes · 파생 연산)으로 — W1 이 덱을 한 번만 등록(같은 sha256 다시 오면 건너뜀) · W2 가 계획이 서자 한 번 넘김(다시 돌려도
   세션이 안 늚) · 413 은 `blocked` · 5xx 는 다섯 번 다시 · 그림자는 쓰기 0 · 스위치 off 면 원천도 안 읽음.
 - 실물 — 앱 셋이 착지한 뒤 dev 에서 E2E-1(계획 PLAN.md 5절 — 사람 · LLM 없이 새 세션 · LLM 이 보는 것 0).
+
+## 8. 지은 것(12-12 — W1 그림자, 사용자 결정 「그림자만 미리 짓기」)
+
+- 포털 `backend/app/autopipe/revision.py` + 엔진 `_follow_tick` — DynaForge 원천을 **따로 둔 커서**(`follow:<백엔드>`)로 읽어 W1 만 본다. 묶인 세션(`links.step_forge`)의
+  덱 꼴 입력이 하나(`deck_ready`)면 `would_register`, 덱 꼴 입력이 0 이거나 여럿이면 `blocked`(`no_deck` · `main_deck_ambiguous` — 주 덱을 짐작하지 않는다). 덱이 바뀌면
+  같은 줄을 고치고 사건 `deck_changed`. 쓰기 0 · LLM 0 · 원천 읽기만.
+- 원장 `revision_follow`(절차 저장소 파일의 새 표 — 열쇠 (watch, session_id, sf_project)) · 창구 `GET /autopipe-api/revision-follow` · 상태 창구 `revision_follow` 칸 ·
+  화면 절차 › 자동 「개정 따라가기」 표(20 줄 쪽).
+- 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` = off(기본) | shadow | click | auto — click · auto 는 앱 창구 착지 뒤에 짓는다. 적어도 shadow 로 돌고 note 가 그렇다고 말한다.
+- 아직 안 지은 것 — W1 실제 등록(DynaForge 서비스 신원 내려받기 허락 · StepForge SF-RL1 착지 뒤 — 게이트웨이 `dynaforge_deck_to_step_forge` 의 서비스 단언 길) ·
+  W2 전부(StepForge `auto_changes.carryover`(SF-RL2) · DynaForge 파생 연산 착지 뒤).
+- 그림자에서 드러날 것 — 인클루드가 `.k` 인 세션은 덱 꼴 입력이 여럿이라 `main_deck_ambiguous` 로 막힌다. 많으면 DynaForge 에 `auto_changes` 의 주 덱 표지(예 `ready.main_deck`
+  또는 입력의 `main: true`)를 청한다 — cae00 그림자의 수를 보고 정한다(RL-D22).

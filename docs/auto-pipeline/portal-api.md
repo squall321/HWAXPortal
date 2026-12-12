@@ -99,7 +99,7 @@
 
 | 창구 | 하는 일 |
 |---|---|
-| `GET /health` | `{enabled, how_to_enable, engine: {running, last_tick, last_error, paused_until, paused_by}, sources: [{app, cursor_at, last_error}], ra: {configured, board}, counts}` — `paused_until` 은 update-all 이 세운 박자 멈춤의 끝(없으면 null) |
+| `GET /health` | `{enabled, how_to_enable, engine: {running, last_tick, last_error, paused_until, paused_by}, sources: [{app, cursor_at, last_error}], ra: {configured, board}, counts, revision_follow}` — `paused_until` 은 update-all 이 세운 박자 멈춤의 끝(없으면 null) · `revision_follow` 는 아래 개정 따라가기의 `{configured, mode, effective, built, note, counts}` |
 | `GET /rules` · `POST /rules`(CSRF) · `GET /rules/{id}` · `POST /rules/{id}/versions`(CSRF) | 규칙 목록 · 만들기 · 읽기 · 새 판 |
 | `POST /rules/{id}/enabled`(CSRF) `{enabled}` | 켜기 · 끄기 |
 | `POST /validate` `{spec}` | `{ok, errors[], warnings[]}` — 저장하지 않는다 |
@@ -113,6 +113,7 @@
 | `GET /runs/{id}/report?step=` | 그 report 단계의 마크다운 |
 | `GET /runs/{id}/handoff` | 심의로 넘기면 실릴 것 — `{run_id, title, state, evidence_count, dropped, verdicts, escalate}`(근거 본문 없음). 심의는 챗 중계의 `delib_opts.auto_run`(실행 id)으로 열고 근거는 서버가 원장에서 싣는다(AP-32) |
 | `POST /tick`(CSRF) | 한 박자 바로(관리 · 시험용 — 꺼져 있으면 409 · 멈춤 중이면 `{skipped: "paused"}`) |
+| `GET /revision-follow?watch=&state=&limit=20&offset=` | 개정 따라가기(HB-RL2 — `docs/cad-revision-loop` hb-rl2-design · RL-D22) 감시 줄 — `{configured, mode, effective, built, note, counts: {W1: {<state>: n}}, rows: [{watch, session_id, sf_project, state, mode, reason, deck, deck_ref, deck_sha256, n_decks, sf_deck_id, plan_key, derived_session, first_seen, updated_at, events[]}], total}` · 최근에 바뀐 차례. 스위치 `AUTO_PIPELINE_REVISION_FOLLOW`(off 기본 · shadow · click · auto) — 지은 것은 shadow 의 W1 하나라 click · auto 를 적어도 `effective` 는 shadow 이고 `note` 가 까닭을 말한다. 그림자 줄의 state 는 `would_register`(했을 것) · `blocked`(`no_deck` · `main_deck_ambiguous`) |
 
 사람 창구가 아닌 것 하나 — `POST /internal/autopipe/quiesce` `{ttl_s=900, wait_s=300, by}`(공유 시크릿 `GATEWAY_SHARED_TOKEN` — 게이트웨이 내부 조회와
 같은 문). update-all(deploy-all 의 포털 `_stop`)이 포털을 내리기 직전에 부른다(AP-26). 새 박자를 `ttl_s` 동안 멈추고, 도는 박자가 실행 하나를 끝낸

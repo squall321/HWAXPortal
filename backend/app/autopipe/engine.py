@@ -26,6 +26,7 @@ import httpx
 from app.autopipe import contract as C
 from app.autopipe import ra as RA
 from app.autopipe import report as R
+from app.autopipe import revision as RF
 from app.autopipe import spec as S
 from app.autopipe.gateway import AutoGateway, Reply, exposed, resolve_backend
 from app.autopipe.store import STEP_ENDED, STEP_LIVE, AutoStore
@@ -161,6 +162,8 @@ class Engine:
                 out["sources"][backend] = await self._detect(backend, now)
             created, sup = self._create(rules, names, now)
             out["created"], out["superseded"] = created, sup
+            if RF.effective(RF.mode_of(self.settings)) != "off":
+                out["follow"] = await self._follow_tick(now)
         profiles: dict = {}
         runs = self.store.open_runs()
         for run in runs:
@@ -208,29 +211,51 @@ class Engine:
         return {n: resolve_backend(n, self._tmap or {}) for n in dict.fromkeys(raw)}
 
     # ── ① 감지 ───────────────────────────────────────────────────────────────────────────────────────────────────────
-    async def _detect(self, backend: str, now: int) -> str:
-        cursor = self.store.cursor(backend)
+    async def _detect(self, backend: str, now: int, *, key: str | None = None, sink=None, run: str = "src") -> str:
+        """원천 auto_changes 를 커서부터 끝까지 읽어 항목을 넘긴다 — 기본은 해석 규칙의 주제(_ingest · 커서 = 백엔드 키). 개정 따라가기는 같은 걸음을
+        따로 둔 커서(key)와 받는 곳(sink)으로 쓴다(_follow_tick). 커서는 끝까지 읽었을 때만 나아간다 — 중간에 멈추면 다음 박자가 다시 읽는다."""
+        key = key or backend
+        cursor = self.store.cursor(key)
         for _ in range(PAGE_MAX):
-            rep = await self.gw().call(backend, "auto_changes", {"since": cursor, "limit": 200}, run="src", step=backend,
-                                       corr=f"autopipe:src:{backend}")
+            rep = await self.gw().call(backend, "auto_changes", {"since": cursor, "limit": 200}, run=run, step=backend,
+                                       corr=f"autopipe:{run}:{backend}")
             if not rep.ok:
-                self.store.cursor_error(backend, f"{rep.error}: {rep.detail}", now)
+                self.store.cursor_error(key, f"{rep.error}: {rep.detail}", now)
                 return rep.error
             ch = C.changes_ok(rep.data)
             if ch is None:
-                self.store.cursor_error(backend, "auto_changes 답의 꼴이 틀렸다 — 커서를 나아가지 않았다", now)
+                self.store.cursor_error(key, "auto_changes 답의 꼴이 틀렸다 — 커서를 나아가지 않았다", now)
                 return "invalid"
             for it in sorted(ch["items"], key=lambda x: x["updated_at"] or ""):
-                self._ingest(backend, it, now)
+                if sink is None:
+                    self._ingest(backend, it, now)
+                else:
+                    sink(it)
             if ch["complete"]:
-                self.store.cursor_ok(backend, ch["next_since"], now)
+                self.store.cursor_ok(key, ch["next_since"], now)
                 return "ok"
             if ch["next_since"] is None or ch["next_since"] == cursor:
-                self.store.cursor_error(backend, "complete=false 인데 next_since 가 나아가지 않았다", now)
+                self.store.cursor_error(key, "complete=false 인데 next_since 가 나아가지 않았다", now)
                 return "stuck"
             cursor = ch["next_since"]
-        self.store.cursor_error(backend, f"{PAGE_MAX}쪽을 넘겨도 끝나지 않았다 — 커서를 나아가지 않았다", now)
+        self.store.cursor_error(key, f"{PAGE_MAX}쪽을 넘겨도 끝나지 않았다 — 커서를 나아가지 않았다", now)
         return "too_many_pages"
+
+    async def _follow_tick(self, now: int) -> str:
+        """개정 따라가기(HB-RL2 — revision.py) — DynaForge 원천을 따로 둔 커서로 읽어 감시 W1 에 넘긴다. 그림자라 쓰기 0 · 원천 읽기만 한다.
+        이 박스 게이트웨이에 DynaForge 가 없으면 no_backend(해석 박자는 그대로 돈다)."""
+        backend = resolve_backend(RF.DF_APP, self._tmap or {})
+        if backend is None:
+            return "no_backend"
+        mode = RF.effective(RF.mode_of(self.settings))
+
+        def sink(it: dict) -> None:
+            try:
+                RF.w1_observe(self.store, it, now, mode)
+            except Exception:  # noqa: BLE001 — 줄 하나의 뜻밖의 실패가 다른 줄 · 해석 박자를 막지 않는다
+                logger.error("개정 따라가기 W1 줄 실패", exc_info=True)
+
+        return await self._detect(backend, now, key=RF.CURSOR_PREFIX + backend, sink=sink, run="follow")
 
     def _ingest(self, backend: str, it: dict, now: int) -> None:
         subj = it["subject"]

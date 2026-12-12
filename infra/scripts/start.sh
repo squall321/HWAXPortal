@@ -168,7 +168,7 @@ else
   done
   # 자동 파이프라인(docs/auto-pipeline) — 박스 스위치와 손잡이도 같은 까닭으로 **값이 있을 때만** 명시해서 넘긴다. 없으면 꺼짐(지금과 같다).
   AP_ENVS=()
-  for k in AUTO_PIPELINE_ENABLED AUTO_PIPELINE_TICK_S AUTO_PIPELINE_MAX_CONCURRENT AUTO_PIPELINE_NIGHT AUTO_PIPELINE_POLL_S AUTO_PIPELINE_SOURCES; do
+  for k in AUTO_PIPELINE_ENABLED AUTO_PIPELINE_TICK_S AUTO_PIPELINE_MAX_CONCURRENT AUTO_PIPELINE_NIGHT AUTO_PIPELINE_POLL_S AUTO_PIPELINE_SOURCES AUTO_PIPELINE_REVISION_FOLLOW; do
     [ -n "${!k:-}" ] && AP_ENVS+=(--env "$k=${!k}")
   done
   # DocForge 옵션 셋(docs/request-1125 IR-08) — 길(이 대화에서 분석 · 정밀 변환)마다 그림 판독 · 쪽 그림 · 판단. 같은 까닭으로 **값이 있을 때만**

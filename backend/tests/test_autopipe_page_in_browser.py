@@ -108,6 +108,14 @@ _STUB = r"""
     { project: 'P-500', revision: null, state: 'blocked', block_reason: 'revision', last_change: 1764200000 },
     { project: 'P-600', revision: 'EVT1', state: 'blocked', block_reason: 'weird_word', last_change: 1764200000 },
     { project: 'P-700', revision: 'EVT1', state: 'waiting_quiet', block_reason: null, last_change: 1764200000 }] };
+  // 개정 따라가기(HB-RL2) — 적은 값 auto 가 그림자로 도는 꼴(note) · 그림자 줄 하나 · 주 덱을 못 정한 막힘 하나
+  const FOLLOW = { configured: 'auto', mode: 'auto', effective: 'shadow', built: ['shadow'],
+    note: 'click · auto 는 앱 창구(DynaForge 서비스 내려받기 · StepForge 덱 등록) 착지 뒤에 짓는다 — 지금은 그림자로 돈다(쓰기 0)',
+    counts: { W1: { would_register: 1, blocked: 1 } }, total: 2, rows: [
+      { watch: 'W1', session_id: 'S-11', sf_project: 'sf-p1', state: 'would_register', mode: 'shadow', reason: null, deck: 'model.k',
+        deck_sha256: 'a'.repeat(64), n_decks: 1, updated_at: 1764200000, events: [] },
+      { watch: 'W1', session_id: 'S-12', sf_project: 'sf-p2', state: 'blocked', mode: 'shadow', reason: 'main_deck_ambiguous', deck: null,
+        deck_sha256: null, n_decks: 2, updated_at: 1764200000, events: [] }] };
   const json = (body, status = 200) =>
     Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
   window.fetch = (url, init = {}) => {
@@ -136,6 +144,7 @@ _STUB = r"""
     if ((m = u.match(/^\/autopipe-api\/rules\/([^/]+)\/run$/))) return json({ run: { ...window.__runs['run-await'].run } });
     if (u.startsWith('/autopipe-api/board?')) return json(BOARD);
     if (u.startsWith('/autopipe-api/subjects?')) return json(SUBJECTS);
+    if (u.startsWith('/autopipe-api/revision-follow?')) return json(FOLLOW);
     if ((m = u.match(/^\/autopipe-api\/runs\/([^/?]+)\/report\?step=(.+)$/)))
       return json({ markdown: '## 종합 판정\n\n| 해석 | 판정 |\n|---|---|\n| thermal | 합 |\n| drop | 부 |\n\n낙하가 **기준을 넘었다**.' });
     if ((m = u.match(/^\/autopipe-api\/runs\/([^/]+)\/approve$/))) { window.__runs[m[1]].run.state = 'running'; return json({ ok: true }); }
@@ -258,7 +267,10 @@ const SCENARIOS = {
   async board(browser) {
     const page = await open(browser, '/procedures/auto?rule=r-auto');
     await page.locator('.ap-board tbody tr').first().waitFor();
+    await page.locator('.ap-follow tbody tr').first().waitFor();
     const seen = await page.evaluate(() => ({
+      follow: Array.from(document.querySelectorAll('.ap-follow tbody tr')).map((tr) => Array.from(tr.querySelectorAll('td')).map((td) => td.innerText.trim())),
+      followNote: document.querySelector('[aria-label="개정 따라가기"]').innerText.replace(/\s+/g, ' '),
       heads: Array.from(document.querySelectorAll('.ap-board thead th')).map((th) => th.childNodes[0].textContent),
       rows: Array.from(document.querySelectorAll('.ap-board tbody tr')).map((tr) => ({
         superseded: tr.classList.contains('ap-superseded'), cells: Array.from(tr.querySelectorAll('td')).map((td) => td.innerText.replace(/\s+/g, ' ').trim()) })),
@@ -524,3 +536,11 @@ def test_막힌_단계_다시_확인과_지금_돌리기는_확인_뒤에만_나
     assert "자동 규칙" in r["asked"][0] and "판 2" in r["asked"][0] and "곧바로 클러스터에 제출" in r["asked"][0], r["asked"]
     assert s["run_dismiss"]["sent"] == [] and len(s["run_dismiss"]["asked"]) == 1
     assert "박자 멈춤" in s["paused"] and "update-all" in s["paused"] and "박자 멈춤" not in s["notPaused"]
+
+
+def test_개정_따라가기_표는_그림자_줄을_했을_것으로_막힌_까닭을_사람_말로(seen):
+    got = seen("board")
+    rows = {r[1]: r for r in got["follow"]}
+    assert rows["S-11"][:6] == ["덱 미리 등록", "S-11", "sf-p1", "model.k", "등록했을 것(그림자)", "—"], rows["S-11"]
+    assert rows["S-12"][3:6] == ["덱 꼴 2개", "막힘", "덱 꼴 입력이 여럿이라 주 덱을 정하지 못했다(인클루드가 .k 인 세션)"], rows["S-12"]
+    assert "스위치 자동 → 그림자(쓰기 0)" in got["followNote"] and "그림자로 돈다" in got["followNote"], "적은 값과 돌아가는 값이 다르면 둘 다 보인다"

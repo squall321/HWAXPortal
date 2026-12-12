@@ -272,6 +272,10 @@ class Settings(BaseSettings):
     auto_pipeline_poll_s: int = 120
     # 늘 물을 원천 앱(게이트웨이 백엔드 키, 쉼표) — 켜진 규칙의 trigger.ready_when 머리는 따로 적지 않아도 묻는다.
     auto_pipeline_sources: str = ""
+    # 개정 따라가기(HB-RL2 — docs/cad-revision-loop hb-rl2-design · RL-D22) — off(기본) | shadow | click | auto. 지은 것은 shadow 하나다(W1 — StepForge
+    # 개정에 묶인 DynaForge 세션의 덱을 그 개정에 「등록했을 것」 만 원장에 · 쓰기 0 · DynaForge 원천을 따로 둔 커서로 읽는다). click · auto 를 적어도
+    # shadow 로 돈다(실제 등록은 앱 창구 착지 뒤). 박자 안에서 도니 AUTO_PIPELINE_ENABLED 도 켜져 있어야 한다. 모르는 값은 off.
+    auto_pipeline_revision_follow: str = "off"
     # Auto-generate the JWT keypair if absent. dev always does; set true to allow it in a
     # single-instance prod/mock-demo deploy too. Real multi-instance prod provisions keys.
     jwt_autogen_keys: bool = False

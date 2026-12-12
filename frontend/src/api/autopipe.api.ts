@@ -28,6 +28,42 @@ export interface Health {
   sources?: { app: string; cursor_at?: Time | null; last_error?: string | null }[];
   ra?: { configured?: boolean; board?: string | null } | null;
   counts?: Record<string, unknown> | null;
+  /** 개정 따라가기(HB-RL2 — docs/cad-revision-loop) 스위치 · 돌아가는 모드 */
+  revision_follow?: FollowState | null;
+}
+
+/** 개정 따라가기 스위치 — 적은 값(mode)과 돌아가는 값(effective)이 다르면 note 에 까닭(짓지 않은 click · auto 는 그림자로 돈다). */
+export interface FollowState {
+  configured: string;
+  mode: string;
+  effective: 'off' | 'shadow' | 'click' | 'auto' | string;
+  built: string[];
+  note?: string | null;
+  counts?: Record<string, Record<string, number>>;
+}
+
+/** 감시 줄 하나 — W1(덱 미리 등록)은 (덱이 있는 DynaForge 세션, 그 세션이 묶인 StepForge 개정). 그림자 줄은 「했을 것」 이다. */
+export interface FollowRow {
+  watch: string;
+  session_id: string;
+  sf_project: string;
+  state: string;
+  mode: string;
+  reason?: string | null;
+  deck?: string | null;
+  deck_sha256?: string | null;
+  n_decks?: number | null;
+  sf_deck_id?: string | null;
+  plan_key?: string | null;
+  derived_session?: string | null;
+  first_seen?: Time | null;
+  updated_at?: Time | null;
+  events?: { at: Time; kind: string; state?: string; reason?: string }[];
+}
+
+export interface FollowPage extends FollowState {
+  rows: FollowRow[];
+  total: number;
 }
 
 export interface RuleStep {
@@ -304,6 +340,16 @@ export async function listSubjects(q: { project?: string; state?: string; limit?
   if (q.state) qs.set('state', q.state);
   qs.set('limit', String(q.limit ?? 200));
   return listOf<Subject>(await json<unknown>(await apiFetch(`${BASE}/subjects?${qs}`), '감지 목록'), 'subjects');
+}
+
+export async function listRevisionFollow(q: { watch?: string; state?: string; limit?: number; offset?: number } = {}): Promise<FollowPage> {
+  const qs = new URLSearchParams();
+  if (q.watch) qs.set('watch', q.watch);
+  if (q.state) qs.set('state', q.state);
+  qs.set('limit', String(q.limit ?? 20));
+  qs.set('offset', String(q.offset ?? 0));
+  const b = await json<Obj>(await apiFetch(`${BASE}/revision-follow?${qs}`), '개정 따라가기');
+  return { ...(b as unknown as FollowState), rows: listOf<FollowRow>(b.rows ?? [], 'rows'), total: Number(b.total ?? 0) };
 }
 
 export async function getBoard(rule: string, limit = 200): Promise<Board> {

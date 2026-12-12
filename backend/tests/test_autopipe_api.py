@@ -99,7 +99,7 @@ def test_권한은_grant_only_라_전권_소속과_관리자에게도_닫혀_있
 def test_창구는_모두_권한을_본다(env):
     c, _ = env
     routes = _routes()
-    assert len(routes) == 18, routes   # 18번째 — 심의로 넘기기 요약 GET /runs/{id}/handoff(AP-32)
+    assert len(routes) == 19, routes   # 19번째 — 개정 따라가기 GET /revision-follow(HB-RL2 · docs/cad-revision-loop RL-D22)
     for who in ("boss@example.com", "caeg@example.com"):
         h = _login(c, who)
         for method, path in routes:
@@ -123,7 +123,8 @@ def test_꺼져_있으면_tick_승인_취소는_409_이고_규칙_편집_검증�
     h = _login(c, "op@example.com")
     hl = c.get(f"{PREFIX}/health").json()
     assert hl["enabled"] is False and "AUTO_PIPELINE_ENABLED=1" in hl["how_to_enable"]
-    assert set(hl) == {"enabled", "how_to_enable", "engine", "sources", "ra", "counts"}
+    assert set(hl) == {"enabled", "how_to_enable", "engine", "sources", "ra", "counts", "revision_follow"}
+    assert hl["revision_follow"]["effective"] == "off" and hl["revision_follow"]["counts"] == {}, "개정 따라가기 기본 꺼짐"
     assert {"running", "last_tick", "last_error"} <= set(hl["engine"]) and {"configured", "board"} <= set(hl["ra"])
     assert c.post(f"{PREFIX}/tick", headers=h).status_code == 409
     assert c.post(f"{PREFIX}/runs/x/approve", headers=h).status_code == 409
@@ -280,3 +281,29 @@ def test_과제_인사이트_보기에_자동_실행이_붙는다_권한이_있�
     body = c.get("/insights-api/project", params={"sp_task": "TASK-A"}).json()
     assert body["rounds"] == [] and all("auto" not in x for x in body["rounds"])
     assert "TASK-A" not in {p["sp_task"] for p in c.get("/insights-api/projects").json()["projects"]}
+
+
+def test_개정_따라가기_창구는_줄을_쪽으로_주고_적은_값과_돌아가는_값이_다르면_까닭을_적는다(env):
+    c, box = env
+    st = app.state.autopipe_store
+    for i in range(3):
+        st.follow_put(watch="W1", session_id=f"s{i}", sf_project="sf-p1", state="would_register", reason=None, mode="shadow",
+                      deck="model.k", deck_ref=f"r{i}", deck_sha256="a" * 64, n_decks=1, now=T0 + i)
+    st.follow_put(watch="W1", session_id="s9", sf_project="sf-p1", state="blocked", reason="main_deck_ambiguous", mode="shadow",
+                  deck=None, deck_ref=None, deck_sha256=None, n_decks=2, now=T0 + 9)
+    h = _login(c, "op@example.com")
+    r = c.get(f"{PREFIX}/revision-follow", params={"limit": 2}, headers=h).json()
+    assert r["total"] == 4 and [x["session_id"] for x in r["rows"]] == ["s9", "s2"], "최근에 바뀐 차례 · 쪽 크기"
+    assert r["rows"][0]["reason"] == "main_deck_ambiguous" and r["rows"][0]["events"][0]["kind"] == "seen"
+    assert r["counts"] == {"W1": {"would_register": 3, "blocked": 1}} and r["effective"] == "off" and r["note"] is None
+    r = c.get(f"{PREFIX}/revision-follow", params={"state": "would_register", "offset": 2}, headers=h).json()
+    assert r["total"] == 3 and [x["session_id"] for x in r["rows"]] == ["s0"]
+    box["s"] = box["s"].model_copy(update={"auto_pipeline_revision_follow": "auto"})
+    r = c.get(f"{PREFIX}/revision-follow", headers=h).json()
+    assert (r["mode"], r["effective"]) == ("auto", "shadow") and "그림자로 돈다" in r["note"], "적은 값을 조용히 바꾸지 않는다"
+    box["s"] = box["s"].model_copy(update={"auto_pipeline_revision_follow": "shadow"})
+    r = c.get(f"{PREFIX}/health", headers=h).json()["revision_follow"]
+    assert r["effective"] == "shadow" and "AUTO_PIPELINE_ENABLED" in r["note"], "엔진이 꺼져 있으면 따라가기도 안 돈다고 말한다"
+    box["s"] = box["s"].model_copy(update={"auto_pipeline_revision_follow": "maybe"})
+    r = c.get(f"{PREFIX}/health", headers=h).json()["revision_follow"]
+    assert r["effective"] == "off" and "모르는 값" in r["note"]

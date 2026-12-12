@@ -41,6 +41,14 @@ _DDL = (
     """CREATE TABLE IF NOT EXISTS auto_events (
         id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, at INTEGER NOT NULL, kind TEXT NOT NULL, detail_json TEXT NOT NULL DEFAULT '{}')""",
     """CREATE TABLE IF NOT EXISTS auto_lock (name TEXT PRIMARY KEY, holder TEXT, until INTEGER NOT NULL DEFAULT 0)""",
+    # 개정 따라가기(HB-RL2 — docs/cad-revision-loop hb-rl2-design §2) — 감시 W1(덱 미리 등록) · W2(계획 넘기기)의 줄. 열쇠는 (감시, 세션, StepForge 과제):
+    # W1 은 (덱이 있는 세션, 그 세션이 묶인 개정) · W2 는 (앞 세션, 새 판 과제). 사건은 줄 안에 최근 것만(events_json — 감사 원장은 auto_events).
+    """CREATE TABLE IF NOT EXISTS revision_follow (
+        watch TEXT NOT NULL, session_id TEXT NOT NULL, sf_project TEXT NOT NULL, state TEXT NOT NULL, mode TEXT NOT NULL,
+        reason TEXT, deck TEXT, deck_ref TEXT, deck_sha256 TEXT, n_decks INTEGER, sf_deck_id TEXT, plan_key TEXT, derived_session TEXT,
+        first_seen INTEGER NOT NULL, updated_at INTEGER NOT NULL, events_json TEXT NOT NULL DEFAULT '[]',
+        PRIMARY KEY (watch, session_id, sf_project))""",
+    "CREATE INDEX IF NOT EXISTS ix_revision_follow_upd ON revision_follow (watch, updated_at)",
     "CREATE INDEX IF NOT EXISTS ix_auto_runs_rule ON auto_runs (rule_id, project, created_at)",
     "CREATE INDEX IF NOT EXISTS ix_auto_runs_state ON auto_runs (state)",
     "CREATE INDEX IF NOT EXISTS ix_auto_events_run ON auto_events (run_id, id)",
@@ -389,6 +397,63 @@ class AutoStore:
     def events(self, run_id: str, limit: int = 500) -> list[dict]:
         rows = self._conn().execute("SELECT * FROM auto_events WHERE run_id=? ORDER BY id LIMIT ?", (run_id, limit)).fetchall()
         return [{"id": r["id"], "at": r["at"], "kind": r["kind"], "detail": _l(r["detail_json"], {})} for r in rows]
+
+    # ── 개정 따라가기(HB-RL2) ────────────────────────────────────────────────
+    FOLLOW_EVENTS_MAX = 20
+
+    def follow_put(self, *, watch: str, session_id: str, sf_project: str, state: str, reason: str | None, mode: str,
+                   deck: str | None, deck_ref: str | None, deck_sha256: str | None, n_decks: int | None, now: int) -> str | None:
+        """감시 줄 하나를 넣거나 고친다 — 같은 내용이면 건드리지 않는다(None). 바뀌면 사건(seen · deck_changed · state)을 줄에 덧붙이고 그 이름을 돌려준다."""
+        c = self._conn()
+        with c:
+            row = c.execute("SELECT * FROM revision_follow WHERE watch=? AND session_id=? AND sf_project=?",
+                            (watch, session_id, sf_project)).fetchone()
+            new = {"state": state, "reason": reason, "mode": mode, "deck": deck, "deck_ref": deck_ref, "deck_sha256": deck_sha256,
+                   "n_decks": n_decks}
+            if row is None:
+                ev = "seen"
+                events = [{"at": now, "kind": ev, "state": state, **({"reason": reason} if reason else {})}]
+                c.execute("INSERT INTO revision_follow (watch, session_id, sf_project, state, mode, reason, deck, deck_ref, deck_sha256, n_decks,"
+                          " first_seen, updated_at, events_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (watch, session_id, sf_project, state, mode, reason, deck, deck_ref, deck_sha256, n_decks, now, now, _j(events)))
+                return ev
+            if all(row[k] == v for k, v in new.items()):
+                return None
+            ev = "deck_changed" if (row["state"], row["reason"]) == (state, reason) and row["deck_sha256"] != deck_sha256 else "state"
+            events = (_l(row["events_json"], []) + [{"at": now, "kind": ev, "state": state, **({"reason": reason} if reason else {}),
+                                                     **({"deck_sha256": deck_sha256} if ev == "deck_changed" else {})}])[-self.FOLLOW_EVENTS_MAX:]
+            c.execute("UPDATE revision_follow SET state=?, mode=?, reason=?, deck=?, deck_ref=?, deck_sha256=?, n_decks=?, updated_at=?,"
+                      " events_json=? WHERE watch=? AND session_id=? AND sf_project=?",
+                      (state, mode, reason, deck, deck_ref, deck_sha256, n_decks, now, _j(events), watch, session_id, sf_project))
+            return ev
+
+    @staticmethod
+    def _follow_row(row) -> dict:
+        d = dict(row)
+        d["events"] = _l(d.pop("events_json"), [])
+        return d
+
+    def follow_list(self, *, watch: str | None = None, state: str | None = None, limit: int = 20, offset: int = 0) -> dict:
+        """최근에 바뀐 차례의 감시 줄 쪽 하나 — {rows, total}."""
+        where, args = " WHERE 1=1", []
+        if watch:
+            where += " AND watch=?"
+            args.append(watch)
+        if state:
+            where += " AND state=?"
+            args.append(state)
+        c = self._conn()
+        total = int(c.execute("SELECT COUNT(*) FROM revision_follow" + where, args).fetchone()[0])
+        rows = c.execute("SELECT * FROM revision_follow" + where + " ORDER BY updated_at DESC, session_id, sf_project LIMIT ? OFFSET ?",
+                         (*args, max(1, int(limit)), max(0, int(offset)))).fetchall()
+        return {"rows": [self._follow_row(r) for r in rows], "total": total}
+
+    def follow_counts(self) -> dict:
+        """감시마다 상태별 줄 수 — {"W1": {"would_register": n, …}}."""
+        out: dict = {}
+        for w, st, n in self._conn().execute("SELECT watch, state, COUNT(*) FROM revision_follow GROUP BY watch, state").fetchall():
+            out.setdefault(w, {})[st] = n
+        return out
 
     # ── 세기 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
     def counts(self) -> dict:

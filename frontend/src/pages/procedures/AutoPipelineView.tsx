@@ -20,6 +20,7 @@ import {
   getRun,
   getRunHandoff,
   getRunReport,
+  listRevisionFollow,
   listRules,
   listSubjects,
   recheckRun,
@@ -30,6 +31,7 @@ import {
   type Board,
   type CheckResult,
   type Envelope,
+  type FollowPage,
   type Health,
   type Issue,
   type RuleDetail,
@@ -71,6 +73,21 @@ const SUBJECT_STATE: Record<string, [string, Tone]> = {
   ready: ['준비됨', 'ok'],
   blocked: ['막힘', 'warn'],
 };
+/** 개정 따라가기 감시 줄(HB-RL2 — docs/cad-revision-loop) — 그림자 줄은 「했을 것」 이다(아무것도 바꾸지 않았다). */
+const FOLLOW_STATE: Record<string, [string, Tone]> = {
+  would_register: ['등록했을 것(그림자)', 'info'],
+  registered: ['등록함', 'ok'],
+  reused: ['같은 덱 — 앞 등록', 'ok'],
+  blocked: ['막힘', 'warn'],
+  failed: ['실패', 'danger'],
+};
+const FOLLOW_REASON: Record<string, string> = {
+  no_deck: '덱 꼴 입력이 없다',
+  main_deck_ambiguous: '덱 꼴 입력이 여럿이라 주 덱을 정하지 못했다(인클루드가 .k 인 세션)',
+};
+const FOLLOW_WATCH: Record<string, string> = { W1: '덱 미리 등록', W2: '계획 넘기기' };
+const FOLLOW_MODE: Record<string, string> = { off: '꺼짐', shadow: '그림자(쓰기 0)', click: '한 번 눌러', auto: '자동' };
+const FOLLOW_PAGE = 20;
 /** 판정 — 색만으로 가르지 않는다(기호 + 글자). */
 const VERDICT: Record<string, [string, string]> = {
   pass: ['✓', '합'],
@@ -258,6 +275,7 @@ function AutoHome() {
       <RulesSection rules={rules} err={err} />
       <BoardSection rules={rules ?? []} />
       <SubjectsSection rules={rules ?? []} />
+      <FollowSection />
     </>
   );
 }
@@ -543,6 +561,108 @@ function SubjectsSection({ rules }: { rules: RuleRow[] }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ── 2''. 개정 따라가기(HB-RL2 — docs/cad-revision-loop hb-rl2-design) — 감시 줄 표 · 그림자는 「했을 것」 ─────────
+function FollowSection() {
+  const [state, setState] = useState('');
+  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState<FollowPage | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setPage(null);
+    setErr(null);
+    listRevisionFollow({ state: state || undefined, limit: FOLLOW_PAGE, offset }).then(setPage, (e: Error) => setErr(e.message));
+  }, [state, offset]);
+  const eff = page?.effective ?? 'off';
+  return (
+    <section className="pr-card-stack" aria-label="개정 따라가기">
+      <div className="pr-row">
+        <h2 className="pr-h2 pr-m-0 pr-grow">개정 따라가기</h2>
+        <select
+          className="pr-input pr-input-tight ap-rule-pick"
+          aria-label="따라가기 상태"
+          value={state}
+          onChange={(e) => {
+            setOffset(0);
+            setState(e.target.value);
+          }}
+        >
+          <option value="">전체</option>
+          {Object.entries(FOLLOW_STATE).map(([k, [label]]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <span className="pr-note">
+        CAD 개정이 오면 앞 판의 해석 모델을 저절로 따라가게 하는 감시입니다. 지금은 「덱 미리 등록」을 그림자로만 돌립니다 — StepForge 개정에
+        묶인 DynaForge 세션의 덱을 그 개정에 등록했을 것만 적고, 아무것도 바꾸지 않습니다.
+        {page && ` 스위치 ${FOLLOW_MODE[page.mode] ?? page.mode}${page.mode !== eff ? ` → ${FOLLOW_MODE[eff] ?? eff}` : ''}.`}
+      </span>
+      {page?.note && <p className="pr-note">{page.note}</p>}
+      {err && <ErrorBanner message={err} />}
+      {!err && !page && <Spinner label="개정 따라가기를 불러오는 중…" />}
+      {page && page.total === 0 && (
+        <p className="pr-note">
+          {eff === 'off'
+            ? '꺼져 있습니다 — 포털 infra/.env 에 AUTO_PIPELINE_REVISION_FOLLOW=shadow 를 적고 포털을 다시 띄우면 그림자로 돕니다.'
+            : '아직 적은 줄이 없습니다.'}
+        </p>
+      )}
+      {page && page.rows.length > 0 && (
+        <div className="pr-card-scroll">
+          <table className="pr-table ap-table ap-follow">
+            <thead>
+              <tr>
+                <th>감시</th>
+                <th>DynaForge 세션</th>
+                <th>StepForge 개정</th>
+                <th>덱</th>
+                <th>상태</th>
+                <th>까닭</th>
+                <th>마지막 변화</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.rows.map((r) => (
+                <tr key={`${r.watch}-${r.session_id}-${r.sf_project}`}>
+                  <td>{FOLLOW_WATCH[r.watch] ?? r.watch}</td>
+                  <td className="ap-wrap">{r.session_id}</td>
+                  <td className="ap-wrap">{r.sf_project}</td>
+                  <td className="ap-wrap">{r.deck ?? (r.n_decks ? `덱 꼴 ${r.n_decks}개` : '—')}</td>
+                  <td>
+                    <Chip map={FOLLOW_STATE} state={r.state} />
+                  </td>
+                  <td className="ap-wrap">{r.reason ? (FOLLOW_REASON[r.reason] ?? r.reason) : '—'}</td>
+                  <td>{when(r.updated_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {page && page.total > FOLLOW_PAGE && (
+        <div className="pr-row">
+          <button type="button" className="btn-secondary pr-btn-sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - FOLLOW_PAGE))}>
+            앞 쪽
+          </button>
+          <span className="pr-note">
+            {offset + 1}–{Math.min(offset + FOLLOW_PAGE, page.total)} / {page.total}
+          </span>
+          <button
+            type="button"
+            className="btn-secondary pr-btn-sm"
+            disabled={offset + FOLLOW_PAGE >= page.total}
+            onClick={() => setOffset(offset + FOLLOW_PAGE)}
+          >
+            다음 쪽
+          </button>
         </div>
       )}
     </section>

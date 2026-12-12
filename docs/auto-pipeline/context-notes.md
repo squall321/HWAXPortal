@@ -339,3 +339,12 @@ cae00 이 11-28 에 AQ 를 사실만으로 답했다(받은 편지함 답 6절 �
   켜기 전 cae00 그림자에서 StepForge 원천이 `parsed` 참으로 나오는지 한 번 본다(아래 체크리스트).
 - 같은 날 정해진 원천 칸 둘(CAD 개정 이월 HB-RL2 가 읽는다 — `docs/cad-revision-loop` RL-D21) — StepForge 줄의 `carryover: [{deck_id, plan_key, state, review}]`(inputs 밖 ·
   SF-RL2), DynaForge 줄의 `links.step_forge`(AP-28 에서 받아 두고 검증기가 버리던 칸 — 이미 있다). 둘 다 모르는 칸이라 검증기(`contract.py`)는 지금처럼 거절하지 않는다.
+
+## AP-34 개정 따라가기 W1 그림자 — 원천 커서를 따로 · 검증기가 links 와 입력 name 을 남긴다(2026-12-12, 사용자 결정 — 「그림자만 미리 짓기」 권장안)
+- CAD 개정 이월의 허브 감시(HB-RL2 — `docs/cad-revision-loop` hb-rl2-design · RL-D22)를 이 엔진의 박자 안에 붙였다. 해석 규칙과 따로 간다 — `revision.py` 가
+  받는 곳이고 엔진은 `_detect` 걸음을 **따로 둔 커서**(`auto_cursors` 의 `follow:<백엔드>`)와 받는 곳(sink)으로 한 번 더 쓴다. 규칙의 원천 커서를 같이 쓰면 따라가기를
+  나중에 켠 박스에서 이미 묶인 세션을 못 본다(규칙 커서가 이미 끝에 있다) — 그림자 재고의 뜻이 없어진다. 대가는 둘 다 켜졌을 때 DynaForge 원천을 두 번 읽는 것뿐이다.
+- 서비스 토큰은 따라가기 몫으로 찍는다(run=`follow` — jti 로 감사에서 갈린다). 도구는 같은 `auto_changes` 라 게이트웨이 허용 목록에 새로 적을 것이 없다.
+- 검증기(`contract.changes_ok`)가 항목의 `links` 와 입력의 `name` 을 남기게 했다(계약 v1.3) — 둘 다 지문 밖이라 해석 규칙의 「같은 입력이면 다시 안 돈다」 는 그대로다.
+  꼴이 틀린 덧칸은 버리고 답 전체는 버리지 않는다(지금까지 모르는 칸을 버리던 것과 같은 결).
+- 스위치 `AUTO_PIPELINE_REVISION_FOLLOW`(off 기본) — 박자 안에서 도니 `AUTO_PIPELINE_ENABLED` 도 켜져 있어야 한다(상태 창구의 note 가 말한다).

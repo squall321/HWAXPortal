@@ -20,6 +20,7 @@ from app.auth.errors import AuthError
 from app.auth.provider import Principal
 from app.autopipe import FEAT
 from app.autopipe import ra as RA
+from app.autopipe import revision as RF
 from app.autopipe import spec as S
 from app.config import Settings, get_settings
 from app.deps import ensure, get_current_principal, require_csrf
@@ -100,7 +101,32 @@ def health(request: Request, principal: Principal = Depends(_me), settings: Sett
                        "paused_until": e.get("paused_until"), "paused_by": e.get("paused_by")},
             "sources": [{"app": c["source"], "cursor_at": c["last_ok_at"], "last_error": c["last_error"]} for c in st.cursors()],
             "ra": {"configured": ra["configured"], "board": ra["board"], "formats": ra["formats"], "error": ra["error"]},
-            "counts": st.counts()}
+            "counts": st.counts(), "revision_follow": _follow_state(settings, st)}
+
+
+def _follow_state(settings: Settings, st) -> dict:
+    """개정 따라가기(HB-RL2)의 스위치 · 돌아가는 모드 · 줄 수 — 적은 값과 돌아가는 값이 다르면 까닭을 note 에(조용히 바꾸지 않는다)."""
+    raw = str(getattr(settings, "auto_pipeline_revision_follow", "off") or "off").strip().lower() or "off"
+    mode = RF.mode_of(settings)
+    eff = RF.effective(mode)
+    if raw not in RF.MODES:
+        note = f"모르는 값 「{raw[:20]}」 — 꺼짐으로 본다(off · shadow · click · auto)"
+    elif mode != eff:
+        note = "click · auto 는 앱 창구(DynaForge 서비스 내려받기 · StepForge 덱 등록) 착지 뒤에 짓는다 — 지금은 그림자로 돈다(쓰기 0)"
+    elif eff != "off" and not settings.auto_pipeline_enabled:
+        note = "엔진이 꺼져 있어(AUTO_PIPELINE_ENABLED) 따라가기도 돌지 않는다"
+    else:
+        note = None
+    return {"configured": raw, "mode": mode, "effective": eff, "built": list(RF.BUILT), "note": note, "counts": st.follow_counts()}
+
+
+@router.get("/revision-follow")
+def revision_follow(request: Request, watch: str = Query("", max_length=4), state: str = Query("", max_length=40),
+                    limit: int = Query(20, ge=1, le=200), offset: int = Query(0, ge=0, le=1_000_000),
+                    principal: Principal = Depends(_me), settings: Settings = Depends(get_settings)) -> dict:
+    """개정 따라가기 감시 줄 — 최근에 바뀐 차례의 쪽 하나(portal-api §6). 그림자 줄은 「했을 것」 이다(mode · state)."""
+    st = _store(request)
+    return {**_follow_state(settings, st), **st.follow_list(watch=watch or None, state=state or None, limit=limit, offset=offset)}
 
 
 # ── 규칙 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

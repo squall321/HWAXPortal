@@ -37,7 +37,8 @@ def sha(v) -> str:
 
 # ── 입력 · 지문 ──────────────────────────────────────────────────────────────────────────────────────────────────────
 def inputs_ok(v) -> list[dict] | None:
-    """입력 목록 [{kind, ref, sha256?, at?}] — 틀리면 None."""
+    """입력 목록 [{kind, ref, sha256?, name?, at?}] — 틀리면 None. name(사람이 읽는 파일 이름 — DynaForge 가 싣는다)은 꼴이 맞을 때만 남기고
+    지문에는 넣지 않는다(_input_key — 이름만 바뀐 파일로 새 실행이 서지 않게). 꼴이 틀린 name 은 버린다(답 전체를 버리지 않는다)."""
     if not isinstance(v, list):
         return None
     out = []
@@ -46,8 +47,17 @@ def inputs_ok(v) -> list[dict] | None:
             return None
         if x.get("sha256") is not None and not _s(x.get("sha256"), 200):
             return None
-        out.append({"kind": x["kind"], "ref": x["ref"], **({"sha256": x["sha256"]} if x.get("sha256") else {})})
+        out.append({"kind": x["kind"], "ref": x["ref"], **({"sha256": x["sha256"]} if x.get("sha256") else {}),
+                    **({"name": x["name"]} if _s(x.get("name"), 300) else {})})
     return out
+
+
+def links_ok(v) -> dict:
+    """항목의 links {앱: id} — 앱 사이 묶음(DynaForge 세션이 묶인 StepForge 개정 `step_forge` — 개정 따라가기 HB-RL2 가 읽는다).
+    꼴이 맞는 칸만 남긴다 — 틀리면 빈 dict(답 전체를 버리지 않는다 · 없으면 칸을 만들지 않는다)."""
+    if not isinstance(v, dict):
+        return {}
+    return {k: str(x) for k, x in v.items() if _s(k, 80) and isinstance(x, (str, int)) and not isinstance(x, bool) and 0 < len(str(x)) <= 200}
 
 
 def _input_key(x: dict) -> list:
@@ -108,7 +118,9 @@ def changes_ok(v) -> dict | None:
             return None
         if upd is not None and not _s(upd, 40):
             return None
-        items.append({"subject": subj, "inputs": inputs, "ready": {k: bool(x) for k, x in ready.items()}, "updated_at": upd})
+        lk = links_ok(it.get("links"))
+        items.append({"subject": subj, "inputs": inputs, "ready": {k: bool(x) for k, x in ready.items()}, "updated_at": upd,
+                      **({"links": lk} if lk else {})})
     return {"items": items, "next_since": nxt, "complete": v["complete"]}
 
 

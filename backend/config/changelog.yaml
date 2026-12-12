@@ -22,6 +22,13 @@
 
 entries:
   - date: 2026-12-12
+    title: 자동 파이프라인에 「개정 따라가기」 그림자를 더했습니다(기본 꺼짐)
+    tag: 기술
+    items:
+      - "CAD 개정이 오면 앞 판의 해석 모델을 저절로 따라가게 하는 감시의 첫 조각입니다. 켜면(AUTO_PIPELINE_REVISION_FOLLOW=shadow) StepForge 개정에 묶인 DynaForge 세션의 덱을 그 개정에 「등록했을 것」 만 적고, 아무것도 바꾸지 않습니다."
+      - "절차 › 자동 탭에 「개정 따라가기」 표가 생겼습니다 — 세션 · 개정 · 덱 · 상태 · 막힌 까닭(덱 꼴 입력이 여럿이라 주 덱을 정하지 못한 세션 등)을 20줄씩 봅니다."
+      - "기술 — 원장 revision_follow · 창구 GET /autopipe-api/revision-follow · DynaForge 원천을 따로 둔 커서로 읽음 · 검증기가 항목 links · 입력 name 을 남김(지문 밖 — 자동 파이프라인 계약 v1.3). docs/cad-revision-loop RL-D22 · docs/auto-pipeline AP-34."
+  - date: 2026-12-12
     title: 포털 API 문서는 관리자만 볼 수 있습니다
     tag: 기술
     items:
