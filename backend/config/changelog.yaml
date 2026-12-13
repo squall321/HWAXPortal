@@ -21,6 +21,13 @@
 #     실제로 파싱해 보므로, 깨뜨리면 테스트가 잡는다.
 
 entries:
+  - date: 2026-12-13
+    title: 포털 정문이 앱이 고른 더 엄격한 Referrer-Policy 를 덮지 않습니다
+    tag: 기술
+    items:
+      - "허브 앱이 포털보다 엄격한 Referrer-Policy(no-referrer · same-origin · strict-origin)를 내면 그 값이 그대로 쓰입니다. 전에는 포털 정문이 자기 값(strict-origin-when-cross-origin)을 뒤에 덧붙여 앱 값을 덮었습니다 — DynaForge 큰 판의 same-origin 이 그 예입니다."
+      - "앱이 더 느슨한 값을 내거나 값이 없으면 지금처럼 포털 값이 쓰입니다 — 어느 경우에도 포털 기본보다 느슨해지지 않습니다."
+      - "기술 — nginx http 단 map($upstream_http_referrer_policy) · 평문 · TLS 서버 둘, 시험이 실제 nginx 를 띄워 확인합니다. docs/access-control D-11."
   - date: 2026-12-12
     title: 자동 파이프라인에 「개정 따라가기」 그림자를 더했습니다(기본 꺼짐)
     tag: 기술

@@ -61,3 +61,16 @@ PAT 경로는 이 값을 싣지 못한다(검증된 PAT 그룹으로 갈아 끼�
   세션 쿠키(`get_current_principal`)라 포털에 로그인한 관리자는 브라우저에서 전처럼 연다. 문서 내용은 그대로(전체 스키마).
 - 막아도 깨지는 소비처가 없음을 봤다 — 게이트웨이는 포털의 JWKS · 폐기 목록만 읽고(`gateway_config` 의 portal 칸), 포털 시험 · 화면 · 스크립트는 `/openapi.json` 을
   읽지 않는다. 시험 `tests/test_api_docs_admin_only.py` 가 셋을 지킨다(기본 셋이 되살아나면 문 없는 경로가 먼저 걸리는 것까지).
+
+## D-11. 포털 nginx 의 Referrer-Policy — 뒤쪽 앱이 더 엄격한 값을 내면 그 값을 둔다(2026-12-13)
+- DynaForge 세션 알림(12-13) — 큰 판(그쪽 점검 문서 §1-25)이 콘솔 모든 응답에 `Referrer-Policy: same-origin` 을 단다. 포털 nginx 는 서버 단 `add_header` 로
+  `strict-origin-when-cross-origin` 을 뒤쪽 응답 머리 **뒤에** 붙이고, 머리가 두 줄이면 브라우저는 마지막 값을 쓴다(Referrer Policy 명세 §8.1) — 허브 길에서 앱이 고른
+  엄격한 값이 우리 값에 덮였다(그쪽 두 브라우저 실측). 그쪽 사용자 결정은 「우리 값은 그대로 두고 알린다」 였고, 바꿀지는 포털 판단이었다.
+- 고른 것 — http 단 `map $upstream_http_referrer_policy $hwax_referrer_policy` 로, 앱 값이 넷(no-referrer · same-origin · strict-origin · 우리 값과 같은 것) 가운데
+  하나면 우리 줄을 달지 않는다(nginx `add_header` 는 값이 비면 머리를 달지 않는다). 더 느슨한 값(unsafe-url · origin · no-referrer-when-downgrade …) · 목록 · 대소문자가
+  다른 값 · 뒤쪽 머리가 없는 응답(nginx 가 스스로 낸 404 따위)은 전처럼 우리 값을 뒤에 붙여 우리 값이 이긴다 — 어느 경우에도 우리 값보다 느슨해지지 않는다.
+  평문 서버(템플릿)와 TLS 서버(생성기) 두 곳 다다.
+- 고르지 않은 것 — 그대로 두기(앱이 고른 엄격한 값을 포털이 약하게 덮는다) · 앱 값을 늘 따르기(느슨한 값을 내는 앱이 생기면 포털 기본보다 약해진다).
+  `X-Content-Type-Options` 는 값이 nosniff 하나라 두 줄이어도 뜻이 같아 그대로 뒀다.
+- 시험 `tests/test_nginx_referrer_policy.py` — 생성한 conf 의 두 서버 · map 꼴, 그리고 실제 nginx 를 띄워 앱 값 열 가지마다 응답 줄과 브라우저가 쓸 값을 본다(변이 여덟 붉음).
+  cae00 은 update-all 이 conf 를 다시 만들고 nginx 를 한 번 다시 띄운다(conf 지문이 바뀐다 — 심의가 돌면 미룬다). 사람 몫은 없다.

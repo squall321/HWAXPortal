@@ -53,6 +53,14 @@ http {
     # WebSocket upgrade passthrough (vite HMR / streamlit / etc. on linked services)
     map $http_upgrade $connection_upgrade { default upgrade; '' close; }
 
+    # Referrer-Policy — 뒤쪽 앱이 우리 기본값보다 엄격하거나 같은 값을 냈으면 우리 값을 덧붙이지 않는다(add_header 는 값이 비면 머리를 달지 않는다).
+    # 머리가 두 줄이면 브라우저는 **마지막** 값을 쓰고 nginx 는 우리 줄을 뒤에 붙여, DynaForge 큰 판의 same-origin 이 우리 값에 덮였다
+    # (DynaForge 세션 12-13 알림 · docs/access-control D-11). 양보하는 값은 넷뿐이다 — 더 느슨한 값(unsafe-url 따위)이나 목록이면 우리 값을 뒤에 붙여 우리 값이 이긴다.
+    map $upstream_http_referrer_policy $hwax_referrer_policy {
+        default "strict-origin-when-cross-origin";
+        "~^(no-referrer|same-origin|strict-origin|strict-origin-when-cross-origin)$" "";
+    }
+
     # 경로별 제한(map · limit_conn_zone) — 생성기가 손잡이가 있을 때만 채운다(지금은 /ste/ 결과 파일, 기본 끔 — 비면 빈 자리)
 {{HTTP_EXTRAS}}
 
@@ -80,7 +88,7 @@ http {
         server_name _;
 
         add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Referrer-Policy $hwax_referrer_policy always;
 
         # ── per-system path routes (generated from routes.env) ──
 {{LOCATIONS}}

@@ -451,7 +451,7 @@ if [ "${ENABLE_TLS:-false}" = "true" ]; then
         ssl_session_cache shared:SSL:4m;
 
         add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Referrer-Policy \$hwax_referrer_policy always;
 
 ${locations_tls}${stream_locations}        location / {
             proxy_pass http://127.0.0.1:{{PORTAL_PORT}};
