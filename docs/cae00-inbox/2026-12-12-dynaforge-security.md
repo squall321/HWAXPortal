@@ -1,7 +1,12 @@
 # 2026-12-12 — DynaForge 보안 긴급(경로 검사 없는 화면 파일 내주기) — 고치는 판은 바로 받기 · 로그 훑기와 배치 확인(읽기만)
 
+> **고친 날 12-14 — SIF 를 손으로 굽지 않는다.** 아래 ③ · 덧붙임의 「Drive 판에 api.sif 가 없으니 · nginx.sif · postgres.sif 는 다시 굽는다」 는 틀렸다(DynaForge 세션 12-14
+> 바로잡음 — 포털 세션이 Drive `SHA256SUMS` 와 받기 스크립트로 확인). Drive 판은 서비스 SIF(api · mcp · nginx · postgres)와 cli.sif 도 싣고, update-all 의 DynaForge 받기
+> (`dist-from-drive.sh`)가 바뀐 SIF 를 `platform/infra/apptainer/` 로 들여온다. 새 nginx.sif · postgres.sif 는 다음 큰 판(§1-25)에 실려 온다 — 그 판을 받는다.
+>
 > 다른 글과 따로 먼저 읽는다. **고치는 판이 나왔다(12-12 07:22 UTC — 이 줄은 그 뒤 덧붙임)** — DynaForge Drive 판 `dist-20261212-072246Z`(코드 `71725f3` · 바이너리
-> 그대로 `469424ca` · cli.sif 그대로 · 바뀐 파일은 `BUILD_INFO.txt` · `koorm-frontend-dist.tar.gz` · **마이그레이션 없음**). 되돌릴 판 `dist-20261204-230529Z`(코드 `2c8f730`).
+> 그대로 `469424ca` · cli.sif 그대로 · 바뀐 파일은 셋 — `BUILD_INFO.txt` · `koorm-frontend-dist.tar.gz` · `api.sif`(파일 sha256 `59f7d2e4…` — `KOORM_API_BIND` 를
+> 읽는 기동 줄 · 12-14 바로잡음) · **마이그레이션 없음**). 되돌릴 판 `dist-20261204-230529Z`(코드 `2c8f730`).
 > 받는 차례 · 바뀐 것 셋 · 확인 표(판 · 경로 탈출 curl · 붙는 주소 `ss` · 콘솔 blob)는 DynaForge cae00 점검 문서 §1-24(KooRemapper main `86570f6e`)가 정본이다 —
 > update-all(Drive 판 · main) → DynaForge API 재기동, MCP · 계산 노드 SIF 는 그대로. **정기 받기를 기다리지 말고 바로 받기를 권한다**(DynaForge 세션). 큰 판은 §1-25 로 밀린다.
 > 아래 (가) · (나)는 판을 받기 전에도 뒤에도 **읽기만으로** 한다. 비밀 교체는 (가)의 결과를 본 뒤 정한다 — 지금 손대지 않는다.
@@ -9,12 +14,15 @@
 **§1-24 덧붙임(12-12 오후 · KooRemapper main `98028ae5` · 코드 `8e31083` — 새 Drive 판은 없다)** — ④ DynaForge nginx 가 바깥에서 들어온 `X-Heax-Gateway-Secret` ·
 `X-Heax-User-Email` · `X-Heax-User-Name` · `X-Heax-Client` 를 비운다(그 비밀과 메일 주소만 있으면 `/auth/sso` 가 그 사람의 kr_ PAT 를 냈다 — 허브 · 게이트웨이는 API · MCP
 포트에 직결하니 영향 없음) · ⑤ DynaForge postgres 가 `POSTGRES_LISTEN_ADDRESSES`(비우면 127.0.0.1)에만 붙는다(dev 는 모든 주소에 열려 인터넷 스캐너가 탐침했다).
-**운영 노드가 DynaForge 의 nginx.sif · postgres.sif 를 쓸 때만** main 의 정의로 다시 굽고 다시 띄운다 — 차례 · 확인 표는 §1-24 끝 「1-24 덧붙임」. 이 박스가 터널로 그 노드의
+~~운영 노드가 DynaForge 의 nginx.sif · postgres.sif 를 쓸 때만 main 의 정의로 다시 굽고 다시 띄운다~~(12-14 바로잡음 — **손으로 굽지 않는다**. 지금 Drive 판의
+nginx · postgres SIF 는 새 Drive 판이 아직 없어 옛 것일 뿐이고, 다음 큰 판(§1-25)에 새 nginx.sif(신원 머리 비우기) · postgres.sif(`POSTGRES_LISTEN_ADDRESSES`)가 실린다 —
+그 판을 받고, 받은 뒤 다시 띄우는 차례는 §1-25 가 적는다). 이 박스가 터널로 그 노드의
 DB 포트에 붙는다면 그 터널도 노드의 127.0.0.1 로 떨어지는지 아래 (나)에서 같이 본다. dev 는 둘 다 반영(09:00 · 09:01 UTC) · 포털 게이트웨이 스모크 그대로(DynaForge 3/3).
 
 **고친 것(§1-24 요지)** — ① 콘솔 묶음을 내는 자리(SPA fallback)가 묶음 안 파일만 내고 나머지는 콘솔 첫 화면으로 · ② 「원본 리포트 보기」 의 blob 주소를 틀에 붙인 직후(1 초)
 거둔다(12-04 긴급 판의 남은 구멍 — 새 탭에서 콘솔 원천으로 돌아 로그인 토큰을 읽을 수 있었다) · ③ api.sif 기동 줄이 붙는 주소를 `KOORM_API_BIND` 로 읽고 비우면
-127.0.0.1(Drive 판에는 api.sif 가 없다 — api.sif 로 띄우는 박스는 main 의 api.def 로 다시 굽고, 운영 노드처럼 uvicorn 을 직접 띄우는 곳은 그 기동 줄의 `--host` 만 본다).
+127.0.0.1(12-14 바로잡음 — 12-12 긴급 판에 새 api.sif 가 실려 있어 update-all 로 받았으면 따로 굽지 않는다. 운영 노드처럼 uvicorn 을 직접 띄우는 곳은 그 기동 줄의
+`--host` 만 본다 — `ss` 한 줄).
 dev 는 적용 끝(DynaForge 세션 확인 — 탈출 길 모두 첫 화면 · API 는 127.0.0.1:8700 에만 · nginx · 포털 게이트웨이 길 그대로 · 이 세션의 게이트웨이 스모크도 그대로 통과).
 
 ## 1. 무엇이 문제인가
