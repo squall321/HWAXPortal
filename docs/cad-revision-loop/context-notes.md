@@ -199,3 +199,13 @@
 - 그래서 HB-RL2 W1 은 사람 손 없이 서비스 단언으로 실제 등록하는 길로 지을 수 있다(그림자 → 한 번 눌러 → 자동 꼴 그대로). W1 에 남은 것은 DynaForge 세션 파일을 서비스 신원으로
   내려받는 허락 하나다(12-12 DynaForge 에 청함). RL-D23 에서 「사람 결정 거리」 라 적은 물음은 없어졌다.
 - 교훈 — RL-D20 과 같은 꼴이다(요약 문장을 믿고 코드를 안 봤다). 앱 규칙을 문서 · 설계에 옮겨 적을 때는 그 앱 코드의 판정 자리를 한 번 읽는다.
+
+## RL-D25 (12-14) DynaForge 큰 판 — `meta.includes` 가 C++ 닫힘의 정본이 됐다 · 허브는 받은 바이트를 그대로 걷는다
+- DynaForge(kooremapper-4a) 큰 판(`dist-20261214-115835Z` · 코드 `16cf053` · 그쪽 cae00 문서 §1-25) — 업로드 때 도는 modelmeta 의 `model.include_closure`(C++ — 두 앱의
+  정본 규칙)가 `meta.includes` 의 정본이 됐다. 출처는 `meta.includes_source`(`modelmeta`, 또는 옛 바이너리 · modelmeta 실패 때 앞 8 MB 훑기 `scan`), 자세한 것은
+  `meta.modelmeta.include_closure`(names[] · not_followed[] · complete · depth_cut). 파생 소비자(include_status 따위)는 예전과 같은 이름 목록 꼴로 본다.
+- 허브(`dynaforge_deck_to_step_forge`)는 바꾸지 않는다 — `scan` 이 남는 세션 · 박스가 있고(옛 바이너리 · 실패), 받은 바이트로 세면 meta 와 상관없이 받는 쪽(StepForge) 닫힘과
+  같은 셈이 선다(RL-D20 · RL-D23 — 세 구현 일치). 나중에 쓸 수 있는 것 — `includes_source == "modelmeta"` 이고 `complete` 가 거짓이면 내려받기 전에 거절해 대역을 아낀다
+  (지금은 짓지 않는다 — 실물에서 불완전 덱이 잦은지 본 뒤).
+- 같은 판 — 서버 글이 합쇼체로(포털 안내서 다섯 고침) · REST 맨 위 칸 null 은 422 · MCP 135(HE팀 DynaForge 운영자에 새 쓰기 둘) · 보안 머리(포털 정문 Referrer-Policy 는
+  12-13 고침으로 허브 길에 한 줄 — 허브 Caddy 는 응답 머리를 건드리지 않는다). cae00 은 받은 편지함 `2026-12-14-dynaforge.md`.

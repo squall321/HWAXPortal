@@ -22,6 +22,13 @@
 
 entries:
   - date: 2026-12-14
+    title: DynaForge 큰 판에 맞춰 HE팀 운영자 목록과 운영 안내서를 고쳤습니다
+    tag: 기술
+    items:
+      - "HE팀 DynaForge 운영자가 새 캠페인 도구를 압니다 — 캠페인 고치기는 요청할 때만, 캠페인 지우기는 확인 뒤에 부릅니다(DynaForge MCP 도구 130 → 135)."
+      - "DynaForge 서버 글이 합쇼체로 바뀌어, 운영 안내서가 옮겨 적은 오류 문구 다섯을 새 글로 고쳤습니다(뜻은 같습니다)."
+      - "기술 — cae00 받은 편지함 2026-12-14-dynaforge(받는 차례 — 워커와 API 를 함께 멈추고 0034 까지) · CAD 개정 이월 계약 v1.5(meta.includes 가 C++ 닫힘의 정본 — 허브는 받은 바이트를 그대로 셈). docs/cad-revision-loop RL-D25."
+  - date: 2026-12-14
     title: DynaForge 덱을 StepForge 개정에 등록하는 도구가 StepForge 새 판에 맞춰 실제로 등록합니다
     tag: 기술
     items:

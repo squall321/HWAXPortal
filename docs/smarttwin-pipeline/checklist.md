@@ -24,4 +24,4 @@
       다음에 ② 부터 — 메모리 확보 뒤 사용자에게 다시 묻는다
       · 11-22 다시 물음 — 남은 메모리 27 GB(30 GB 규칙 아래 · 큰 몫은 사용자의 VS Code · Chrome · Ollama), 사용자가 **미룸**을 골랐다(`docs/leftovers-1121` L21-5 ③ 의 VM 줄). 사용자가 메모리를 비우고 '낙하 E2E 진행' 이라 하면 ② 부터
 - [ ] 9 SmartTwinMCP — cae00 받은 편지함에 PA-16(stcx `:5013`) 확인 묻기
-- [ ] 10 DynaForge 큰 판(그쪽 §1-25) 착지 뒤 — `docs/cae00-deploy-guide.md` 「잡의 오류 문구」 표 넷(구성 안 됨 · sso_401 · sso_404 · sso_400)을 새 말투로 고친다(큰 판이 서버 글 말투를 바꿨다 — 바뀐 글은 §1-25 에 실린다, DynaForge 세션 12-13 알림). 같은 판의 보안 머리 겹침은 포털 nginx 가 풀었다(`docs/access-control` D-11)
+- [x] 10 DynaForge 큰 판(그쪽 §1-25) 착지 뒤 — `docs/cae00-deploy-guide.md` 「잡의 오류 문구」 표 넷(구성 안 됨 · sso_401 · sso_404 · sso_400)을 새 말투로 고친다(큰 판이 서버 글 말투를 바꿨다 — 바뀐 글은 §1-25 에 실린다, DynaForge 세션 12-13 알림). 같은 판의 보안 머리 겹침은 포털 nginx 가 풀었다(`docs/access-control` D-11)

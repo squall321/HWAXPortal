@@ -1,4 +1,4 @@
-# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.4 · 2026-12-14)
+# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.5 · 2026-12-14)
 
 > 정본은 이 파일이다. StepForge · DynaForge(KooRemapper) · pyKooCAE(KooChainRun · KMM) · 허브(포털 · 게이트웨이)가 같은 낱말과 꼴을 쓴다.
 > 이미 있는 계약은 그대로 두고 그 위에 더한다 — StepForge `docs/REQUEST-2026-11-06-carryover.md` §10(이월 계획 판 2 — 그 꼴의 정본은 StepForge) ·
@@ -159,6 +159,10 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
     (DynaForge · StepForge · 허브)이 같아졌고, 허브는 그런 덱의 거절을 걷었다(게이트웨이 `7ad3f76` · RL-D23).
   - **닫힘은 바이트를 끝까지 훑어 센다** — DynaForge `session_files.meta.includes` 는 콘솔의 Python 훑기(`kfile_inspect`)가 앞 8,000,000 바이트만 본 값(`truncated_scan`)이고
     첫 이름만 · ` +` 이음 · `*END` 를 모른다. 닫힘으로 쓰지 않는다(허브 HB-RL1b 는 받은 바이트를 위 규칙으로 걷는다 · DynaForge 파생 연산은 C++ 닫힘으로 센다).
+    v1.5 — DynaForge 12-14 큰 판(`dist-20261214-115835Z` · 그쪽 §1-25)부터 업로드 때 도는 C++ 닫힘(modelmeta `model.include_closure`)이 `meta.includes` 의 정본이고,
+    출처를 `meta.includes_source` 가 말한다(`modelmeta` · 옛 바이너리이거나 modelmeta 가 실패하면 앞 8 MB 훑기 `scan`). 찾았나 · 따라가지 않은 카드는
+    `meta.modelmeta.include_closure`(`names[]` — name · file · line · found · what · why · `not_followed[]` · `complete` · `depth_cut`)에 있다. 허브는 그대로 받은 바이트를
+    걷는다 — `scan` 이 남는 세션 · 박스가 있고, 받은 바이트로 세면 meta 와 상관없이 받는 쪽(StepForge) 닫힘과 같은 셈이 선다.
 - **상태 낱말** — `queued` · `running` · `done` · `failed` · `blocked`(사람 입력 · 권한 · 박스 문제). 실패는 단계 번호와 한 줄 까닭이다.
 - 단계 2 · 4 의 파일은 LLM 을 거치지 않는다. 허브가 그 사람 신원(챗 · 개인 Claude) 또는 서비스 신원(자동 파이프라인)으로 옮긴다.
 - 단계 3 의 자동 걸기(StepForge SF-RL2) — 앞 판 lineage match 와 같은 자리 · 같은 「두 번 걸지 않기」 · 기본 켬 · 끄는 배포 설정 `STEPFORGE_CORE_LINK=off`. 이월 상태 읽기
@@ -327,4 +331,6 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
 - v1.4(2026-12-14) — StepForge D-720 · D-721 착지(main `42a72dc1`): §1 덱 등록 REST 의 답 꼴 · 상태 코드 · 위끝 · 단언 규칙(서비스는 되살림만) · §5 걸기 자리 셋 ·
   `ready.parsed` 뜻 바로잡힘 · `refs.step_forge_supersedes` 는 없다(앞 판은 `get_project_meta.revision.supersedes`) · 닫힘의 낱말 끊기 · BOM · 세 구현이 같아짐 ·
   `carryover` 칸 확정 · 서비스 단언도 등록을 받음(못 하는 것은 거두기 · 목록 — 같은 날 RL-D24 가 바로잡음) · §11 잼 기준(앱이 내는 MCP 글 그대로)과 실측(RL-D23).
+- v1.5(2026-12-14) — DynaForge 큰 판(`dist-20261214-115835Z` · 코드 `16cf053`): §5 `meta.includes` 는 업로드 때 C++ 닫힘이 정본(`meta.includes_source` 가 `modelmeta` 일 때 ·
+  `scan` 은 앞 8 MB 훑기) — 허브는 받은 바이트를 그대로 걷는다(RL-D25).
 
