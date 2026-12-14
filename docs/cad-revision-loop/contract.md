@@ -34,7 +34,8 @@
   200 같은 닫힘 지문(`reused`) · 400 `name_problems` · 413 `too_large`(파일마다 512 MB · 합 2 GB · 인클루드 10,000 개 — 넘으면 `include_count_at_least` · `include_limit`).
   답 `{deck_id, sha256(닫힘 지문), main_name, includes[{relpath, sha256, bytes}](닫힘 차례), bytes, registered_at, source, reused, carryover_jobs[{state, job_id?, plan_key?,
   trigger, why}]}` · 같은 경로 GET = 목록 · OpenAPI 에 보인다. 단언 머리 `X-Heax-Sso-Assertion` 하나 — 사람(클레임 e)은 쓰기 경로로, **서비스(클레임 s ·
-  `system:auto-pipeline`)는 등록과 같은 바이트의 되살림만**(처음 등록은 사람만) · 거두기 `retire_deck` 은 보통 쓰기. 허브 몫의 인클루드 위끝은 256(게이트웨이가 받은
+  `system:auto-pipeline`)도 등록과 같은 바이트의 되살림을 받는다**(StepForge `deck_register:register_or_restore` — 받은 바이트의 닫힘 검사는 사람과 같다). 서비스로
+  못 하는 것은 거두기 `retire_deck`(보통 쓰기 — 그 경로의 서비스 단언은 문이 거절)과 목록 GET(403)이다. 허브 몫의 인클루드 위끝은 256(게이트웨이가 받은
   파일을 넣는 요청까지 열어 둔다 — StepForge 위끝보다 낮다).
 - 덱 열쇠 = **닫힘 지문**(v1.3 — StepForge D-720 SF-RL1) = sha256(JSON `{"main": {"name", "sha256"}, "includes": [{"relpath", "sha256"}…]}` — 키 차례 · 빈칸 없음 ·
   includes 는 LS-DYNA 가 읽는 차례), `deck_id` = 그 앞 12 자. 이월 계획 판 2 의 `deck.sha256`(주 덱) · `deck.includes`(목록)와 같은 재료다. CAD 열쇠 = StepForge 형상 키.
@@ -167,8 +168,9 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   확정(v1.4 — D-720 착지) — `inputs` · `ready` 밖 · 지금 supersedes 의 **등록 덱만** · 네 키는 늘 있고 끝나기 전에는 `plan_key` · `review` 가 null · state 는
   `queued` · `running` · `done` · `failed` · `blocked` · 이월 상태가 바뀌면 그 줄이 다시 나온다. `carryover_state` 의 막힘 까닭 낱말은 `not_parsed` · `refused` · `switch_off` ·
   `no_trigger` · `stale`. 묶인 StepForge 과제는 DynaForge `auto_changes` 줄의 `links.step_forge`(= `linked_cad.project_id`)로 이미 온다(W1).
-- **서비스 신원으로는 처음 등록을 못 한다**(v1.4 — §1 의 단언 규칙) — 그래서 단계 2(세션 덱 → StepForge 덱 등록)의 실제 등록은 사람이 한 번 누르는 길이고, 서비스 신원이
-  하는 것은 같은 바이트의 되살림뿐이다. 개정 따라가기(HB-RL2 W1)의 「자동」 은 StepForge 가 이 규칙을 넓히기 전에는 서지 않는다(RL-D23).
+- **서비스 신원으로 등록한다**(v1.4 — §1 의 단언 규칙) — 단계 2(세션 덱 → StepForge 덱 등록)는 자동 사슬이 서비스 단언으로 한다. StepForge 착지 전 허브 사슬 받아들이기
+  시험이 서비스 단언으로 새 덱 201 · 자동 이월 잡 하나(행위자 `system:auto-pipeline`) · 같은 바이트 다시 200 `reused` · `same_input` 까지 봤다. W1 에 남은 것은 DynaForge
+  세션 파일을 서비스 신원으로 내려받는 허락이다(RL-D24 — RL-D23 의 「처음 등록은 사람만」 을 바로잡음).
 
 ## 6. 재결속 정책 — DynaForge
 
@@ -324,5 +326,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   1열 규칙을 SF-RL1 에서 맞춤 · 이월 상태를 `auto_changes` 줄의 `carryover` 칸으로 · 재배포만으로는 다시 걸리지 않음(RL-D21).
 - v1.4(2026-12-14) — StepForge D-720 · D-721 착지(main `42a72dc1`): §1 덱 등록 REST 의 답 꼴 · 상태 코드 · 위끝 · 단언 규칙(서비스는 되살림만) · §5 걸기 자리 셋 ·
   `ready.parsed` 뜻 바로잡힘 · `refs.step_forge_supersedes` 는 없다(앞 판은 `get_project_meta.revision.supersedes`) · 닫힘의 낱말 끊기 · BOM · 세 구현이 같아짐 ·
-  `carryover` 칸 확정 · 서비스 신원은 처음 등록을 못 함 · §11 잼 기준(앱이 내는 MCP 글 그대로)과 실측(RL-D23).
+  `carryover` 칸 확정 · 서비스 단언도 등록을 받음(못 하는 것은 거두기 · 목록 — 같은 날 RL-D24 가 바로잡음) · §11 잼 기준(앱이 내는 MCP 글 그대로)과 실측(RL-D23).
 
