@@ -1397,6 +1397,8 @@ def test_L23_DynaForge_캠페인_쓰기는_writes_에_있다():
     p = _one("he-sim-dynaforge")["personas"][0]
     assert _DF_L23 | {"build_report_bundle", "recipe_evaluate"} <= set(p["writes"]), sorted(_DF_L23 - set(p["writes"]))
     assert not set(p["writes"]) & set(p["confirm"])
+    # 12-14 DynaForge 큰 판(도구 130 → 135 · 그쪽 §1-25) — 캠페인 고치기는 writes, 캠페인 지우기는 confirm(지우기 — 규칙대로)
+    assert "update_campaign" in p["writes"] and "delete_campaign" in p["confirm"]
 
 
 @pytest.mark.parametrize(("key", "added", "left"), [("he-sim-dynaforge", _DF_L23, set()), ("he-cad-stepforge", _SF_L23, _SF_PORTAL_ONLY)])
