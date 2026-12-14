@@ -1,4 +1,4 @@
-# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.3 · 2026-12-12)
+# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.4 · 2026-12-14)
 
 > 정본은 이 파일이다. StepForge · DynaForge(KooRemapper) · pyKooCAE(KooChainRun · KMM) · 허브(포털 · 게이트웨이)가 같은 낱말과 꼴을 쓴다.
 > 이미 있는 계약은 그대로 두고 그 위에 더한다 — StepForge `docs/REQUEST-2026-11-06-carryover.md` §10(이월 계획 판 2 — 그 꼴의 정본은 StepForge) ·
@@ -28,8 +28,14 @@
 | 파트 계보 | StepForge `part_lineage`(신뢰 1.0 짝) · `part_history` | 있다 |
 | 해석 모델 | DynaForge 세션 하나. 어느 CAD 개정의 모델인지는 `linked_cad {project_id, revision}` | 있다 |
 | 세션 계보 | `derived_from {session_id, plan_key, step_forge_project, at, by, state}` — 이월로 지은 세션이 어느 세션에서 왔나 · 지은 신원 · `final` \| `draft`(review 가 남음) | **새로**(DF-RL1) |
-| 덱 등록 | StepForge 과제(개정)마다 그 개정의 해석 덱 — `{deck_id, source: {kind: "dynaforge_session" \| "step_forge_mesh" \| "upload", session_id?, file?}, sha256, includes[], registered_at}`. 덱(주 덱 + 인클루드 닫힘)은 그 과제 폴더의 `decks/<deck_id>/`(raw/ 밖 형제 — StepForge D-720 D1 · raw/ 를 훑는 자리가 여럿이라)에 주 덱 이름 · 인클루드 상대 자리 그대로 둔다 · 같은 닫힘 지문은 한 번(다시 오면 그 등록을 돌려준다 · `reused`) · 등록 줄은 덧붙이기와 은퇴(지우기는 `destructiveHint`) · 이월 잡의 `deck` 은 raw/ 상대경로나 `deck_id` | **새로**(SF-RL1) |
+| 덱 등록 | StepForge 과제(개정)마다 그 개정의 해석 덱 — `{deck_id, source: {kind: "dynaforge_session" \| "step_forge_mesh" \| "upload", session_id?, file?}, sha256, includes[], registered_at}`. 덱(주 덱 + 인클루드 닫힘)은 그 과제 폴더의 `decks/<deck_id>/`(raw/ 밖 형제 — StepForge D-720 D1 · raw/ 를 훑는 자리가 여럿이라)에 주 덱 이름 · 인클루드 상대 자리 그대로 둔다 · 같은 닫힘 지문은 한 번(다시 오면 그 등록을 돌려준다 · `reused`) · 등록 줄은 덧붙이기와 은퇴(지우기는 `destructiveHint`) · 이월 잡의 `deck` 은 raw/ 상대경로나 `deck_id` | 있다(SF-RL1 — StepForge D-720 · main `42a72dc1` · 12-14) |
 
+- 덱 등록 REST(v1.4 — 착지 꼴) — `POST /api/projects/{project_id}/decks` multipart(`main` · `includes` · `include_paths` · `source_kind` · `session_id`) → 201 새로 ·
+  200 같은 닫힘 지문(`reused`) · 400 `name_problems` · 413 `too_large`(파일마다 512 MB · 합 2 GB · 인클루드 10,000 개 — 넘으면 `include_count_at_least` · `include_limit`).
+  답 `{deck_id, sha256(닫힘 지문), main_name, includes[{relpath, sha256, bytes}](닫힘 차례), bytes, registered_at, source, reused, carryover_jobs[{state, job_id?, plan_key?,
+  trigger, why}]}` · 같은 경로 GET = 목록 · OpenAPI 에 보인다. 단언 머리 `X-Heax-Sso-Assertion` 하나 — 사람(클레임 e)은 쓰기 경로로, **서비스(클레임 s ·
+  `system:auto-pipeline`)는 등록과 같은 바이트의 되살림만**(처음 등록은 사람만) · 거두기 `retire_deck` 은 보통 쓰기. 허브 몫의 인클루드 위끝은 256(게이트웨이가 받은
+  파일을 넣는 요청까지 열어 둔다 — StepForge 위끝보다 낮다).
 - 덱 열쇠 = **닫힘 지문**(v1.3 — StepForge D-720 SF-RL1) = sha256(JSON `{"main": {"name", "sha256"}, "includes": [{"relpath", "sha256"}…]}` — 키 차례 · 빈칸 없음 ·
   includes 는 LS-DYNA 가 읽는 차례), `deck_id` = 그 앞 12 자. 이월 계획 판 2 의 `deck.sha256`(주 덱) · `deck.includes`(목록)와 같은 재료다. CAD 열쇠 = StepForge 형상 키.
   이월 열쇠 = `report_key`(있다).
@@ -114,10 +120,12 @@
 
 ## 5. 자동 개정 이월 사슬
 
-방아쇠 — StepForge 새 과제가 앞 판을 `supersedes` 하고 파싱이 끝났다(`auto_changes` 의 `ready.parsed` · `refs.step_forge_supersedes`).
-⚠ v1.3 — 12-12 StepForge main 의 `ready.parsed` 는 `kind='parse'` 잡만 세어, 반입 기본(intake · REST)인 pipeline 잡으로 들어온 과제는 늘 거짓이다(StepForge D-720 바로잡을 것 3 —
-SF-RL2 에서 pipeline 의 parse 단계 끝을 참으로 고치고 알린다). 그 전에는 이 방아쇠도 StepForge `parsed` 를 기다리는 자동 파이프라인 규칙도 그런 과제에서 서지 않는다.
-StepForge 는 걸기 자리에 **덱 등록**도 둔다(SF-RL2 — 등록이 새 판보다 늦게 와도 그때 건다).
+방아쇠 — StepForge 새 과제가 앞 판을 `supersedes` 하고 파싱이 끝났다(`auto_changes` 의 `ready.parsed`). 앞 판은 `get_project_meta.revision.supersedes` 로 본다 —
+v1.3 까지 적은 `refs.step_forge_supersedes` 칸은 없다(StepForge D-711 · v1.4 바로잡음).
+`ready.parsed` 의 뜻(v1.4 — StepForge D-720 착지로 v1.3 의 바로잡을 것 3 해결) — 「지금 올린 STEP 으로 트리가 섰다」: pipeline 잡 · 다른 잡 안의 파싱도 참이고, 새 STEP 을
+올리면 다시 파싱할 때까지 거짓이다. 준비 키는 그대로 둘(`parsed` · `current`).
+StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_revision` supersedes · 덱 등록) — 어느 차례로 와도 잡 하나 · 같은 입력이면 `same_input` · 앞 판을 바꾸거나
+지우면 옛 자동 잡을 취소한다(`set_revision` · `delete_project` 답의 `carryover_cancelled`).
 
 | 단계 | 하는 일 | 주인 |
 |---|---|---|
@@ -144,9 +152,10 @@ StepForge 는 걸기 자리에 **덱 등록**도 둔다(SF-RL2 — 등록이 새
     맨 `*INCLUDE` 와 `*INCLUDE_PATH` 밖의 인클루드 카드(`_TRANSFORM` · `_BINARY` · `_STAMPED_*` … — 오프셋을 모른 채 읽으면 번호가 그럴듯하게 틀린다).
   - 옮기는 덱의 경로는 주 덱 폴더 기준 상대 경로이고 `..` · 절대 경로는 받지 않는다(StepForge 는 받은 덱을 주 덱 폴더를 뿌리로 다시 걸어, 받은 파일 집합이 제 닫힘과 같을
     때만 받는다).
-  - ⚠ 12-12 StepForge main 은 들여 쓴 `*` 줄도 키워드로 읽는다(`_KEYWORD_LINE` 이 앞 빈칸을 받고 이름 카드도 들여 쓴 `*` 에서 끝낸다) — DynaForge 와 갈린다.
-    StepForge 가 SF-RL1 에서 DynaForge `isKeywordLine` · `isDataLine` · `namesFrom` 그대로 맞춘다(12-12 답 — 그쪽 리더 본체는 이미 1열 규칙이었다). 그 착지 전까지
-    허브는 들여 쓴 `*INCLUDE` · `*END` 와 이름 자리의 `*` 줄이 있는 덱을 옮기지 않고, 착지하면 그 거절을 걷는다.
+  - 키워드 낱말은 빈칸 · 탭 · CR · LF 에서만 끊는다(DynaForge `keywordToken` — `\x0b` · `\x0c` 는 낱말 안이라 `*INCLUDE\x0b…` 는 따라가지 않는 카드다) · 파일마다
+    첫 줄의 UTF-8 BOM 은 1열 판정 전에 뗀다.
+  - 12-12 StepForge main 은 들여 쓴 `*` 줄도 키워드로 읽어 DynaForge 와 갈렸다. StepForge D-720(main `42a72dc1` · 12-14)이 1열 규칙 · 낱말 끊기 · BOM 을 맞춰 세 구현
+    (DynaForge · StepForge · 허브)이 같아졌고, 허브는 그런 덱의 거절을 걷었다(게이트웨이 `7ad3f76` · RL-D23).
   - **닫힘은 바이트를 끝까지 훑어 센다** — DynaForge `session_files.meta.includes` 는 콘솔의 Python 훑기(`kfile_inspect`)가 앞 8,000,000 바이트만 본 값(`truncated_scan`)이고
     첫 이름만 · ` +` 이음 · `*END` 를 모른다. 닫힘으로 쓰지 않는다(허브 HB-RL1b 는 받은 바이트를 위 규칙으로 걷는다 · DynaForge 파생 연산은 C++ 닫힘으로 센다).
 - **상태 낱말** — `queued` · `running` · `done` · `failed` · `blocked`(사람 입력 · 권한 · 박스 문제). 실패는 단계 번호와 한 줄 까닭이다.
@@ -155,7 +164,11 @@ StepForge 는 걸기 자리에 **덱 등록**도 둔다(SF-RL2 — 등록이 새
   도구(`carryover_state`)는 300 자 안.
 - 이월 상태의 기계 길(v1.3 · StepForge 12-12 답) — 새 판 과제의 이월 계획 상태가 바뀌면 그 과제가 StepForge `auto_changes` 에 다시 나오고 줄에
   `carryover: [{deck_id, plan_key, state, review}]`(state 는 위 상태 낱말)를 싣는다. `inputs` 밖이라 입력 지문은 안 바뀐다 — 허브 HB-RL2 W2 가 커서 하나로 받는다.
-  칸 자리 · 상한은 SF-RL2 착지 때 확정. 묶인 StepForge 과제는 DynaForge `auto_changes` 줄의 `links.step_forge`(= `linked_cad.project_id`)로 이미 온다(W1).
+  확정(v1.4 — D-720 착지) — `inputs` · `ready` 밖 · 지금 supersedes 의 **등록 덱만** · 네 키는 늘 있고 끝나기 전에는 `plan_key` · `review` 가 null · state 는
+  `queued` · `running` · `done` · `failed` · `blocked` · 이월 상태가 바뀌면 그 줄이 다시 나온다. `carryover_state` 의 막힘 까닭 낱말은 `not_parsed` · `refused` · `switch_off` ·
+  `no_trigger` · `stale`. 묶인 StepForge 과제는 DynaForge `auto_changes` 줄의 `links.step_forge`(= `linked_cad.project_id`)로 이미 온다(W1).
+- **서비스 신원으로는 처음 등록을 못 한다**(v1.4 — §1 의 단언 규칙) — 그래서 단계 2(세션 덱 → StepForge 덱 등록)의 실제 등록은 사람이 한 번 누르는 길이고, 서비스 신원이
+  하는 것은 같은 바이트의 되살림뿐이다. 개정 따라가기(HB-RL2 W1)의 「자동」 은 StepForge 가 이 규칙을 넓히기 전에는 서지 않는다(RL-D23).
 
 ## 6. 재결속 정책 — DynaForge
 
@@ -287,7 +300,12 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 | 파일 | ref · sha256 · bytes 만(바이트 · base64 는 싣지 않는다) |
 | 오류 | 짧은 낱말 · 한 줄 까닭 · 다음에 부를 도구 |
 
-받아들이기 — 개정 하나를 따라가는 끝에서 끝(§5)에서 LLM 이 보는 응답이 도구 3번 · 4,000자 안이다(PLAN 의 E2E-1).
+**잼 기준(v1.4 — StepForge 물음에 정함)** — 글자 수는 앱이 내는 MCP `text` 블록 그대로 잰다(지금 들여쓰기 2 JSON). 게이트웨이는 앱 도구의 글을 기본으로 그대로 넘기고
+줄일 수는 있어도 늘리지 않는다 — 그래서 이 값이 모델이 받는 글의 위끝이다. 압축 JSON 으로 재면 33 ~ 50% 짧게 나와 상한을 넘는 글이 통과해 보인다.
+StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합성 판 가장 긴 쪽 1,499) · `carryover_state` done 249 · queued 168.
+
+받아들이기 — 개정 하나를 따라가는 끝에서 끝(§5)에서 LLM 이 보는 응답이 도구 3번 · 4,000자 안이다(PLAN 의 E2E-1). StepForge 의 E2E-1 실측 — 상태 → 요약 → 판정
+미리 보기 세 번 2,532자(review 한 줄 판) · 바로 저장이면 2,869자 · 미리 보기 뒤 저장은 네 번 3,843자.
 
 ## 판 이력
 
@@ -304,4 +322,7 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   덱 열쇠 = 닫힘 지문 · plan_key 는 빌드에 딸린다 · §5 `ready.parsed` 가 pipeline 잡을 안 세는 결함과 덱 등록 걸기 자리. §5 닫힘 규칙을 두 앱의 정본(DynaForge
   `include_closure::read` = StepForge `kfile.include_closure`)으로 바로잡음 — v1.2 는 콘솔의 Python 훑기(첫 이름만)를 규칙으로 적었다(RL-D20). 같은 날 StepForge 답 —
   1열 규칙을 SF-RL1 에서 맞춤 · 이월 상태를 `auto_changes` 줄의 `carryover` 칸으로 · 재배포만으로는 다시 걸리지 않음(RL-D21).
+- v1.4(2026-12-14) — StepForge D-720 · D-721 착지(main `42a72dc1`): §1 덱 등록 REST 의 답 꼴 · 상태 코드 · 위끝 · 단언 규칙(서비스는 되살림만) · §5 걸기 자리 셋 ·
+  `ready.parsed` 뜻 바로잡힘 · `refs.step_forge_supersedes` 는 없다(앞 판은 `get_project_meta.revision.supersedes`) · 닫힘의 낱말 끊기 · BOM · 세 구현이 같아짐 ·
+  `carryover` 칸 확정 · 서비스 신원은 처음 등록을 못 함 · §11 잼 기준(앱이 내는 MCP 글 그대로)과 실측(RL-D23).
 

@@ -166,3 +166,25 @@
   모르는 값은 꺼짐(닫힌 쪽).
 - 시험 — 새 13(`test_autopipe_revision_follow.py`) + 창구 1 + 화면 1(헤드리스 브라우저) · 변이 21 모두 잡힘(첫 판에서 살아남은 하나 — 묶이지 않은 세션 건너뛰기를 빼도
   원장의 NOT NULL 제약이 터지고 그 예외를 삼켜 같아 보였다 → 「줄 실패 로그 0」 단언으로 막음).
+
+## RL-D23 (12-14) StepForge D-720 · D-721 착지 — 허브를 착지 꼴에 맞추고 계약 v1.4 · 서비스 신원은 처음 등록을 못 한다
+- StepForge(stepforge-d4)가 착지 전에 cae00 보류를 물었고 포털은 보류 없음과 함께 맞춰 볼 꼴(자동 파이프라인 검증기가 버리는 칸 · 지문 칸 빈 글 · `ready` 안의 글 상태 ·
+  허브 순서 · 덱 REST 답 꼴 · 목적 묶음 도구 일곱)을 보냈다. 착지 — main `42a72dc1`(코드 `2082571e`) · Drive `dist-20261214-011127Z` · 포털이 Drive 의 `SHA256SUMS` ·
+  `.sif.hash`(판 폴더 · `latest/`)를 읽어 대조했다(같음).
+- **닫힘을 세 구현에서 맞대 봤다** — StepForge 새 `core/kfile.include_closure`(`_is_keyword` · `_kw_token` · `_include_names` · `_no_bom`)와 DynaForge `IncludeClosure.cpp` ·
+  `DeckScan.h`(origin/main)를 줄 단위로 읽었다. 게이트웨이에 어긋남이 둘 남아 있었다 — ① 들여 쓴 `*` 줄 거절(`odd` — 12-12 StepForge 가 키워드로 읽던 때의 막이) ②
+  키워드 낱말을 `bytes.split()` 으로 끊어 `\x0b` · `\x0c` 에서도 끊었다(두 앱은 빈칸 · 탭 · CR · LF 만 — `*INCLUDE\x0b…` 를 허브만 맨 `*INCLUDE` 로 따라갔다).
+  둘 다 고쳤다(게이트웨이 `7ad3f76` — 시험 HB_RL1b 32 · 변이 열 · 전체 1482). StepForge 가 보낸 「규칙 같음」 문장만 믿지 않은 까닭은 RL-D20 이다(요약 문장 · 다른
+  훑기를 믿다가 첫 판이 틀렸다).
+- **등록 답의 `carryover_jobs`** — D-720 은 덱 등록도 이월 걸기 자리라 등록 답에 그 잡이 실린다. 허브 도구는 그것을 버리고 「손으로 run_job」 을 안내하고 있었다 → 짧게
+  싣고(state · job_id · plan_key · trigger · why 200자) 다음 안내를 새 개정의 `carryover_state` 로.
+- **서비스 신원은 처음 등록을 못 한다** — StepForge 의 단언 규칙(서비스 클레임 s · `system:auto-pipeline` 은 등록과 같은 바이트의 되살림만). 그래서 HB-RL2 W1 의 실제
+  등록은 사람이 한 번 누르는 길(click)이고, W1 「자동」 은 StepForge 가 규칙을 넓히기 전에는 서지 않는다. 지금 그림자(RL-D22)는 그대로 쓸모가 있다(누를 후보 · 막힘 까닭).
+  넓힐지는 사람 결정 거리다 — 자동 사슬이 사람 대신 개정에 덱을 다는 것이 맞는지(지금은 묻지 않는다 — W1 실제 등록은 DynaForge 서비스 내려받기 허락도 기다린다).
+- **잼 기준을 계약에 적었다**(§11 — StepForge 물음) — 앱이 내는 MCP `text` 블록 그대로(들여쓰기 2 JSON). 게이트웨이가 압축하는 것은 제 도구(`search_tools`)의 답뿐이고 앱
+  도구의 글은 기본으로 그대로 넘기므로, 이 값이 모델이 받는 글의 위끝이다(압축 JSON 은 33 ~ 50% 짧게 나와 상한 넘는 글이 통과해 보인다).
+- 그 밖에 맞춘 것 — HE팀 StepForge 운영자에 새 쓰기 넷(writes 셋 · confirm `retire_deck` — 두 목록 밖이면 update-all §6 이 「목록 밖 쓰기」 로 알린다) · dev 게이트웨이
+  재기동(함께 켜진 남의 커밋 없음 · 도는 심의 0) 뒤 스모크 StepForge · DynaForge 성공 · dev AIDataHub 운영자 동기화(고침 둘 — 이것과 SmartTwin 도구 수 24 → 27).
+  계약 §5 의 `refs.step_forge_supersedes` 는 없는 칸이라 걷었다(D-711 — 앞 판은 `get_project_meta.revision.supersedes`).
+- 허브 몫의 인클루드 위끝 256 은 그대로 둔다 — 게이트웨이가 받은 파일마다 임시 파일을 열어 둔 채 넣는 요청 하나로 보내 열린 파일 수가 위끝이다(StepForge 는 10,000).
+  실물 덱이 256 을 넘으면 받은 파일을 폴더에 두고 넣을 때 여는 꼴로 바꾼다.

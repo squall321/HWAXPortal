@@ -36,9 +36,9 @@
 - [x] StepForge SF-RL P1 착수(12-12 · D-720 · 갈래 `feat-sfrl-p1` · 그쪽 사용자 넷 다 추천안) — 덱 등록 REST 는 허브 도구 꼴 그대로 · 사람 · 서비스 단언(D2) · 바로잡을 셋
       (plan_key 는 빌드에 딸림 · 덱 열쇠 = 닫힘 지문 · `ready.parsed` 가 pipeline 잡을 안 셈) · 덱 자리 `decks/<deck_id>/` → 계약 v1.3(RL-D20)
   - [x] 1열 규칙(들여 쓴 `*` 줄은 자료)을 StepForge 닫힘에 맞춰 달라 — 12-12 알림 · **받음**(SF-RL1 에 넣음 — DynaForge isKeywordLine · isDataLine · namesFrom 그대로)(RL-D21)
-    - [ ] SF-RL1 착지 알림 뒤 게이트웨이의 `odd` 거절 걷기(시험의 들여 쓴 꼴 셋을 「옮긴다」 쪽으로 바꿈)
+    - [x] SF-RL1 착지 알림 뒤 게이트웨이의 `odd` 거절 걷기(시험의 들여 쓴 꼴 셋을 「옮긴다」 쪽으로 바꿈) — 12-14 StepForge `42a72dc1` · 게이트웨이 `7ad3f76`(낱말 끊기도 맞춤 · RL-D23)
   - [x] W2 이월 상태 받는 길 — **받음**: StepForge `auto_changes` 줄의 `carryover: [{deck_id, plan_key, state, review}]`(inputs 밖 · 칸 자리 · 상한은 SF-RL2 착지 때)(RL-D21)
-  - [ ] `ready.parsed` 고침(SF-RL2) 착지 알림 — 자동 파이프라인의 StepForge `parsed` 준비 키도 함께 산다
+  - [x] `ready.parsed` 고침(SF-RL2) 착지 알림 — 자동 파이프라인의 StepForge `parsed` 준비 키도 함께 산다(12-14 — 「지금 올린 STEP 으로 트리가 섰다」 · 계약 v1.4 §5)
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
 - [ ] HB-RL1 파일 옮기기 도구 둘(DynaForge 세션 덱 → StepForge 덱 등록 · StepForge 이월 묶음 → DynaForge 파생 세션)
@@ -53,7 +53,8 @@
     - [x] 닫힘을 두 앱의 정본 규칙 그대로(12-12 · 사용자 「더 해」) — DynaForge `include_closure::read` = StepForge `kfile.include_closure` 의 걸음을 세션 목록 위에서 ·
           이름 여러 장 · ` +` 이음 · 파일마다 `*END` · 1열 키워드 · 중첩도 주 덱 폴더 · `*INCLUDE_PATH` 찾기 · 다시 끌어오기 · 깊이 16 · 들여 쓴 꼴은 거절 · 게이트웨이
           `1a369f7` · 시험 30 · 변이 37 붉음 · 전체 1,480 · dev 재기동(07:35 UTC · 지도에 있음 · 스모크 통과)(RL-D20)
-    - [ ] StepForge SF-RL1 착지 때 경로 · 칸 이름 · 답 꼴 대조(D-720 은 지금 꼴 그대로라 맞출 것 없음 예상) · 사람 PAT 로 dev 실호출
+    - [x] StepForge SF-RL1 착지 때 경로 · 칸 이름 · 답 꼴 대조 — 경로 · 칸은 그대로, 답의 `carryover_jobs` 를 싣게 고침(게이트웨이 `7ad3f76` · RL-D23)
+    - [ ] 사람 PAT 로 dev 실호출(이 세션의 HWAX 토큰이 만료 — 사용자 PAT 가 있을 때)
 - [ ] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
   - [x] 자동 파이프라인 계약 v1.2(12-12) — DynaForge 준비 키 `final`(초안이면 거짓 · 칸을 비우지 않음 · 규칙이 `kooremapper_mcp.final` 로 고름) · 선택 칸 `lineage` —
         포털 코드 변경 없음(엔진이 이미 준비 키로 거름) · kooremapper-4a 에 알림(RL-D15)

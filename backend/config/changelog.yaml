@@ -21,6 +21,14 @@
 #     실제로 파싱해 보므로, 깨뜨리면 테스트가 잡는다.
 
 entries:
+  - date: 2026-12-14
+    title: DynaForge 덱을 StepForge 개정에 등록하는 도구가 StepForge 새 판에 맞춰 실제로 등록합니다
+    tag: 기술
+    items:
+      - "StepForge 덱 등록 · 자동 이월 판(D-720 · D-721)이 깔려, 허브 도구(dynaforge_deck_to_step_forge)가 「창구가 없다」 대신 덱을 실제로 등록합니다. 등록하면 StepForge 가 그 개정을 앞 판으로 둔 새 개정에 이월 잡을 스스로 걸고, 답에 그 잡과 진행을 볼 도구(carryover_state)가 실립니다."
+      - "줄 앞에 빈칸이 있는 `*` 줄이 든 덱도 이제 받습니다 — 세 앱(DynaForge · StepForge · 허브)이 같은 규칙(1열 키워드)으로 읽게 됐습니다. 키워드 낱말은 빈칸 · 탭 · 줄바꿈에서만 끊습니다."
+      - "HE팀 StepForge 운영자가 새 쓰기 넷을 압니다 — 덱 등록 · 레시피 저장 · 판정 기억은 요청할 때만, 덱 거두기(되돌릴 수 없음)는 확인 뒤에 부릅니다."
+      - "기술 — 게이트웨이 7ad3f76 · CAD 개정 이월 계약 v1.4(덱 등록 답 꼴 · 서비스 신원은 처음 등록을 못 함 · 응답 글자 수는 앱이 낸 글 그대로 잰다). docs/cad-revision-loop RL-D23 · docs/auto-pipeline AP-35."
   - date: 2026-12-13
     title: 포털 정문이 앱이 고른 더 엄격한 Referrer-Policy 를 덮지 않습니다
     tag: 기술

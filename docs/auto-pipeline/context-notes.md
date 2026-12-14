@@ -348,3 +348,13 @@ cae00 이 11-28 에 AQ 를 사실만으로 답했다(받은 편지함 답 6절 �
 - 검증기(`contract.changes_ok`)가 항목의 `links` 와 입력의 `name` 을 남기게 했다(계약 v1.3) — 둘 다 지문 밖이라 해석 규칙의 「같은 입력이면 다시 안 돈다」 는 그대로다.
   꼴이 틀린 덧칸은 버리고 답 전체는 버리지 않는다(지금까지 모르는 칸을 버리던 것과 같은 결).
 - 스위치 `AUTO_PIPELINE_REVISION_FOLLOW`(off 기본) — 박자 안에서 도니 `AUTO_PIPELINE_ENABLED` 도 켜져 있어야 한다(상태 창구의 note 가 말한다).
+
+## AP-35 StepForge `parsed` 가 바로잡혔다 · `carryover` 칸은 아직 버린다(2026-12-14)
+- StepForge D-720 · D-721 착지(main `42a72dc1`) — `ready.parsed` 가 「지금 올린 STEP 으로 트리가 섰다」 가 됐다(pipeline 잡 · 다른 잡 안의 파싱도 참 · 새 STEP 을 올리면 다시
+  파싱할 때까지 거짓). AP-33 의 결함(반입 기본인 pipeline 잡으로 들어온 과제가 늘 거짓 — 그 과제에서 `step_forge.parsed` 를 기다리는 규칙이 서지 않았다)이 앱 쪽에서 풀렸다.
+  포털 코드는 바꿀 것이 없다(키 이름 그대로 · 엔진은 규칙이 이름 댄 키만 읽는다). cae00 에서 켜기 전 그림자에서 StepForge 원천의 `parsed` 참이 나오는지 보는 일은 그대로 남는다.
+- 같은 판에 StepForge `auto_changes` 줄의 `carryover: [{deck_id, plan_key, state, review}]` 칸이 섰다(`inputs` · `ready` 밖). 검증기(`contract.changes_ok`)는 모르는 칸이라 지금처럼
+  버린다 — 해석 규칙에는 쓸 데가 없고, 개정 따라가기 W2(`docs/cad-revision-loop` HB-RL2)가 읽게 될 때 `links` 처럼 남긴다(그때 계약 판을 올린다).
+- 착지 전에 StepForge 에 알려 둔 검증기의 막이(그 쪽 하나라도 어기면 답 전체를 버린다) — `subject.revision` 40자 · `refs` 값 200자 · `inputs[].kind` · `ref` 빈 글 금지 ·
+  `sha256` 은 빈 글("") 말고 값 또는 null · `ready` 키 40자 · `updated_at` 40자. `ready` 값은 bool 로 바꾸므로 글 상태를 `ready` 안에 넣으면 참으로 읽힌다(그래서 `carryover` 는
+  `ready` 밖이다).

@@ -65,8 +65,9 @@
 - `since` 가 null 이면 처음부터다. `next_since` 를 다음 호출에 그대로 준다. 커서는 앱이 정하는 불투명 글이다. **쪽을 끝까지 넘길 수 있어야 한다**
   (지금 DynaForge `list_sessions` 처럼 200 에서 잘리면 안 된다).
 - `inputs[].sha256` 은 그 입력의 내용 해시다(없으면 앱 쪽 판 id). 포털은 이것으로 입력 지문을 만든다 — 같은 지문이면 다시 돌리지 않는다.
-- `ready` 는 원천 쪽 준비 신호다. 규칙의 `trigger.ready_when` 이 `<앱 id>.<키>` 로 본다(예 `step_forge.parsed`). StepForge 의 파싱 끝은 마지막 parse
-  잡의 `status` 가 끝난 상태일 때만 참이다.
+- `ready` 는 원천 쪽 준비 신호다. 규칙의 `trigger.ready_when` 이 `<앱 id>.<키>` 로 본다(예 `step_forge.parsed`). StepForge 의 `parsed` 는 「지금 올린 STEP 으로 트리가 섰다」
+  — pipeline 잡 · 다른 잡 안의 파싱도 참이고, 새 STEP 을 올리면 다시 파싱할 때까지 거짓이다(12-14 StepForge D-720 이 바로잡음 — 그 앞에는 `kind='parse'` 잡만 세어
+  반입 기본인 pipeline 잡으로 들어온 과제가 늘 거짓이었다 · AP-35).
   - 정해진 키(사용자 결정 11-29 AP-D8 — 「시작해도 되는」 신호는 있는 것으로만) — StepForge `parsed`(파싱 끝) · `current`(그 CAD 개정의 `cad_revision.status`
     가 `current` — draft · superseded 면 거짓, 상태가 바뀌면 그 항목이 커서 뒤에 다시 나온다 · 11-29 청함) · DynaForge `model_registered`(해석에 넣을 덱이 갖춰짐).
     설계 동결 같은 없는 신호는 짓지 않는다. 포털은 규칙이 적은 키가 항목에 없으면 준비 안 됨으로 막는다(닫힌 쪽).
@@ -215,3 +216,4 @@
 - v1.2(2026-12-12) — CAD 개정 이월의 파생 세션(DynaForge DF-RL1 회신): §1 준비 키 `final`(초안이면 거짓 · 칸을 비우지 않는다 · 규칙이 `kooremapper_mcp.final` 로 고른다) ·
   선택 칸 `lineage`(정보 — 판정에 안 씀 · 늦은 파생이 대체). 포털 코드는 그대로다(엔진이 이미 준비 키로 거른다 · 기본 규칙은 DynaForge 키를 쓰지 않는다).
 - v1.3(2026-12-12) — 선택 칸 둘을 포털이 남긴다(항목 `links` · 입력 `name` — 지문 밖) · 개정 따라가기 W1 그림자가 DynaForge 원천을 따로 둔 커서(`follow:<백엔드>`)로 읽는다(RL-D22 · AP-34).
+- v1.3 고침(2026-12-14) — StepForge `parsed` 의 뜻이 앱에서 바로잡혔다(D-720 — pipeline 잡의 파싱도 참 · AP-35). 줄의 `carryover` 칸은 v1.3 대로 검증기가 버린다(개정 따라가기 W2 가 읽을 때 남긴다).
