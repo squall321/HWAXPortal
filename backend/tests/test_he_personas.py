@@ -1318,10 +1318,10 @@ def test_StepForge_의_되돌릴_수_없는_치수_지우기는_confirm_에_있�
 # 시켰을 때만)다. 그래서 늘 카드였던 rename_part · remove_part · confirm_interfaces 는 시키면 나가고, upload_step · import_archive · save_recipe 는 늘 카드다.
 _SF_MCP = _ROOT.parent / "StepForge" / "app" / "mcp_server.py"
 _SF_CONFIRM = frozenset({"delete_project", "forget_dimension", "upload_step", "import_archive", "cancel_job", "set_admin",
-                         "save_failure_mode", "save_recipe"})
+                         "save_failure_mode", "save_recipe", "retire_deck"})
 
 
-def test_HA29_StepForge_는_되돌리기_어려운_여덟만_confirm_이다():
+def test_HA29_StepForge_는_되돌리기_어려운_아홉만_confirm_이다():
     p = _one("he-cad-stepforge")["personas"][0]
     confirm = {_native(n, p["apps"]) for n in p["confirm"]}
     writes = {_native(n, p["apps"]) for n in p["writes"]}
@@ -1329,7 +1329,10 @@ def test_HA29_StepForge_는_되돌리기_어려운_여덟만_confirm_이다():
     # 11-11 link_plm_tasks(SRC-03 — PLM 과제 잇기, dry_run 기본이고 MCP 로도 적용한다)를 writes 에 더해 35(HP-53)
     # 11-18 StepForge D-706 의 MODIFY 둘(save_role_pairs · job_subscribe — 웹훅 등록)을 더해 37(docs/request-1117)
     # 11-23 MODIFY 둘(export_part_step — 파트 하나의 STEP 산출물 · save_part_stack — 층 장부 판, 덧붙이기만)을 더해 39(cae00 11-23 라운드 '목록 밖 쓰기')
-    assert not writes & confirm and len(writes) == len(p["writes"]) == 39, sorted(writes)
+    # 12-14 StepForge D-720 MODIFY 넷 — 덱 등록 · 레시피 저장 · 판정 기억(register_deck · save_modeling_recipe · resolve_carryover_review)은 writes 에 더해 42,
+    # 덱 거두기(retire_deck — 되돌릴 수 없다)는 confirm 아홉째(docs/cad-revision-loop RL-D23)
+    assert not writes & confirm and len(writes) == len(p["writes"]) == 42, sorted(writes)
+    assert {"register_deck", "save_modeling_recipe", "resolve_carryover_review"} <= writes and "retire_deck" in confirm
     assert {"rename_part", "remove_part", "confirm_interfaces", "mesh_size_advice", "shape_op", "record_dimension", "save_fill_rule"} <= writes
     # 다른 앱과 겹치는 둘은 접두 별칭이다(dev /tools-map — ste · DynaForge 의 cancel_job, MaterialTwin 의 register_material)
     assert "heaxstep_forge_cancel_job" in p["confirm"] and "heaxstep_forge_register_material" in p["writes"]
