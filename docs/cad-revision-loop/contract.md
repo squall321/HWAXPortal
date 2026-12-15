@@ -232,8 +232,15 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 - 이름은 `[a-z0-9_]{1,40}` 이다. 단위는 덱 단위계 그대로 적는다 — mm-t-s 는 mm · t · **s** · N · MPa(ms 는 g-mm-ms 의 시간이다 — DynaForge 바로잡음). 후보 id 는 값의
   지문 12 자라 같은 값이면 같은 후보다.
 - **후보 id 와 설계안 id 는 같은 셈이다**(v1.6) — sha256(JSON `[[이름, 값], …]` — 이름 차례 · 구분자 `,` `:` 빈칸 없음 · 한글 그대로) 앞 12 자. 값은 먼저 정규화한다
-  (pyKooCAE `Runner/StudyLedger.py` `normalize_values` — 정수 변수는 floor(x + 0.5) · 실수는 유효숫자 6자리(`%.6g`)로 · −0.0 은 0.0 · 경계로 자름 · 고르기는 그 값). StepForge
+  (pyKooCAE `Runner/StudyLedger.py` `normalize_values` — 정수 변수는 floor(x + 0.5) 뒤 경계 안이어야 한다 · 실수는 유효숫자 6자리(`%.6g`)로 자른 값을 파이썬 float 의 글
+  (repr — `5.0` · `1e-07`)로 적는다 · −0.0 은 0.0 · 경계 밖 오차가 1e-9 × max(1, |hi − lo|) 안이면 경계로 자르고 그 밖이면 거절 · 고르기는 고르기 목록 쪽 원소(1.0 을 줘도 목록의 1)). StepForge
   설계안 id 는 그 후보의 `cad_op` 변수만으로 같은 셈을 한다 — 빌드는 열쇠에 넣지 않는다(재배포가 형상을 다시 짓지 않게).
+- **섞인 연구에서는 두 id 가 다르다**(v1.6 — StepForge 청) — `cad_op` 와 `deck_param` 이 함께 있는 연구는 설계안 id(`cad_op` 만) ≠ 후보 id(모든 변수)다. 같은 설계안을
+  여러 후보가 나눠 쓴다(덱 변수만 다른 후보들). **허브가 후보 id → 설계안 id(그리고 그 설계안의 덱 ref)를 잇는 표를 쥔다**(HB-RL4).
+- 고정값 시험 벡터 — pyKooCAE `tests/test_study_candidate_id_contract.py`(main `808e8862` — 세 벡터: `5.0` · `1e-07` · 1234567 → 1234570.0 · −0.0 · 정수 ±2.5 · 고르기 1.0 → 1 ·
+  경계 자름)가 셈의 정본 예다. StepForge 설계안 id 구현은 같은 벡터로 맞댄다(포털이 그 시험을 사본에서 돌려 세 벡터 통과를 봤다).
+- pyKooCAE 의 ask · tell 이 주고받는 후보는 §7 후보 꼴(`id` · `values` · `source`)이라 변수 정의 칸(`part` · `address` · `target`)을 후보마다 다시 싣지 않는다 — 정의는
+  연구 원장(`study.json`)이나 `study status --view full` 에서 읽는다(pyKooCAE 12-15 실측 — 새 칸 둘이 원장에 그대로 남고 ask → tell 왕복 rc 0).
 - **설계안 일괄**(v1.6 — StepForge U5) — 한 번에 50 까지 · 디스크 바닥 4 GiB 관문 그대로 · 지은 설계안 과제는 남긴다 · 일괄은 메시 캐시 씨앗을 끈다 · 같은 값 지문이면 다시 짓지
   않는다 · 설계안마다 자동 이월(새 걸기 자리 `variant_built`). **서비스 신원**(`system:auto-pipeline`)도 설계안을 짓는다(StepForge U4 — 새 서비스 일 하나 · 덱 등록과 같은 꼴).
 - KPI 이름과 기준 꼴은 DynaForge `auto_result` 의 kpis 와 맞춘다 — 이름 예 `axis_partN` · 기준 `{op: "<", value}`(지금 판정 경계 그대로 · 자동 파이프라인 계약 v1.1 의
@@ -266,9 +273,8 @@ DynaForge 가 기저의 선형 결합을 덱에 더한다(DF-RL4).
   후보만 「후보를 세션으로 올리기」 연산으로 자식 세션이 된다(그때 `auto_changes` 한 줄).
 - `valid` — 면 구성이 그대로이고 요소가 뒤집히지 않는 범위다. StepForge 는 범위 안 **다섯 점**(끝 둘 + 안쪽 셋 · 고르게)에서 설계안을 지어 보고, 다섯 점이 다 지난 가장 넓은
   이어진 구간을 `valid` 로 낸다(필렛이 사라지는 값처럼 면 구성은 끝점 사이에서 바뀔 수 있어 끝점 둘로는 모자란다). `nonlinearity` 는 Δ · 2Δ 변위장의 상대 차와 다섯 점의
-  선형 예측 오차 최대(상대)를 함께 낸다.
-  ⚠ 열린 물음(v1.6 · 12-15) — StepForge P2 · P3 계획은 「유효 판정은 기저 잡 안에서만 다섯 점(−2Δ … 2Δ)으로」 라고 적었다. 위 v1 합의(범위 전체의 다섯 점)와 다르면
-  `valid` 가 기준값 둘레로 좁아진다(DynaForge 는 `valid` 밖을 거절한다). StepForge 에 물었다 — 답을 받아 고친다.
+  선형 예측 오차 최대(상대)를 함께 낸다. `valid` 는 **기준값을 품는** 구간이다. 판정은 기저 잡이 면 구성 · 뒤집힘 · 비선형도로 한다(이월의 `max_disp ≤ h` 규칙이 아니다 —
+  v1.6 · 12-15 StepForge 확인: 계획서의 「−2Δ … 2Δ」 는 잘못 적은 것이었고 위 v1 합의가 그대로다).
 
 ## 9. 결과 → CAD 피처 → 수정안
 
@@ -364,5 +370,6 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
 - v1.6(2026-12-15) — StepForge SF-RL P2 · P3 착수(D-723 · 그쪽 사용자 U1 ~ U5): §7 변수의 신원 `part` · `address`(이름표는 `target`) · 치수 연산 `dimension` 한 종류(잰 값과 다른
   baseline 거절 · 빈 값은 채우고 말함 · 인스턴스 전부 · 리브 대칭 기본) · 자리 변수는 deck_param · 후보 id = 설계안 id 셈(pyKooCAE `candidate_id` 그대로) · 일괄 50 · 서비스 신원 설계안 ·
   §8 기준 덱 칸(`deck` 묶음) · 여러 PID 는 한 변수 한 파일 · 셸 두께는 deck_param · Δ 기본 · §9 `deck` 은 허브가 `{step_forge_project, deck_id}` 로 채움 · 출력 `part` + `address` ·
-  수정안 범위는 씨앗 규칙 상대 배수 · 질량 1차 근사. 열린 물음 하나(§8 `valid` 의 다섯 점 자리)(RL-D26).
+  수정안 범위는 씨앗 규칙 상대 배수 · 질량 1차 근사(RL-D26). 같은 날 열린 물음 둘을 닫음(StepForge 답 — `valid` 는 v1 합의 그대로 · 여러 PID 는 한 변수 한 파일) ·
+  후보 id 세부(float 글 · 경계 오차 · 고르기 타입)와 섞인 연구의 후보 → 설계안 표(허브 몫)를 더함(RL-D27).
 

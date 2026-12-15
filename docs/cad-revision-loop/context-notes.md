@@ -224,3 +224,15 @@
 - 허브에 새로 생긴 일 — §9 핫스폿 `deck` 채우기(HB-RL4 — 물결 A 착지 뒤). DynaForge 세션 덱은 등록 답의 deck_id 를 쓰거나, 닫힘 지문을 DynaForge 파일 sha256 과
   `meta.includes`(출처 `modelmeta` — RL-D25)로 내려받기 없이 셀 수 있다. 「설계 반복」 묶음(HB-RL3)의 도구 이름은 StepForge 가 물결 A 착지 때 준다.
 - 알릴 곳 — DynaForge(§8 기준 덱 칸 · 여러 PID · 셸 두께 · Δ · 자리 변수는 deck_param · 열린 물음 ②), pyKooCAE(§7 새 키는 그대로 넘김 · 후보 id 셈이 같다는 것).
+
+## RL-D27 (12-15) RL-D26 의 열린 물음 둘을 닫음 · 섞인 연구의 후보 → 설계안 표는 허브 몫
+- StepForge 답 — ① 여러 PID 는 한 변수에 한 파일(절점 합집합 · 나눠 쓰는 절점은 한 번 · 다르게 움직이면 거절)이 맞고 계획서의 「PID 마다 파일」 은 틀린 줄 ② `valid` 는 v1 합의
+  그대로(범위 전체의 다섯 점 · 다 지난 가장 넓은 이어진 구간 · 기준값을 품음) — 「−2Δ … 2Δ」 는 잘못 적은 것이고 「기저 잡 안에서만」 은 판정을 이월의 `max_disp ≤ h` 가 아니라
+  기저 잡이 면 구성 · 뒤집힘 · 비선형도로 한다는 뜻. 계획서를 고쳤다(`feat-sfrl-p2` `5a74c3b5` — 포털이 그 줄을 읽어 확인). §9 `deck` 의 닫힘 지문(64)도 받는다.
+- 후보 id 세부(pyKooCAE 가 StepForge 에 확인해 준 것 — 포털이 `Runner/StudyLedger.py` 로 다시 맞대 봄): 실수 글은 파이썬 float repr(`5.0` · `1e-07`) · 경계 밖 오차
+  1e-9 × max(1, |hi − lo|) 안이면 경계로 자름 · 고르기는 그 원소 타입. 계약 §7 에 그대로 적었다.
+- **섞인 연구**(cad_op + deck_param)에서는 설계안 id(cad_op 만) ≠ 후보 id(모든 변수) — 덱 변수만 다른 후보들이 한 설계안을 나눠 쓴다. 후보 → 설계안(+ 덱 ref) 표는 허브가 쥔다
+  (HB-RL4 — 연구 원장은 pyKooCAE, 설계안은 StepForge 라 둘을 잇는 자리가 허브다). DynaForge 에는 열린 물음이 닫혔다고 다시 알렸다.
+- (같은 날 덧붙임) pyKooCAE(pykoocae-53) 확인 — `part` · `address` 를 실제로 넣어 원장 · `status --view full` 에 그대로 남고 ask → tell 왕복 rc 0. 후보는 정의 칸을 다시 싣지
+  않으니 허브의 후보 → 설계안 표는 원장에서 정의를 읽는다. 후보 id 셈을 공용으로 받았고 고정값 시험(`tests/test_study_candidate_id_contract.py` · main `808e8862`)을 넣었다 —
+  포털이 사본에서 돌려 세 벡터 통과를 봤다. StepForge 구현 대조에도 같은 벡터를 쓴다(계약 §7).
