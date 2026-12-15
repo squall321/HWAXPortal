@@ -24,7 +24,9 @@ import subprocess
 import time
 import sys
 import urllib.request
+from contextlib import ExitStack
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -114,7 +116,7 @@ _ENV_WS = " \t\n\v\f\r"
 _INLINE_COMMENT = re.compile(r"[ \t\v\f\r]+#.*$")
 
 
-def _infra_value(key: str) -> str | None:
+def _infra_value(key: str, *, env_file: Path | None = None) -> str | None:
     """infra/.env 의 **임의 키** 하나. `unless_env` 가 가리키는 키(RA_HOST 등)는 위 HWAX_* 허용 목록 밖이라 _infra_env()
     가 싣지 않는다 — 그래서 파일에만 적은 RA_HOST 를 이 파일이 절대 못 보고 구 RA 를 되살렸다(2026-09-27 2라운드 검토 실측:
     부팅 유닛·services.sh 어느 경로도 RA_HOST 를 env 로 넘기지 않는다).
@@ -126,7 +128,7 @@ def _infra_value(key: str) -> str | None:
     'RA 원격' 인데 update-all 은 '미설정' 으로 로컬 RA 가 죽는다). 줄은 `\n` 으로만 나눈다 — splitlines() 는 홀로 선 `\r` · U+2028 에서도
     끊어 `X=1\rLLM_ROUTER_PORT=9555` 의 뒤를 활성 줄로 읽었다(sed 에는 한 줄이다 — LLM 풀 검토 2라운드 LOW 2). NUL 은 마지막에 지운다(bash 의
     `$(…)` 가 그렇게 받는다). 대조 표: backend/tests/test_llm_pool_upstreams_rules.py. os.environ 에는 넣지 않는다. 못 읽으면 InfraEnvUnreadable."""
-    p = PORTAL_ROOT / "infra" / ".env"
+    p = env_file or PORTAL_ROOT / "infra" / ".env"
     if not p.exists():
         return None
     try:
@@ -755,7 +757,6 @@ WATCH_BACKOFF_S = 600
 
 def _refused(url: str) -> bool | None:
     """그 health 의 host:port 에 아무도 듣지 않는가 — 연결 거부면 True, 붙으면 False, 그 밖(시간 초과 · 이름 풀이 실패)은 None(모름)."""
-    from urllib.parse import urlsplit
     u = urlsplit(url)
     if not u.hostname:
         return None
@@ -867,12 +868,27 @@ def cmd_heal(names: list[str]) -> int:
             print(f"[{stamp()}] ○ {name} 죽어 있다 — 직전 복구 {int(time.time() - st['last'])}초 전이라 {window}초까지 기다린다(백오프)",
                   flush=True)
             continue
-        print(f"[{stamp()}] ✗ {name} 죽었다({url} 연결 거부 {WATCH_TRIES}번) → down · up", flush=True)
-        st_path.write_text(json.dumps({"count": st.get("count", 0) + 1, "last": time.time()}))
-        cmd_down([name])
-        r = cmd_up([name])
-        print(f"[{stamp()}] {'✓' if r == 0 else '✗'} {name} 복구 {'성공' if r == 0 else '실패'}", flush=True)
-        rc |= r
+        with ExitStack() as stack:
+            if name == "partmanager":
+                # 직접 배포도 같은 잠금을 쓴다. 첫 배포 전이나 업데이트 중에는 전용 DB를 내리지 않는다.
+                wd = resolve_dir(s)
+                if not wd or not (wd / "deploy/hwax/dist/applied").is_file():
+                    continue
+                hwax = wd / "deploy/hwax"
+                try:
+                    guard = stack.enter_context((hwax / "dist/update.lock").open("r+"))
+                    fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    port = _infra_value("PM_API_PORT", env_file=hwax / ".env") or "8040"
+                except (OSError, InfraEnvUnreadable):
+                    continue
+                if port != str(urlsplit(url).port) or _maintenance() or _refused(url) is not True:
+                    continue
+            print(f"[{stamp()}] ✗ {name} 죽었다({url} 연결 거부 {WATCH_TRIES}번) → down · up", flush=True)
+            st_path.write_text(json.dumps({"count": st.get("count", 0) + 1, "last": time.time()}))
+            cmd_down([name])
+            r = cmd_up([name])
+            print(f"[{stamp()}] {'✓' if r == 0 else '✗'} {name} 복구 {'성공' if r == 0 else '실패'}", flush=True)
+            rc |= r
     return rc
 
 

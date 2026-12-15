@@ -4,6 +4,7 @@
 
 매니페스트(load)는 가짜 목록으로, down · up 은 기록만 하게 바꾼다. 판정은 진짜 소켓(듣는 포트 · 닫힌 포트)으로 본다.
 """
+import fcntl
 import importlib.util
 import json
 import socket
@@ -106,9 +107,43 @@ def test_watch_가_없거나_update_all_이_돌면_건너뛴다(heal, monkeypatc
 def test_매니페스트의_감시_대상():
     m = _mod()
     watched = {s["name"] for s in m.load() if s.get("watch")}
-    assert watched == {"portal", "mcp-gateway", "agent-server", "mxwp-mcp", "searxng", "llm-status"}, watched
+    assert watched == {"portal", "mcp-gateway", "agent-server", "mxwp-mcp", "searxng", "llm-status", "partmanager"}, watched
     portal = next(s for s in m.load() if s["name"] == "portal")
     assert "instance stop" in portal.get("stop", ""), "포털은 인스턴스만 남고 앱이 죽는다 — down 이 인스턴스를 내려야 up 이 새로 띄운다"
+
+
+def test_partmanager_감시는_배포와_같은_잠금을_쓰고_점검_중에는_비켜선다(heal, tmp_path, monkeypatch):
+    m, svcs, calls = heal
+    entry = next(s for s in _mod().load() if s["name"] == "partmanager")
+    svcs.append({**entry, "dir": str(tmp_path)})
+    monkeypatch.setattr(m, "_refused", lambda url: True)
+    hwax = tmp_path / "deploy/hwax"
+    dist = hwax / "dist"
+    dist.mkdir(parents=True)
+    env = hwax / ".env"
+    env.write_text("PM_API_PORT=8040\n")
+    with (dist / "update.lock").open("w") as lock:
+        assert m.cmd_heal([]) == 0 and not calls  # 첫 배포 전
+        (dist / "applied").touch()
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assert m.cmd_heal([]) == 0 and not calls  # update.sh 실행 중
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        env.write_text("PM_API_PORT=8041\n")
+        assert m.cmd_heal([]) == 0 and not calls  # 감시 포트와 다른 앱
+        env.write_text("PM_API_PORT=8040\n")
+        m.MAINT_MARK.touch()
+        assert m.cmd_heal([]) == 0 and not calls
+        m.MAINT_MARK.unlink()
+
+        def start(names):
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            calls.append(("up", *names))
+            return 0
+
+        monkeypatch.setattr(m, "cmd_up", start)
+        assert m.cmd_heal([]) == 0 and calls == [("down", "partmanager"), ("up", "partmanager")]
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # 복구를 마친 뒤 배포 가능
 
 
 def test_llm_status_감시는_LLM_STATUS_를_켠_박스에서만이다(tmp_path, monkeypatch):

@@ -299,6 +299,7 @@ services:
     host: local
     discover: PartManager
     update: false
+    watch: true
     start: ./deploy/hwax/start.sh
     stop: ./deploy/hwax/stop.sh
     health: http://127.0.0.1:8040/api/health
