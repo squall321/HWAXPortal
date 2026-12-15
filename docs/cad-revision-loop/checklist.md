@@ -11,6 +11,9 @@
 - [x] StepForge 회신(묻는 것 여섯) — 12-12 내용 회신(묻는 것 여섯 + 둘째 글의 넷 · 꼴은 그 답대로 v1) — 덱 등록 `raw/decks/<deck_id>/` · plan_key 받음 · 요약 접기 ·
       role 열일곱 + unknown · 상황 서명 · 연산 갈래(자유 변형 안 함) · 기저 다섯 점 · 수정안 씨앗 여섯 · SF-RL2 기본 켬(`STEPFORGE_CORE_LINK=off`). 묶음 넷으로
       차례 착지(① P1 ② 치수 · 피처 더하기 ③ SF-RL8 · 9 · 6 ④ SF-RL10 · 몸체 · 조립) — 착수 시기는 그쪽 사용자 결정 뒤
+  - 12-15 P2 · P3 착수(D-723 · 그쪽 사용자 「진행해」 · 갈래 `feat-sfrl-p2`) — 차례 바꿈(U2 — 협력 앱이 기다리는 것부터): 물결 A(SF-RL7 ① 치수 · SF-RL9 첫 판 · SF-RL10)
+    → B SF-RL8 → C SF-RL9 전부 → D SF-RL6 → E SF-RL7 ② ③ · 파트 구성을 바꾸는 큰 연산 · 착지는 A+B · C+D · E 세 번. 계약 꼴 여덟을 v1.6 에 실음(RL-D26) ·
+    열린 물음 둘(§8 `valid` 다섯 점 자리 · 여러 PID 파일 단위 — 계획서와 알림 글이 다름)은 그쪽에 물음
   - 12-12 받음 확인(stepforge-d4) — D-717(웹 콘솔) 착지를 마친 뒤 읽고 회신. D-717 푸시 · Drive 전에 cae00 푸시 보류를 물어 「아는 보류 없음」 으로 답함(받은 편지함 ·
     커밋에 동결 · 보류 지시 없음 · 11-25 동결 해제) — 올린 뒤 dist · sha256 · .sif.hash · tip 을 받아 다음 받은 편지함 판 표에 싣는다
 - [x] DynaForge 회신(묻는 것 다섯) — 12-12 내용 회신(그쪽 사용자 확인 — 다섯 + 더 정한 셋 · 변수 칸 · 바로잡음 넷) → 계약 v0.2 에 실음(RL-D14). 짓기는 「미완료 전부 + 콘솔 UX」 판 뒤
@@ -72,6 +75,9 @@
   - [x] 둘째 조각 — 목적 `cad-design-edit`「CAD 설계안 편집을 해석 덱에 반영」(describe_part → export_step 열기 · 짓기 → shape_op → match_parts_across →
         run_job carryover → carryover_report → 옮기기 → apply · StepForge 안내 사슬 차례 · 게이트웨이 `4af3b44` · dev 반영 — 목적 76 · 살아 있는 것 73)
 - [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref)
+  - [ ] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기(계약 v1.6 — 앱이 낸 덱 ref → 그 덱의 StepForge 등록 · 닫힘 지문은 DynaForge 파일 sha256 +
+        `meta.includes`(출처 modelmeta)로도 셈) — StepForge 물결 A(SF-RL10) 착지 뒤
+  - [ ] HB-RL3 「설계 반복」 묶음 도구 이름 — StepForge 가 물결 A 착지 때 준다
 
 ## 받아들이기
 - [ ] E2E-1 개정 따라가기(사람 · LLM 없이 · LLM 이 보는 것 도구 3번 · 4,000자 안)
