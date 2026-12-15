@@ -283,6 +283,17 @@ services:
     stop: bash scripts/down.sh
     tier: 10
 
+  # §2에서 설치된 실행본만 관리한다. 웹과 MCP가 한 포트에서 실행된다.
+  - name: packageforge
+    host: local
+    discover: PackageForge
+    update: false
+    start: ./deploy/hwax/start.sh
+    stop: ./deploy/hwax/stop.sh
+    health: http://127.0.0.1:8741/api/health
+    expect: 200
+    tier: 10
+
   # 앱 배포 스크립트가 DB 이행을 먼저 리허설한다. 설치한 박스만 전체 기동에 포함한다.
   - name: partmanager
     host: local

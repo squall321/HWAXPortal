@@ -189,6 +189,12 @@ def _if_env_state(svc: dict, *, warn: bool = True) -> tuple[bool, str]:
         root = resolve_dir(svc)
         if not root or not (root / "deploy/hwax/.env").is_file():
             return False, "PartManager/deploy/hwax/.env 없음"
+    if svc.get("name") == "packageforge":
+        if os.environ.get("PACKAGEFORGE_ENABLED") == "0":
+            return False, "PACKAGEFORGE_ENABLED=0"
+        root = resolve_dir(svc)
+        if not root or not (root / ".data/hwax/current").is_dir():
+            return False, "PackageForge/.data/hwax/current 없음"
     want = svc.get("if_env")
     if not want:
         return True, ""
@@ -351,6 +357,8 @@ def resolve_dir(svc: dict) -> Path | None:
     if svc.get("dir"):
         d = Path(svc["dir"]).expanduser()
         return (PORTAL_ROOT / d).resolve() if not d.is_absolute() else d
+    if svc.get("name") == "packageforge" and os.environ.get("PF_DIR"):
+        return Path(os.environ["PF_DIR"]).expanduser().resolve()
     name = svc.get("discover")
     if not name:
         return None

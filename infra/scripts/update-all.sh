@@ -1959,6 +1959,13 @@ fi
 
 # ── 5) 게이트웨이 config 정합 — 기대 백엔드가 config에 아예 없으면 재프로비저닝 ──
 hr "5) 게이트웨이 config 정합(reconcile)"
+# §2 첫 배포도 이 실행에서 감지한다. 설치가 등록한 정적 항목은 게이트웨이 재프로비저닝 때 보존된다.
+PACKAGEFORGE_EXPECTED=0
+if "$SVC" enabled packageforge; then
+  PACKAGEFORGE_EXPECTED=1
+elif [ "$?" != 1 ]; then
+  fail "PackageForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
+fi
 gw_health() { curl -s -m 4 http://127.0.0.1:9110/health 2>/dev/null; }
 json_ok() { printf '%s' "$1" | python3 -c 'import json,sys; json.load(sys.stdin)' >/dev/null 2>&1; }
 H="$(gw_health)"
@@ -1969,6 +1976,7 @@ fi
 
 calc_missing() {  # $1=health JSON → 기대 목록에서 빠진 백엔드(공백 구분). heax는 config 파일로 별도 판정.
   H="$1" RAT="${RAT_TOKEN:-}" ARP="${ARP_TOKEN:+${ARP_BASE:-}}" MXWP_UP="$MXWP_UP" \
+  PACKAGEFORGE_EXPECTED="${PACKAGEFORGE_EXPECTED:-0}" \
   SMARTTWIN_EXPECTED="${SMARTTWIN_EXPECTED:-0}" ODB_HUB_EXPECTED="${ODB_HUB_EXPECTED:-0}" GENERIC_MCP="$(_mcp_generic_expected)" \
   KNOX_BRIDGE_UP="${KNOX_BRIDGE_UP:-0}" STE_ROUTED="$STE_ROUTED" TESTSCOPE_EXPECTED="${TESTSCOPE_EXPECTED:-0}" python3 - <<'PY'
 import json, os
@@ -1978,6 +1986,7 @@ h = json.loads(os.environ["H"]); have = set((h.get("backends") or {}).keys())
 #   안 오므로, 코드만 최신이고 게이트웨이는 이 백엔드를 모르는 상태로 남는다 — 그러면 MCP
 #   클라이언트에서 심의 진입점(deliberate_*)이 통째로 사라진다(도구 목록에 0개).
 want = {"ai-data-hub", "signalforge", "hwax-deliberation"}
+if os.environ.get("PACKAGEFORGE_EXPECTED") == "1": want.add("packageforge")
 if os.environ.get("MXWP_UP") == "1": want.add("mx-white-paper")
 if os.environ.get("RAT"):           want.add("reportarchive")
 # ODB 자동화 허브는 cae00 에서만 도달한다(dev 는 포트 차단 — 실측). 토큰이 있는 박스에서만
@@ -2702,6 +2711,8 @@ PY
           echo "            dashboard/mcp_slurm 의 install_offline.sh · mcp-slurm.service.example 참조)"
           echo "      수동: cd <repo>/dashboard/mcp_slurm && SLURM_MCP_BACKEND=http://127.0.0.1:5010 ./venv/bin/python server.py" ;;
         ai-data-hub)    UP_SVCS="$UP_SVCS ai-data-hub" ;;
+        packageforge)
+          if [ "${PACKAGEFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS packageforge"; fi ;;
         # 심의 MCP(:9009/mcp)는 agent-server 에 내장이다 — 이 백엔드가 죽었다는 건 에이전트 서버가 죽은 것.
         # 살리지 않으면 MCP 클라이언트에서 심의를 시작할 진입점이 도구 목록에서 통째로 사라진다.
         hwax-deliberation) UP_SVCS="$UP_SVCS agent-server" ;;
@@ -3147,6 +3158,9 @@ fi
 #   안 되는' 판정이 된다. 실제로 무엇이 도는지는 API 헬스가 말한다 — 둘 다 본다.
 probe "signalforge    :17370(프론트)" http://127.0.0.1:17370/ 0 "200 302 401"
 probe "signalforge    :18000(API)" http://127.0.0.1:18000/health 0 "200"
+if [ "${PACKAGEFORGE_EXPECTED:-0}" = 1 ]; then
+  probe "packageforge   :8741(API)" http://127.0.0.1:8741/api/health 0 "200"
+fi
 # searxng — 종전엔 프로브도 복구도 없었다. 죽으면 웹 리서치가 조용히 멈추는데
 # update-all 은 아무 말도 안 했다(WEB_PROVIDER=searxng 일 때 앱이 이 주소로만 나간다).
 # ⚠ **이 박스 대상인지 먼저 묻는다.** searxng 는 `only_on: smarttwincluster` 라 cae00 엔 없는데,
