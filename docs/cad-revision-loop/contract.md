@@ -1,4 +1,4 @@
-# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.6 · 2026-12-15)
+# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.7 · 2026-12-16)
 
 > 정본은 이 파일이다. StepForge · DynaForge(KooRemapper) · pyKooCAE(KooChainRun · KMM) · 허브(포털 · 게이트웨이)가 같은 낱말과 꼴을 쓴다.
 > 이미 있는 계약은 그대로 두고 그 위에 더한다 — StepForge `docs/REQUEST-2026-11-06-carryover.md` §10(이월 계획 판 2 — 그 꼴의 정본은 StepForge) ·
@@ -27,7 +27,7 @@
 | CAD 개정 | StepForge 과제 하나. 앞 판은 `set_revision(supersedes=…)` | 있다 |
 | 파트 계보 | StepForge `part_lineage`(신뢰 1.0 짝) · `part_history` | 있다 |
 | 해석 모델 | DynaForge 세션 하나. 어느 CAD 개정의 모델인지는 `linked_cad {project_id, revision}` | 있다 |
-| 세션 계보 | `derived_from {session_id, plan_key, step_forge_project, at, by, state}` — 이월로 지은 세션이 어느 세션에서 왔나 · 지은 신원 · `final` \| `draft`(review 가 남음) | **새로**(DF-RL1) |
+| 세션 계보 | `derived_from {session_id, plan_key, step_forge_project, at, by, state}` — 이월로 지은 세션이 어느 세션에서 왔나 · 지은 신원 · `final` \| `draft`(review 가 남음) — 이름 확정(v1.7 · DynaForge 12-16): 읽기 `session_lineage`(`GET /sessions/{id}/lineage` · 칸 `sessions.derived_from`) | **새로**(DF-RL1) |
 | 덱 등록 | StepForge 과제(개정)마다 그 개정의 해석 덱 — `{deck_id, source: {kind: "dynaforge_session" \| "step_forge_mesh" \| "upload", session_id?, file?}, sha256, includes[], registered_at}`. 덱(주 덱 + 인클루드 닫힘)은 그 과제 폴더의 `decks/<deck_id>/`(raw/ 밖 형제 — StepForge D-720 D1 · raw/ 를 훑는 자리가 여럿이라)에 주 덱 이름 · 인클루드 상대 자리 그대로 둔다 · 같은 닫힘 지문은 한 번(다시 오면 그 등록을 돌려준다 · `reused`) · 등록 줄은 덧붙이기와 은퇴(지우기는 `destructiveHint`) · 이월 잡의 `deck` 은 raw/ 상대경로나 `deck_id` | 있다(SF-RL1 — StepForge D-720 · main `42a72dc1` · 12-14) |
 
 - 덱 등록 REST(v1.4 — 착지 꼴) — `POST /api/projects/{project_id}/decks` multipart(`main` · `includes` · `include_paths` · `source_kind` · `session_id`) → 201 새로 ·
@@ -133,7 +133,7 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 | 1 | 앞 판에 묶인 DynaForge 세션을 찾는다(`linked_cad.project_id` = 앞 판) | 허브(HB-RL2) |
 | 2 | 그 세션의 덱(+ 인클루드)을 StepForge 덱 등록에 옮긴다 — 같은 sha256 이 이미 있으면 건너뛴다 | 허브(HB-RL1) · StepForge(SF-RL1) |
 | 3 | StepForge 이월 잡을 `build=true` 로 건다 — 덱 등록 · 판정 기억 · 레시피를 쓴다 | StepForge(SF-RL2) |
-| 4 | 계획 묶음(plan · field · fragment · section)을 DynaForge **파생 연산** 한 번에 넘긴다 — REST multipart 한 요청(파일마다 512 MB · 묶음 합 2 GB, 넘으면 413 + 넘은 파일 목록) | 허브(HB-RL1) |
+| 4 | 계획 묶음(plan · field · fragment · section)을 DynaForge **파생 연산** 한 번에 넘긴다 — REST multipart 한 요청(파일마다 512 MB · 묶음 합 2 GB, 넘으면 413 + 넘은 파일 목록). 연산 이름 `derive_session_from_carryover`(`POST /sessions/{id}/derive` — v1.7 이름 확정 · 짓기 전) | 허브(HB-RL1) |
 | 5 | DynaForge 가 그 자리에서 새 세션을 짓고 묶음을 `carryover/<plan_key>/`(새 파일 종류 carryover — 입력 덱으로 세지 않는다)에 흘려 두고 계획 files 로 대조한 뒤 적용 잡을 건다 — `linked_cad` = 새 판 · `derived_from` = 앞 세션 · 재결속 `geometric`(§6) | DynaForge(DF-RL1) |
 | 6 | 새 세션이 DynaForge `auto_changes` 에 나오고, 포털 자동 파이프라인의 해석 규칙(전각도 등)이 그대로 돈다 | 있다(포털 · DynaForge) |
 
@@ -220,6 +220,9 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   여러 인스턴스가 쓰는 정의를 고치면 그 정의를 쓰는 인스턴스가 **전부** 바뀐다(응답이 인스턴스 수를 말한다). 리브 두께는 **양쪽 대칭이 기본**(가운데 면 고정 · Δ/2 씩 —
   `side` 로 한쪽).
 - **자리 변수**(파트 옮김 · 간격 목표 · 맞대기)는 당분간 DynaForge `deck_param` 길이다(빠른 길). CAD 의 자리 덧대기는 StepForge 물결 E(몸체 · 조립 연산과 함께)다.
+  v1.7(DynaForge 12-16 답) — 지금 DynaForge 가 받는 자리 바꾸기는 강체 옮김(`applyfold`)뿐이다. 간격 목표(두 파트 사이를 정한 간격이 되게 옮김) · 맞대기(닿게 옮김)는
+  `deck_variants` 첫 판에 파트 옮김과 함께 들어간다(그쪽 사용자 결정 12-14 — 두 파트 사이 거리를 재어 옮길 거리를 구한다). 칸 꼴(대상 · 상대 파트 · 방향 · 목표 간격)은
+  DynaForge 가 지을 때 이 절 표에 맞춰 회신한다 — 그 전에는 간격 목표 · 맞대기 변수를 내지 않는다.
 
 ```json
 {"candidate": {"id": "<값 지문 12>", "values": {"rib_t": 1.2}, "source": "lhs"},
@@ -267,10 +270,10 @@ DynaForge 가 기저의 선형 결합을 덱에 더한다(DF-RL4).
 - **셸 두께 변수는 기저로 받지 않는다**(v1.6) — `morph_basis` 가 아니라 DynaForge `deck_param` 을 가리킨다(두께는 절점을 옮겨 바꾸는 값이 아니다).
 - **Δ 기본값**(v1.6) — min(h/4, 범위 폭의 5%)(h 는 이월의 `max_disp ≤ h` 규칙의 그 요소 크기) · 변수가 Δ 를 주면 그 값.
 - 적용 — 절점 변위 = Σᵢ (valueᵢ − baselineᵢ) / deltaᵢ × fieldᵢ. 값이 `valid` 밖이면 거절한다. 품질 관문(뒤집힘)은 지금 이월 적용과 같다. DynaForge 는 기저 적용(DF-RL4)과
-  덱 변수(DF-RL5)를 **C++ op 하나**로 짓는다 — 기준 덱을 한 번 읽어 후보 N 개 · 번호 그대로 검사 · 같은 품질 관문 · CLI SIF 에서도 같은 op. 나눠 쓴 절점은 `follow` 로
+  덱 변수(DF-RL5)를 **C++ op 하나**(`deck_variants` — v1.7 이름 확정 · 짓기 전)로 짓는다 — 기준 덱을 한 번 읽어 후보 N 개 · 번호 그대로 검사 · 같은 품질 관문 · CLI SIF 에서도 같은 op. 나눠 쓴 절점은 `follow` 로
   돌고, 기저가 `pids` 밖 절점을 옮기면 거절한다.
 - 일괄 덱의 자리(DynaForge 결정) — 세션 안 파일 `variants/<일괄 열쇠 12>/<값 지문 12>.k`(새 파일 종류 variant · 같은 값 지문이면 다시 안 짓는다). 사람 · LLM · 연구가 고른
-  후보만 「후보를 세션으로 올리기」 연산으로 자식 세션이 된다(그때 `auto_changes` 한 줄).
+  후보만 「후보를 세션으로 올리기」 연산(`promote_variant` — v1.7 이름 확정 · 짓기 전)으로 자식 세션이 된다(그때 `auto_changes` 한 줄).
 - `valid` — 면 구성이 그대로이고 요소가 뒤집히지 않는 범위다. StepForge 는 범위 안 **다섯 점**(끝 둘 + 안쪽 셋 · 고르게)에서 설계안을 지어 보고, 다섯 점이 다 지난 가장 넓은
   이어진 구간을 `valid` 로 낸다(필렛이 사라지는 값처럼 면 구성은 끝점 사이에서 바뀔 수 있어 끝점 둘로는 모자란다). `nonlinearity` 는 Δ · 2Δ 변위장의 상대 차와 다섯 점의
   선형 예측 오차 최대(상대)를 함께 낸다. `valid` 는 **기준값을 품는** 구간이다. 판정은 기저 잡이 면 구성 · 뒤집힘 · 비선형도로 한다(이월의 `max_disp ≤ h` 규칙이 아니다 —
@@ -290,7 +293,8 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
  "proposals": [{"op": "fillet", "args": {"feature": "fillet#3", "radius_mm": 0.8}, "why": "<한 줄>", "est": {"mass_g": 0.1, "method": "first_order"}}]}
 ```
 
-- 핫스폿은 DynaForge 리포트 · pyKooCAE(KooD3plotReader 후처리)가 이 꼴로 낸다(DF-RL8 · PK-RL3).
+- 핫스폿은 DynaForge 리포트 · pyKooCAE(KooD3plotReader 후처리)가 이 꼴로 낸다(DF-RL8 · PK-RL3). DynaForge 는 이미 있는 도구 `report_hotspots` 에 이 꼴 보기
+  `view="contract"` 를 더한다(v1.7 이름 확정 — 지금 도구에는 view 칸이 없다).
 - **`deck` 은 허브가 채운다**(v1.6 — StepForge D-723) — `{step_forge_project, deck_id}`(deck_id 자리에 닫힘 지문 64 자도 받는다). 앱이 낸 덱 ref(DynaForge 세션 파일 따위)를
   그 덱의 StepForge 등록(허브 `dynaforge_deck_to_step_forge` 가 돌려준 deck_id — 닫힘 지문은 DynaForge 세션 파일의 sha256 과 `meta.includes`(출처 `modelmeta`)로도 셀 수
   있다)으로 바꿔 넣는다. 파일 경로가 오면 StepForge 가 한 줄로 거절한다.
@@ -372,4 +376,7 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   §8 기준 덱 칸(`deck` 묶음) · 여러 PID 는 한 변수 한 파일 · 셸 두께는 deck_param · Δ 기본 · §9 `deck` 은 허브가 `{step_forge_project, deck_id}` 로 채움 · 출력 `part` + `address` ·
   수정안 범위는 씨앗 규칙 상대 배수 · 질량 1차 근사(RL-D26). 같은 날 열린 물음 둘을 닫음(StepForge 답 — `valid` 는 v1 합의 그대로 · 여러 PID 는 한 변수 한 파일) ·
   후보 id 세부(float 글 · 경계 오차 · 고르기 타입)와 섞인 연구의 후보 → 설계안 표(허브 몫)를 더함(RL-D27).
+- v1.7(2026-12-16) — DynaForge 답: 연산 이름 확정(그쪽 사용자 확인 — `derive_session_from_carryover` `POST /sessions/{id}/derive` · `session_lineage` `GET /sessions/{id}/lineage` ·
+  `deck_variants` · `promote_variant` · `report_hotspots(view="contract")` — 앞 넷은 짓기 전) · 자리 변수는 지금 강체 옮김(`applyfold`)만, 간격 목표 · 맞대기는 `deck_variants` 첫 판에
+  (칸 꼴은 지을 때 회신)(RL-D28).
 

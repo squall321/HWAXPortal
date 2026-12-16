@@ -70,6 +70,8 @@
     - [ ] cae00 에서 그림자로 켜 묶인 세션 수 · `main_deck_ambiguous` 수 보기(엔진 `AUTO_PIPELINE_ENABLED` 도 켜야 한다 — 박스 결정)
   - [ ] 단계 짓기 — 앱 창구가 정해진 뒤. 정해진 것(12-12): StepForge 덱 등록 REST(사람 · 서비스 단언) · 이월 상태 `auto_changes.carryover` · DynaForge `links.step_forge` ·
         `deck_ready`(이미 있다). 남은 것: DynaForge 파생 연산 경로 · 서비스 계정 허락(파생 + **W1 덱 내려받기** — 12-12 더 청함) · 멱등 · 착지 값
+  - 12-16 DynaForge 답 — 이름 확정(`derive_session_from_carryover` `POST /sessions/{id}/derive` · `session_lineage` · `deck_variants` · `promote_variant` ·
+    `report_hotspots(view="contract")` — 앞 넷은 짓기 전) · 간격 목표 · 맞대기는 `deck_variants` 첫 판에(칸 꼴은 지을 때) → 계약 v1.7(RL-D28)
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다

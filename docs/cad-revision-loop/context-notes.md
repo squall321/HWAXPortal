@@ -236,3 +236,13 @@
 - (같은 날 덧붙임) pyKooCAE(pykoocae-53) 확인 — `part` · `address` 를 실제로 넣어 원장 · `status --view full` 에 그대로 남고 ask → tell 왕복 rc 0. 후보는 정의 칸을 다시 싣지
   않으니 허브의 후보 → 설계안 표는 원장에서 정의를 읽는다. 후보 id 셈을 공용으로 받았고 고정값 시험(`tests/test_study_candidate_id_contract.py` · main `808e8862`)을 넣었다 —
   포털이 사본에서 돌려 세 벡터 통과를 봤다. StepForge 구현 대조에도 같은 벡터를 쓴다(계약 §7).
+
+## RL-D28 (12-16) DynaForge 답 — 연산 이름 확정 · 간격 목표 · 맞대기는 deck_variants 첫 판에 · 계약 v1.7
+- DynaForge(kooremapper-4a) — ① 덱 변수 일괄(`deck_variants` · DF-RL5)은 아직 짓지 않았고 지금 자리 바꾸기는 강체 옮김(`applyfold`)뿐이라 간격 목표 · 맞대기는 받지 않는다 ②
+  그쪽 사용자 결정(12-14) — `deck_variants` 첫 판에 파트 옮김과 함께 간격 목표 · 맞대기를 넣는다(두 파트 사이 거리를 재어 옮길 거리를 구함) · 칸 꼴은 지을 때 §7 표에 맞춰 회신
+  ③ §8 v1.6 은 적어 두었고 StepForge 기저 첫 표본을 받았으며 SF-RL6 중간 정책 · 레시피 낱말은 StepForge 에 직접 답했다(review 로 내린 줄은 그 줄만 skipped · 변위장 없는 morph 는
+  계획 전체 거절 · 덱 반쪽도 같은 뜻은 같은 낱말) ④ 이름 확정(그쪽 사용자 확인) — `derive_session_from_carryover`(`POST /sessions/{id}/derive`) · `session_lineage`
+  (`GET /sessions/{id}/lineage` · 칸 `sessions.derived_from`) · `deck_variants` · `promote_variant` · `report_hotspots` 의 `view="contract"`.
+- 포털이 DynaForge main(`f966868e`)을 훑어 본 것 — 앞 넷은 아직 코드에 없고(이름만 확정 · 짓기 전), `report_hotspots` 는 이미 있는 도구라 `view` 칸만 새로 붙는다. 계약에는 그
+  구분을 살려 적었다(「짓기 전」).
+- 허브에 닿는 것 — W2(HB-RL2)는 `derive_session_from_carryover` 로 부르게 된다(요청 꼴 · 서비스 허락 · 멱등은 착지 때). 간격 목표 · 맞대기 변수는 그 전에는 내지 않는다(§7).
