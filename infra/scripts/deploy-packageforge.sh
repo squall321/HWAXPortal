@@ -14,10 +14,17 @@ if [ ! -e "$repo/.git" ]; then
 fi
 cd "$repo"
 # 운영자가 수정한 브랜치와 파일은 덮어쓰지 않는다.
+# Git은 기본적으로 무시 목록에 있는 파일도 병합 중 덮어쓸 수 있다.
+check_data_path() {
+  local tracked
+  tracked="$(git ls-tree --name-only "$1" -- .data)" || return 1
+  [ -z "$tracked" ] || { echo "PackageForge 운영 데이터 경로가 Git에 포함돼 갱신을 중단합니다." >&2; return 1; }
+}
 if ! { [ "$(git branch --show-current)" = main ] &&
        git diff --quiet HEAD -- &&
        git fetch --quiet origin refs/heads/main &&
-       git merge --ff-only FETCH_HEAD &&
+       check_data_path HEAD && check_data_path FETCH_HEAD &&
+       git merge --ff-only --no-overwrite-ignore FETCH_HEAD &&
        [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ]; }; then
   echo "PackageForge main의 원격 접근 권한, 로컬 변경 및 분기 여부를 확인하세요." >&2
   exit 3

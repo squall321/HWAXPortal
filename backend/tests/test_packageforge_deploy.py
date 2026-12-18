@@ -159,6 +159,20 @@ def test_deploy_script_updates_local_checkout_only_by_fast_forward(tmp_path):
     assert git(app, "rev-parse", "HEAD") == first
     assert trace.read_text() == "v1-stub\n"
 
+    # 무시 목록에 있는 운영 파일을 원격 커밋이 추적해도 체크아웃과 서비스는 그대로 둔다.
+    db = app / ".data/packageforge.sqlite3"
+    db.parent.mkdir()
+    db.write_bytes(b"registered")
+    (app / ".git/info/exclude").write_text(".data/\n")
+    (source / ".data").mkdir()
+    (source / ".data/packageforge.sqlite3").write_bytes(b"replacement")
+    git(source, "add", "-f", ".data")
+    publish("unsafe")
+    deploy(expected=3)
+    assert git(app, "rev-parse", "HEAD") == first
+    assert db.read_bytes() == b"registered" and trace.read_text() == "v1-stub\n"
+    git(source, "rm", "--cached", ".data/packageforge.sqlite3")
+
     second = publish("v2")
     deploy(NO_RESTART="1")
     assert git(app, "rev-parse", "HEAD") == first
