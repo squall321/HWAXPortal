@@ -24,6 +24,7 @@
         "관계·접촉 — detect 잡 뒤 list_interfaces·interface_summary·part_relations, 확정은 set_interface·confirm_interfaces, 미리보기는 contact_preview.",
         "메시·덱 — mesh_size_advice·mesh_forecast → run_job(mesh|pipeline) → mesh_report·remesh_parts → check_deck·list_artifacts.",
         "물성 연결 — material_sources·material_lookup·resolve_materials·register_materials.",
+        "개정 이월·설계 반복 — carryover_state·carryover_report 로 새 판의 이월을 보고, design_variables → save_design_space → run_job(variant_batch) → variant_batch_result 로 설계안을 한 번에 짓고, 해석 핫스폿은 hotspot_proposals 로 CAD 피처·수정안에 잇는다.",
         "온톨로지 — 미리 보기는 onto_link·onto_put·onto_define(dry_run=true), 적용은 rest_call(site=step-forge, method=POST, path=/api/onto-link·/api/onto-put·/api/onto-define, body 는 미리 보기와 같은 인자에 dry_run=false)이다. 채우기 잡은 path=/api/onto-fill(body {rules, projects, dry_run})로 건다. 그 사람 명의로 들어가고 확인 카드가 선다."
       ],
       "workflow": [
@@ -52,8 +53,8 @@
         "onto_link·onto_put·onto_define 과 채우기 잡(onto_fill)을 MCP 로 적용하면 identity_refused 다. 적용과 후보 확정 · 거절(op confirm·reject)은 rest_call 로만 한다(포털 docs/core-link CK-3)."
       ],
       "key_tools": ["list_projects", "get_project_meta", "measurement_guide", "job_params_guide", "part_info", "find_parts", "inspect_report", "heaxstep_forge_job_status", "heaxstep_forge_list_jobs", "upload_instructions"],
-      "writes": ["intake", "create_project", "run_job", "set_project_meta", "set_part_metadata", "rename_part", "apply_naming_rules", "set_file_transform", "transform_instance", "remove_part", "set_part_rules", "set_joint", "set_interface", "confirm_interfaces", "mesh_size_advice", "remesh_parts", "export_step", "export_sidecar", "export_part_fragment", "extract_surface_to_cad", "build_cavity", "shape_op", "align_image_to_geometry", "region_mask_transfer", "record_part_lineage", "record_dimension", "apply_dimension", "set_risk_verdict", "register_materials", "register_materials_csv", "heaxstep_forge_register_material", "run_recipe", "set_revision", "save_fill_rule", "link_plm_tasks", "save_role_pairs", "job_subscribe", "export_part_step", "save_part_stack", "register_deck", "save_modeling_recipe", "resolve_carryover_review"],
-      "confirm": ["delete_project", "forget_dimension", "upload_step", "import_archive", "heaxstep_forge_cancel_job", "set_admin", "save_failure_mode", "save_recipe", "retire_deck"],
+      "writes": ["intake", "create_project", "run_job", "set_project_meta", "set_part_metadata", "rename_part", "apply_naming_rules", "set_file_transform", "transform_instance", "remove_part", "set_part_rules", "set_joint", "set_interface", "confirm_interfaces", "mesh_size_advice", "remesh_parts", "export_step", "export_sidecar", "export_part_fragment", "extract_surface_to_cad", "build_cavity", "shape_op", "align_image_to_geometry", "region_mask_transfer", "record_part_lineage", "record_dimension", "apply_dimension", "set_risk_verdict", "register_materials", "register_materials_csv", "heaxstep_forge_register_material", "run_recipe", "set_revision", "save_fill_rule", "link_plm_tasks", "save_role_pairs", "job_subscribe", "export_part_step", "save_part_stack", "register_deck", "save_modeling_recipe", "resolve_carryover_review", "save_design_space"],
+      "confirm": ["delete_project", "forget_dimension", "upload_step", "import_archive", "heaxstep_forge_cancel_job", "set_admin", "save_failure_mode", "save_recipe", "retire_deck", "save_proposal_rule"],
       "unlisted_writes": {
         "tools": ["onto_define", "onto_link", "onto_put"],
         "why": "적용은 포털 신원 길(REST)에서만 받아 게이트웨이로는 늘 미리보기다 — 목록에 넣으면 미리보기마다 확인 카드가 선다(docs/request-1030 C-30), 챗의 적용은 쓰기 rest_call 이라 늘 카드다(docs/core-link CK-3)"
@@ -198,8 +199,8 @@
         "report_part_series 는 다운샘플이다 — 원본 점 수와 함께 전한다."
       ],
       "key_tools": ["list_operations", "describe_operation", "run_operation", "heaxkooremapper_mcp_get_job", "list_sessions", "report_facets", "find_reports", "report_summary", "report_worst_cases", "report_part_risk"],
-      "writes": ["create_session", "upload_kfile", "run_operation", "update_session", "ingest_report", "update_report_meta", "attach_report_scenario", "publish_report_to_datahub", "recipe_propose", "heaxkooremapper_mcp_recipe_run", "attach_cad", "attach_cae_package", "attach_render", "confirm_task_alias", "save_result_to_path", "set_report_revision", "upload_local_path", "create_campaign", "ingest_campaign_manifest", "set_campaign_health_thresholds", "set_campaign_required_extractions", "set_campaign_part_groups", "set_campaign_criteria", "set_campaign_sites", "import_part_map", "set_campaign_pair_rule", "set_campaign_frame_offset", "rename_session_part", "build_report_bundle", "recipe_evaluate", "update_campaign"],
-      "confirm": ["delete_session", "delete_file", "delete_report", "heaxkooremapper_mcp_cancel_job", "recipe_register", "remove_task_alias", "unlink_report_revision", "clear_report_unlink", "recipe_deprecate", "delete_campaign"],
+      "writes": ["create_session", "upload_kfile", "run_operation", "update_session", "ingest_report", "update_report_meta", "attach_report_scenario", "publish_report_to_datahub", "recipe_propose", "heaxkooremapper_mcp_recipe_run", "attach_cad", "attach_cae_package", "attach_render", "confirm_task_alias", "save_result_to_path", "set_report_revision", "upload_local_path", "create_campaign", "ingest_campaign_manifest", "set_campaign_health_thresholds", "set_campaign_required_extractions", "set_campaign_part_groups", "set_campaign_criteria", "set_campaign_sites", "import_part_map", "set_campaign_pair_rule", "set_campaign_frame_offset", "rename_session_part", "build_report_bundle", "recipe_evaluate"],
+      "confirm": ["delete_session", "delete_file", "delete_report", "heaxkooremapper_mcp_cancel_job", "recipe_register", "remove_task_alias", "unlink_report_revision", "clear_report_unlink", "recipe_deprecate"],
       "unlisted_writes": {
         "tools": ["mesh_surface_figure", "mesh_section_figure", "mesh_stack_diagram"],
         "why": "그림 도구 — 세션에 잡 · 산출 파일을 남기지만(앱 표지 readOnlyHint=False · destructiveHint=False) 덱을 보려고 부르는 도구라 확인 카드를 세우지 않는다(AIDataHub 작도 도구 · StepForge 단면 그림과 같은 판단). 앱의 길 안내(R2 guide.json)는 쓰기로 적고, 개인 Claude 목적 표는 그대로 확인할 쓰기로 싣는다(12-03)"
@@ -209,6 +210,39 @@
         "최근 전각도 낙하 리포트에서 최악 방향 5개 알려줘",
         "배터리 파트가 가장 위험한 낙하 각도는?",
         "DV1 과 DV2 리포트 파트별 최악 응력 비교해줘"
+      ],
+      "optional": [
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "update_campaign",
+          "writes": ["update_campaign"]
+        },
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "delete_campaign",
+          "confirm": ["delete_campaign"]
+        },
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "derive_session_from_carryover",
+          "can": [
+            "개정 이월 — 옮겨 둔 이월 묶음은 derive_session_from_carryover 로 새 세션을 파생하고 session_lineage 로 결과를 본다."
+          ],
+          "writes": ["derive_session_from_carryover"]
+        },
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "deck_variants",
+          "can": [
+            "후보 덱 — variant_candidates 로 고칠 수 있는 덱 변수를 보고 deck_variants 로 후보 덱을 한 번에 짓고, 고른 것만 promote_variant 로 세션에 올린다."
+          ],
+          "writes": ["deck_variants"]
+        },
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "promote_variant",
+          "writes": ["promote_variant"]
+        }
       ]
     },
     {

@@ -1318,10 +1318,10 @@ def test_StepForge_의_되돌릴_수_없는_치수_지우기는_confirm_에_있�
 # 시켰을 때만)다. 그래서 늘 카드였던 rename_part · remove_part · confirm_interfaces 는 시키면 나가고, upload_step · import_archive · save_recipe 는 늘 카드다.
 _SF_MCP = _ROOT.parent / "StepForge" / "app" / "mcp_server.py"
 _SF_CONFIRM = frozenset({"delete_project", "forget_dimension", "upload_step", "import_archive", "cancel_job", "set_admin",
-                         "save_failure_mode", "save_recipe", "retire_deck"})
+                         "save_failure_mode", "save_recipe", "retire_deck", "save_proposal_rule"})
 
 
-def test_HA29_StepForge_는_되돌리기_어려운_아홉만_confirm_이다():
+def test_HA29_StepForge_는_되돌리기_어려운_열만_confirm_이다():
     p = _one("he-cad-stepforge")["personas"][0]
     confirm = {_native(n, p["apps"]) for n in p["confirm"]}
     writes = {_native(n, p["apps"]) for n in p["writes"]}
@@ -1331,7 +1331,10 @@ def test_HA29_StepForge_는_되돌리기_어려운_아홉만_confirm_이다():
     # 11-23 MODIFY 둘(export_part_step — 파트 하나의 STEP 산출물 · save_part_stack — 층 장부 판, 덧붙이기만)을 더해 39(cae00 11-23 라운드 '목록 밖 쓰기')
     # 12-14 StepForge D-720 MODIFY 넷 — 덱 등록 · 레시피 저장 · 판정 기억(register_deck · save_modeling_recipe · resolve_carryover_review)은 writes 에 더해 42,
     # 덱 거두기(retire_deck — 되돌릴 수 없다)는 confirm 아홉째(docs/cad-revision-loop RL-D23)
-    assert not writes & confirm and len(writes) == len(p["writes"]) == 42, sorted(writes)
+    # 12-21 StepForge D-723 MODIFY 둘 — 설계 공간 저장(save_design_space — 판 덧붙이기 · 미리 보기 기본)은 writes 에 더해 43, 수정안 규칙 저장
+    # (save_proposal_rule — 되돌릴 수 없고 모두의 수정안이 읽는다)은 confirm 열째. hotspot_proposals 는 잡을 걸지만 읽기다(사용자 결정 12-18 — RL-D29)
+    assert not writes & confirm and len(writes) == len(p["writes"]) == 43, sorted(writes)
+    assert "save_design_space" in writes and "save_proposal_rule" in confirm and "hotspot_proposals" not in writes | confirm
     assert {"register_deck", "save_modeling_recipe", "resolve_carryover_review"} <= writes and "retire_deck" in confirm
     assert {"rename_part", "remove_part", "confirm_interfaces", "mesh_size_advice", "shape_op", "record_dimension", "save_fill_rule"} <= writes
     # 다른 앱과 겹치는 둘은 접두 별칭이다(dev /tools-map — ste · DynaForge 의 cancel_job, MaterialTwin 의 register_material)
@@ -1397,8 +1400,35 @@ def test_L23_DynaForge_캠페인_쓰기는_writes_에_있다():
     p = _one("he-sim-dynaforge")["personas"][0]
     assert _DF_L23 | {"build_report_bundle", "recipe_evaluate"} <= set(p["writes"]), sorted(_DF_L23 - set(p["writes"]))
     assert not set(p["writes"]) & set(p["confirm"])
-    # 12-14 DynaForge 큰 판(도구 130 → 135 · 그쪽 §1-25) — 캠페인 고치기는 writes, 캠페인 지우기는 confirm(지우기 — 규칙대로)
-    assert "update_campaign" in p["writes"] and "delete_campaign" in p["confirm"]
+
+
+# 12-14 큰 판(130 → 135)과 12-20 판(135 → 140)의 새 쓰기 다섯. 운영 노드의 DynaForge 는 사람이 올려 update-all 보다 늦을 수 있다 — 필수 칸에 두면 그동안
+# '이 앱에 없는 도구' 로 운영자 모두의 동기화가 멈추므로, 도구마다 있을 때만 붙는 선택 칸(needs_tool)에 둔다(docs/cad-revision-loop RL-D29).
+_DF_LATER = {"update_campaign": "writes", "delete_campaign": "confirm", "derive_session_from_carryover": "writes",
+             "deck_variants": "writes", "promote_variant": "writes"}
+
+
+def test_DynaForge_운영_노드가_옛_판이어도_운영자를_만들고_새_판이면_새_쓰기가_붙는다():
+    sync = _sync()
+    one = _one("he-sim-dynaforge")
+    p = one["personas"][0]
+    assert not set(_DF_LATER) & {*p["writes"], *p["confirm"]}, "필수 칸에 두면 옛 판 노드에서 동기화가 통째로 멈춘다"
+    assert {o["needs_tool"]: next(f for f in ("writes", "confirm") if o.get(f) == [o["needs_tool"]]) for o in p["optional"]} == _DF_LATER
+    # 관문(에이전트서버 _confirm_lists)은 선택 칸을 늘 읽는다 — 지우기는 도구가 서는 순간 카드다
+    assert all(sync._gate_names(p).get(t) == t for t in _DF_LATER)
+    tm = _write_map("he-sim-dynaforge", set(_DF_LATER), set())
+    warns: list[str] = []
+    (new,), skipped, errors = sync.plan(one, tm, None, warns)
+    ask, sure = _state_lists(new["system_prompt"])
+    assert not errors and not skipped and not [w for w in warns if not w.startswith("○ ")], (errors, skipped, warns)
+    assert {t for t, f in _DF_LATER.items() if f == "writes"} <= set(ask) and "delete_campaign" in sure
+    assert "session_lineage" in new["system_prompt"] and not {"session_lineage", "variant_candidates"} & {*ask, *sure}, "계보 · 변수 후보는 읽기다"
+    for t in _DF_LATER:
+        tm["map"].pop(t)
+    notes: list[str] = []
+    (old,), skipped, errors = sync.plan(one, tm, notes)
+    assert not errors and not skipped and len(notes) == 1 and all(t in notes[0] for t in _DF_LATER), (errors, skipped, notes)
+    assert not [t for t in (*_DF_LATER, "session_lineage", "variant_candidates") if t in old["system_prompt"]], "없는 도구를 프롬프트가 말하지 않는다"
 
 
 @pytest.mark.parametrize(("key", "added", "left"), [("he-sim-dynaforge", _DF_L23, set()), ("he-cad-stepforge", _SF_L23, _SF_PORTAL_ONLY)])
