@@ -43,14 +43,16 @@ def test_모든_포털_타일이_어느_플랫폼에든_속한다():
 
 
 # 코어 허브 — cae00 박스 권한표(access.local.yaml)의 `>>> hwax-batch` 블록이 플랫폼으로 묶는다(docs/ext-connect/request.md 1-2).
-# 추적 표에는 없어 오버레이가 없는 박스(dev)에서는 이 대조를 할 수 없다 — 오버레이가 있는 박스에서는 그 표로 그대로 본다(HP-20).
+# 추적 표에는 없어 그 블록이 없는 박스(dev)에서는 이 대조를 할 수 없다 — 블록이 있는 박스에서는 그 표로 그대로 본다(HP-20).
+# 오버레이 파일이 있나로 가르지 않는다 — 12-15 부터 dev 에도 PackageForge 만 적은 오버레이가 있어 거짓 실패했다. 코어 허브를 하나라도 적었나로 가른다.
 _BOX_GATED = frozenset({"rootdesigndatahub", "failuretrace", "caegroupdatahub"})
 
 
 def test_HE팀_페르소나_앱이_모두_플랫폼에_속한다():
     pol = _policy()
     spec = json.loads((_ROOT / "infra" / "personas" / "he-team.json").read_text(encoding="utf-8"))
-    overlay = (_BACKEND / "config" / "access.local.yaml").exists()
+    local = _BACKEND / "config" / "access.local.yaml"
+    overlay = local.exists() and any(a in local.read_text(encoding="utf-8") for a in _BOX_GATED)
     for p in spec["personas"]:
         apps = p["apps"] if overlay else [a for a in p["apps"] if a not in _BOX_GATED]
         if apps:
