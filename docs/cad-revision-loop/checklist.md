@@ -44,8 +44,12 @@
   - [x] W2 이월 상태 받는 길 — **받음**: StepForge `auto_changes` 줄의 `carryover: [{deck_id, plan_key, state, review}]`(inputs 밖 · 칸 자리 · 상한은 SF-RL2 착지 때)(RL-D21)
   - [x] `ready.parsed` 고침(SF-RL2) 착지 알림 — 자동 파이프라인의 StepForge `parsed` 준비 키도 함께 산다(12-14 — 「지금 올린 STEP 으로 트리가 섰다」 · 계약 v1.4 §5)
 
+- [x] 세 앱 착지를 계약 v1.8 에(12-22) — StepForge `a91db715` · DynaForge 12-20 판 · pyKooCAE `8553eef0` 를 코드로 읽음 · `owner` 낱말 `pykoocae` · 앞 계약 바로잡음 넷(RL-D29)
+  - [x] 받은 편지함 `2026-12-22` · HE팀 운영자(StepForge 쓰기 하나 · 확인 하나 · DynaForge 쓰기 셋) · `hotspot_proposals` 읽기(사용자 결정 12-18)
+
 ## 허브 몫(앱 꼴이 정해진 뒤)
 - [ ] HB-RL1 파일 옮기기 도구 둘(DynaForge 세션 덱 → StepForge 덱 등록 · StepForge 이월 묶음 → DynaForge 파생 세션)
+  - [x] 12-22 HB-RL1a 의 답이 파생 연산(`derive_session_from_carryover`)을 다음 부름으로 · `file_ids` 는 건너뛴 파일까지(게이트웨이 `ce869c2` · RL-D29)
   - [x] HB-RL1a StepForge → DynaForge 세션 `artifact_to_dynaforge_session`(12-12 · 사용자 「ㄱㄱ」) — 이월 묶음(plan · field · fragment · section)을
         `carryover/<열쇠>/` 한 폴더로 · 그 밖의 산출물은 items · 그 사람 명의(StepForge MCP 조각 받기 + DynaForge REST per_user) · sha256 대조 · 같은 바이트는
         건너뜀 · 다른 바이트는 하나도 안 올림 · 게이트웨이 `d680e90` · 시험 21 · 변이 열 붉음 · 전체 1,449 · dev 재기동(02:54 UTC · 지도에 있음)(RL-D13)
@@ -72,6 +76,9 @@
         `deck_ready`(이미 있다). 남은 것: DynaForge 파생 연산 경로 · 서비스 계정 허락(파생 + **W1 덱 내려받기** — 12-12 더 청함) · 멱등 · 착지 값
   - 12-16 DynaForge 답 — 이름 확정(`derive_session_from_carryover` `POST /sessions/{id}/derive` · `session_lineage` · `deck_variants` · `promote_variant` ·
     `report_hotspots(view="contract")` — 앞 넷은 짓기 전) · 간격 목표 · 맞대기는 `deck_variants` 첫 판에(칸 꼴은 지을 때) → 계약 v1.7(RL-D28)
+  - [x] 막던 것 풀림(12-22) — DynaForge 12-20 판이 파생 연산 · 멱등 · 서비스 신원의 묶인 세션 파일 읽기를 냈다 → 계약 v1.8 §5(RL-D29)
+  - [ ] W1 앞의 막힘 — 세션 주인을 서비스 신원으로 아는 길이 DynaForge 에 없다 · 좁은 읽기 하나를 청함(RL-D31)
+  - [ ] W1 실제 등록(서비스 신원 — DynaForge 내려받기 → StepForge 덱 등록) · [ ] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다)
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다
@@ -80,7 +87,9 @@
 - [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref)
   - [ ] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기(계약 v1.6 — 앱이 낸 덱 ref → 그 덱의 StepForge 등록 · 닫힘 지문은 DynaForge 파일 sha256 +
         `meta.includes`(출처 modelmeta)로도 셈) — StepForge 물결 A(SF-RL10) 착지 뒤
-  - [ ] HB-RL3 「설계 반복」 묶음 도구 이름 — StepForge 가 물결 A 착지 때 준다
+  - [x] HB-RL3 「설계 반복」 묶음 — 새 목적 둘 `design-hotspot-fix` · `design-variants`, 이월 묶음에 파생 · 계보(게이트웨이 `ce869c2` · RL-D29)
+  - [ ] 핫스폿은 `elem` 이 있는 줄만 넘기기 · 없는 줄은 「자리 확인 안 됨」(RL-D30) · DynaForge 에 자리 틀을 물음
+  - [ ] 기저로 고른 최선은 그 값의 `cad_op` 설계안으로 한 번 다시 지어 확인(`nonlinearity` 는 값만이라 막는 자리가 없다 — 계약 v1.8 §8)
   - [ ] 섞인 연구(cad_op + deck_param)의 후보 id → 설계안 id(+ 덱 ref) 표를 허브가 쥐기(계약 v1.6 §7 — 설계안 id 는 cad_op 만이라 후보 id 와 다르다)
 
 ## 받아들이기

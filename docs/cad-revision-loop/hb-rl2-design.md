@@ -45,10 +45,10 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 |---|---|---|
 | StepForge | 덱 등록에 허브가 바이트를 넣는 REST(multipart · 주 덱 + 인클루드 상대 경로 · 단언 머리로 주체) | W1. **착지 12-14(D-720 · main `42a72dc1`) — 사람 · 서비스 단언 둘 다 처음 등록과 같은 바이트의 되살림을 받는다**(서비스로 못 하는 것은 거두기 · 목록 GET — RL-D24). 그 앞 기록 — StepForge D-720(12-12 SF-RL P1 계획)이 이 꼴 그대로 받기로 정함 — 사람 · **서비스 단언 둘 다**(D2 · `SERVICE_WORK` 에 일 하나) · OpenAPI 에 남김 · 덱 등록도 이월 걸기 자리. 허브 도구 HB-RL1b(`a090ba6` · 닫힘 규칙 `1a369f7`) — 착지 값은 SF-RL1 뒤 대조 |
 | StepForge | 이월 계획이 서면 그 과제가 `auto_changes` 에 다시 나오고, 줄에 덱마다 `{deck_id, plan_key, state, review}` 를 싣기(또는 준비 키) | W2 — 과제마다 이월 상태를 박자마다 묻지 않고 지금 커서 하나로 받는다. **착지 12-14 — 칸 확정(`inputs` · `ready` 밖 · 등록 덱만 · 네 키 늘 · 끝나기 전 null — 계약 v1.4 §5)**. **StepForge 받음(12-12 답)** — 새 판 과제의 이월 계획 상태가 바뀌면 그 과제가 다시 나오고 줄에 `carryover: [{deck_id, plan_key, state, review}]`(state queued · running · done · failed · blocked)를 싣는다 · `inputs` 밖이라 입력 지문은 안 바뀐다 · 칸 자리 · 상한은 SF-RL2 착지 때. `carryover_state`(≤ 300자)는 LLM 용으로 따로 남는다 |
-| DynaForge | 파생 연산의 REST 경로 · 요청 꼴 · 답 칸 | W2. 12-12 청함 · **이름 · 경로 확정 12-16** — `derive_session_from_carryover`(`POST /sessions/{id}/derive`) · 계보 읽기 `session_lineage`(`GET /sessions/{id}/lineage`) — 요청 꼴 · 답 칸 · 서비스 허락 · 멱등은 지을 때(계약 v1.7) |
-| DynaForge | 서비스 계정으로 부를 때의 허락(그 연산에 한해 모든 세션을 읽고 파생 · 주인은 앞 세션 그대로) **+ W1 — StepForge 개정에 묶인 세션(`links.step_forge`)의 덱 · 인클루드 파일을 서비스 신원으로 내려받기** | 자동 사슬은 서비스 신원이다. 파생은 12-12 청함 · 내려받기는 12-12 더 청함(W1 은 사람 명의 도구 HB-RL1b 와 같은 셈을 서비스 신원으로 한다 — 앱 시야 규칙은 DynaForge 가 정한다) |
+| DynaForge | 파생 연산의 REST 경로 · 요청 꼴 · 답 칸 | W2. 12-12 청함 · **이름 · 경로 확정 12-16** — `derive_session_from_carryover`(`POST /sessions/{id}/derive`) · 계보 읽기 `session_lineage`(`GET /sessions/{id}/lineage`). **착지 12-20** — 요청 꼴 · 거절 낱말 · 멱등은 계약 v1.8 §5 |
+| DynaForge | 서비스 계정으로 부를 때의 허락(그 연산에 한해 모든 세션을 읽고 파생 · 주인은 앞 세션 그대로) **+ W1 — StepForge 개정에 묶인 세션(`links.step_forge`)의 덱 · 인클루드 파일을 서비스 신원으로 내려받기** | 자동 사슬은 서비스 신원이다. 파생은 12-12 청함 · 내려받기는 12-12 더 청함(W1 은 사람 명의 도구 HB-RL1b 와 같은 셈을 서비스 신원으로 한다 — 앱 시야 규칙은 DynaForge 가 정한다). **착지 12-20** — 둘 다 `linked_cad.project_id` 가 있는 세션에서만 |
 | DynaForge | ~~`auto_changes` 줄의 `refs` 에 묶인 StepForge 과제~~ — **이미 있다**: 줄의 `links.step_forge`(= `linked_cad.project_id` — `modules/auto/services.py` `links()` · AP-28) · 준비 키 `deck_ready`(세션 입력 덱이 하나) | W1 감지는 지금 꼴로 된다(포털은 지금 `links` 를 읽지 않고 버린다 — HB-RL2 가 읽는다) |
-| DynaForge | 파생 연산의 멱등 — 같은 (앞 세션, plan_key)면 앞 파생 세션을 돌려준다 | W2 를 다시 돌려도 세션이 늘지 않게 |
+| DynaForge | 파생 연산의 멱등 — 같은 (앞 세션, plan_key)면 앞 파생 세션을 돌려준다 | W2 를 다시 돌려도 세션이 늘지 않게. **착지 12-20** — 열쇠에 옵션 셋도 든다. 적용이 실패한 파생도 `created: false` 로 돌려주므로 성패는 `job_state` 로 읽는다 |
 
 ## 5. 신원 · 권한
 
@@ -75,7 +75,8 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 - 원장 `revision_follow`(절차 저장소 파일의 새 표 — 열쇠 (watch, session_id, sf_project)) · 창구 `GET /autopipe-api/revision-follow` · 상태 창구 `revision_follow` 칸 ·
   화면 절차 › 자동 「개정 따라가기」 표(20 줄 쪽).
 - 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` = off(기본) | shadow | click | auto — click · auto 는 앱 창구 착지 뒤에 짓는다. 적어도 shadow 로 돌고 note 가 그렇다고 말한다.
-- 아직 안 지은 것 — W1 실제 등록(DynaForge 서비스 신원 내려받기 허락 · StepForge SF-RL1 착지 뒤 — 게이트웨이 `dynaforge_deck_to_step_forge` 의 서비스 단언 길) ·
-  W2 전부(StepForge `auto_changes.carryover`(SF-RL2) · DynaForge 파생 연산 착지 뒤).
+- 아직 안 지은 것 — W1 실제 등록(게이트웨이 `dynaforge_deck_to_step_forge` 의 서비스 단언 길) · W2 전부. 기다리던 앱 창구는 12-20 에 섰고(RL-D29), 세션 주인을 아는 읽기 하나만 남았다(RL-D31).
+  - W1 이 믿는 `linked_cad` 는 세션 주인이 손으로도 적는 칸이다. 서비스 신원으로 그 과제에 덱을 등록하기 전에, 그 주인이 StepForge 를 쓸 수 있는 사람인지 보는 걸음을 둔다
+    (StepForge 는 과제마다의 시야가 없고 앱 단위 권한이라, 막지 않으면 권한 없는 사람이 남의 과제에 덱을 넣는 길이 된다). 다만 DynaForge 답에는 세션 주인이 없어 아직 지을 수 없다 — 청했다(RL-D31).
 - 그림자에서 드러날 것 — 인클루드가 `.k` 인 세션은 덱 꼴 입력이 여럿이라 `main_deck_ambiguous` 로 막힌다. 많으면 DynaForge 에 `auto_changes` 의 주 덱 표지(예 `ready.main_deck`
   또는 입력의 `main: true`)를 청한다 — cae00 그림자의 수를 보고 정한다(RL-D22).
