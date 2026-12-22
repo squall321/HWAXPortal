@@ -75,8 +75,8 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 - 원장 `revision_follow`(절차 저장소 파일의 새 표 — 열쇠 (watch, session_id, sf_project)) · 창구 `GET /autopipe-api/revision-follow` · 상태 창구 `revision_follow` 칸 ·
   화면 절차 › 자동 「개정 따라가기」 표(20 줄 쪽).
 - 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` = off(기본) | shadow | click | auto — click · auto 는 앱 창구 착지 뒤에 짓는다. 적어도 shadow 로 돌고 note 가 그렇다고 말한다.
-- 아직 안 지은 것 — W1 실제 등록(게이트웨이 `dynaforge_deck_to_step_forge` 의 서비스 단언 길) · W2 전부. 기다리던 앱 창구는 12-20 에 섰고(RL-D29), 세션 주인 읽기도 DynaForge main 에 섰다(12-22 `832db514` · 배포 전 · RL-D31). 비공개 세션은 저절로 등록하지 않는다(사용자 결정 12-22 · 막힘 `private_session` · RL-D32). 공개 범위 칸도 지어졌다(배포 전). 남은 것은 그 배포다.
+- 아직 안 지은 것 — W1 실제 등록(게이트웨이 `dynaforge_deck_to_step_forge` 의 서비스 단언 길) · W2 전부. 기다리던 앱 창구는 12-20 에 섰고(RL-D29), 세션 주인 읽기도 DynaForge main 에 섰다(12-22 `832db514` · 배포 전 · RL-D31). 비공개 세션은 저절로 등록하지 않는다(사용자 결정 12-22 · 막힘 `private_session` · RL-D32). 공개 범위 칸과 함께 12-22 판(`b15ca99e`)에 나왔다(12-23 확인). 남은 것은 허브가 주인 확인 걸음을 짓는 일과 팀 · 부서 공개 세션의 사용자 결정이다.
   - W1 이 믿는 `linked_cad` 는 세션 주인이 손으로도 적는 칸이다. 서비스 신원으로 그 과제에 덱을 등록하기 전에, 그 주인이 StepForge 를 쓸 수 있는 사람인지 보는 걸음을 둔다
-    (StepForge 는 과제마다의 시야가 없고 앱 단위 권한이라, 막지 않으면 권한 없는 사람이 남의 과제에 덱을 넣는 길이 된다). 주인은 `GET /sessions/{id}/owner` 로 읽는다(배포 뒤 · RL-D31).
+    (StepForge 는 과제마다의 시야가 없고 앱 단위 권한이라, 막지 않으면 권한 없는 사람이 남의 과제에 덱을 넣는 길이 된다). 주인은 `GET /sessions/{id}/owner` 로 읽는다(DynaForge 12-22 판부터 · RL-D31).
 - 그림자에서 드러날 것 — 인클루드가 `.k` 인 세션은 덱 꼴 입력이 여럿이라 `main_deck_ambiguous` 로 막힌다. 많으면 DynaForge 에 `auto_changes` 의 주 덱 표지(예 `ready.main_deck`
   또는 입력의 `main: true`)를 청한다 — cae00 그림자의 수를 보고 정한다(RL-D22).

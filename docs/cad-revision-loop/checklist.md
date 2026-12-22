@@ -47,7 +47,9 @@
 - [x] 세 앱 착지를 계약 v1.8 에(12-22) — StepForge `a91db715` · DynaForge 12-20 판 · pyKooCAE `8553eef0` 를 코드로 읽음 · `owner` 낱말 `pykoocae` · 앞 계약 바로잡음 넷(RL-D29)
   - [x] StepForge D-725(`81013fd7`) 착지를 계약 §8 · §9 와 받은 편지함에(12-22)
   - [x] StepForge D-726 · D-727(`a991ba3c`) 착지를 계약 §4 와 받은 편지함에(12-22)(RL-D33)
-  - [ ] DynaForge `2288dd9b`(핫스폿 자리 null · `derived_from.by` 뺌)가 나가면 §1 · §9 두 줄
+  - [x] DynaForge 12-22 판(`b15ca99e` — 핫스폿 자리 null · `derived_from.by` 뺌) 착지를 계약 §1 · §9 와 받은 편지함 `2026-12-23` 에(12-23)(RL-D34)
+  - [ ] StepForge 의 10절점 사면체 차례(매뉴얼과 다름) — 알림(12-23), 고친 판이 나오면 계약 §8 의 그 줄(RL-D34)
+  - [ ] pyKooCAE 의 같은 차례(질량 셈 `_TET10_SUB` · 거울 변환) — 그쪽이 확인함(12-23 · 그쪽 A265 · 고칠지는 그쪽 사용자), Pre v145 가 구워지면 편지함에(RL-D34)
   - [x] 받은 편지함 `2026-12-22` · HE팀 운영자(StepForge 쓰기 하나 · 확인 하나 · DynaForge 쓰기 셋) · `hotspot_proposals` 읽기(사용자 결정 12-18)
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
@@ -81,10 +83,10 @@
     `report_hotspots(view="contract")` — 앞 넷은 짓기 전) · 간격 목표 · 맞대기는 `deck_variants` 첫 판에(칸 꼴은 지을 때) → 계약 v1.7(RL-D28)
   - [x] 막던 것 풀림(12-22) — DynaForge 12-20 판이 파생 연산 · 멱등 · 서비스 신원의 묶인 세션 파일 읽기를 냈다 → 계약 v1.8 §5(RL-D29)
   - [x] W1 앞의 막힘 — 세션 주인을 서비스 신원으로 아는 길 · DynaForge 가 지음(12-22 main `832db514` · 배포 전)(RL-D31)
-  - [ ] 배포 알림 뒤 주인 확인 걸음 짓기(바로 앞에서 읽기 · 결과 낱말만 원장에 · 모르면 막음)(RL-D31)
+  - [ ] (막힘 풀림 12-23 — dev 에 `b15ca99e` 가 떠 있다) 주인 확인 걸음 짓기(바로 앞에서 읽기 · 결과 낱말만 원장에 · 모르면 막음)(RL-D31)
   - [x] 비공개 세션의 덱을 저절로 등록할지 — 사용자 결정 12-22 「비공개는 빼기」(RL-D32)
   - [x] DynaForge 주인 읽기에 공개 범위 칸 `visibility` — 지음(그쪽 가지 `integrate-1219` `13fa4e30` · main · 배포는 다음 판)(RL-D32)
-  - [ ] DynaForge 다음 판의 새 파트 접촉 칸(`added[].contacts` · `policy.new_part_contacts`) — 나갈 때 받는 목록으로 계약에
+  - [x] DynaForge 새 파트 접촉 칸(`added[].contacts` · `policy.new_part_contacts`) — 계약 §6(12-23). 자동 사슬은 `inherit` 를 켜지 않는다(RL-D34)
   - [ ] 팀 · 부서 공개 세션을 저절로 등록할지 — 실제 등록을 켜기 전에 사용자에게(RL-D32)
   - [ ] W1 실제 등록(서비스 신원 — DynaForge 내려받기 → StepForge 덱 등록) · [ ] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다)
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
