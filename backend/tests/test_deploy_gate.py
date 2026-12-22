@@ -628,7 +628,7 @@ def test_update_forges_opens_the_canonical_vocabulary():
     댈 수 있어야 하고, 그때는 베끼지 않고 위임해야 한다."""
     assert re.search(r"^\s*portal\)\s*if \[ \"\$BOX\" = cae00 \]", UPDATE_FORGES, re.M), \
         "portal 대상이 없다 — 가장 자주 쓰는 부분 갱신이다"
-    assert "mxwp|heax|aidh|signalforge) do_delegate" in UPDATE_FORGES, "정본 어휘가 안 열렸다"
+    assert "mxwp|heax|aidh|signalforge|packageforge) do_delegate" in UPDATE_FORGES, "정본 어휘가 안 열렸다"
     assert "dynaforge|kooremapper) do_dynaforge" in UPDATE_FORGES, "kooremapper 별칭이 없다"
     # 모르는 이름을 댔을 때 가능한 목록을 알려 줘야 한다(외우게 하지 않는다).
     assert "경량 표적 :" in UPDATE_FORGES and "정본 위임 :" in UPDATE_FORGES

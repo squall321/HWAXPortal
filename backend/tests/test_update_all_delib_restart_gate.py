@@ -278,9 +278,9 @@ DEAD = "http://127.0.0.1:9/health"
 
 
 def _deploy_common() -> str:
-    """지문·설정 읽기·묻는 함수 — lib 소싱 줄 바로 아래부터 포털 구획 앞까지(lib 는 하네스가 절대경로로 소싱한다)."""
+    """지문·설정 읽기·묻는 함수 — lib 소싱 줄 바로 아래부터 PackageForge 구획 앞까지(lib 는 하네스가 절대경로로 소싱한다)."""
     i = DEPLOY.index('HWAX_RESTART_STATE_DIR="${HWAX_RESTART_STATE_DIR:-')
-    return DEPLOY[i:DEPLOY.index("# ── 1. Portal (the hub)", i)]
+    return DEPLOY[i:DEPLOY.index("\n_pf_rc=\n", i) + 1]      # 포털 앞의 PackageForge 구획은 싣지 않는다 — 실으면 하네스가 그 배포까지 돌린다
 
 
 def _portal_block() -> str:

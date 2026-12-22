@@ -243,7 +243,7 @@ _SF_API, _SF_WEB, _AGENT_HEALTH = "http://127.0.0.1:18000/health", "http://127.0
 
 def _deploy_common() -> str:
     i = DEPLOY.index('HWAX_RESTART_STATE_DIR="${HWAX_RESTART_STATE_DIR:-')
-    return DEPLOY[i:DEPLOY.index("# ── 1. Portal (the hub)", i)]
+    return DEPLOY[i:DEPLOY.index("\n_pf_rc=\n", i) + 1]      # 포털 앞의 PackageForge 구획은 싣지 않는다 — 실으면 하네스가 그 배포까지 돌린다
 
 
 def _sf_block() -> str:
