@@ -117,6 +117,9 @@
 - **상황 서명**(StepForge 정의) — `mapping`(`1:1` · `merged` · `split` · `new` · `gone`) × `change`(이월 처리 근거 낱말 — `identical` · `rigid` · `morph` · `faces_changed` ·
   `feature_removed` · `approx` · 파트 짝의 사람 확정은 `pair`) × `bucket`(바뀐 크기 ÷ 파트 대각선 — `<0.5%` · `0.5–2%` · `2–10%` · `≥10%` · 강체면 옮김 크기로 같은 셈).
   셋이 다 같아야 그 판정을 쓴다. 판정마다 그때의 이월 열쇠 · `by` · `reused` 를 남긴다.
+- **나눈 반쪽의 힌트 `split_from`**(12-22 — StepForge D-726) — 설계안의 `split_body` 가 낳은 새 반쪽에 원래 파트의 노드 경로를 싣는다(`match_parts_across` 의 `only_b[]` · `part_history` 의
+  `links[]` · `carryover_report` 의 `added[]` · 요약 글 「new part · split from <파트>」). **짝이 아니라 힌트다** — 새 반쪽은 그대로 `add` 줄이고 남은 반쪽이 원래 파트와 짝이다.
+  `plan.json` 에는 없어 DynaForge 는 받지 않는다. 반쪽이 없으면 칸도 없다. 앞서 지은 이월 보고서에는 생기지 않는다(설계안을 다시 짓고 이월 잡을 다시 돌린다).
 - `by` — `human` · `llm` · `rule`. 누가 했는지(이메일)는 앱 안의 감사 칸에만 둔다.
 - 주인 — 이월 판정은 StepForge(SF-RL4), 재결속 · 연결 판정은 DynaForge(DF-RL2 · DF-RL3 — DynaForge DB 표 하나 · 판째 · 지우지 않고 은퇴 · 열쇠 = StepForge 계보
   열쇠 + 덱 PID + 상황 서명). 사람이 고치거나 은퇴시킬 수 있다.
@@ -182,7 +185,7 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 - **세션 주인 읽기**(12-22 — DynaForge main `832db514` · 그쪽 사용자 결정 「좁게 연다」 · **배포 전**) — `GET /api/v1/sessions/{id}/owner` → 봉투 `data` 에
   `{"session_id", "owner": {"email"}}`. 자동 서비스 계정이 `linked_cad.project_id` 가 있는 세션을 읽을 때만 200 이고 그 밖은 까닭을 가르지 않는 404 다(주인 자신도). MCP · 목록 ·
   계보 · `auto_changes` 에는 없다. 허브는 **주인이 StepForge 를 쓸 수 있는지 판정하는 데만** 쓰고 이메일은 원장 · 봉투 · 화면 · 로그에 남기지 않는다. 404 는 「주인 모름」 이고 닫힌
-  쪽이다(등록 · 파생하지 않는다). 읽을 때마다 DynaForge 가 부른 계정과 세션 id 를 로그에 남긴다.
+  쪽이다(등록 · 파생하지 않는다). 공개 범위 칸 `visibility` 를 더 청했다 — 비공개(`private`) 세션과 칸이 없는 답은 저절로 등록하지 않는다(사용자 결정 12-22 · RL-D32). 읽을 때마다 DynaForge 가 부른 계정과 세션 id 를 로그에 남긴다.
 - **파생 연산의 착지 꼴**(v1.8 — DynaForge 12-20 판 · 단계 4)
   - 꼴 둘 — ① multipart(`plan` · `files[]` · `linked_cad` JSON 글 · `dev_rev` · `name` · `rebind` · `rebind_tol` · `shared_nodes`) ② JSON `{bundle_session_id, bundle_file_ids, …}` —
     묶음이 이미 올라간 세션 파일을 id 로 가리킨다. MCP 도구는 ②다. 게이트웨이 `artifact_to_dynaforge_session` 의 답이 `file_ids` 와 다음 부름(`next`)을 ② 꼴로 낸다(`ce869c2`).
@@ -462,5 +465,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   맞대기 `gap`) · 평가의 재현 칸 · §8 머리 칸 · **`nonlinearity` 는 값만**(앞 판의 「비선형도로 판정」 을 바로잡음) · 일괄 덱 보고 · §9 받는 꼴 · DynaForge 자리 틀 주의 · §10
   걸음 꼴(RL-D29 · RL-D30).
   - 같은 날 고침 — StepForge D-725(코드 `81013fd7`) 착지: §8 `valid` 가 요소 품질 관문까지 본다 · `points[].state` `low_quality` · 기저 열쇠에 관문 판 · §9 요약의 `located_by_xyz`.
-  - 같은 날 더함 — §5 세션 주인 읽기(DynaForge `832db514` · 배포 전 · RL-D31).
+  - 같은 날 더함 — §5 세션 주인 읽기(DynaForge `832db514` · 배포 전 · RL-D31) · §4 `split_from`(StepForge D-726 · `a991ba3c`).
 
