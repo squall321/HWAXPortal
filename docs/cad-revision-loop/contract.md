@@ -179,6 +179,10 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   시험이 서비스 단언으로 새 덱 201 · 자동 이월 잡 하나(행위자 `system:auto-pipeline`) · 같은 바이트 다시 200 `reused` · `same_input` 까지 봤다(RL-D24 — RL-D23 의 「처음 등록은 사람만」 을 바로잡음).
   남아 있던 DynaForge 쪽 허락은 v1.8 에서 섰다 — **서비스 계정은 `linked_cad.project_id` 가 있는 세션의 파일 목록 · 파일 하나 · inspect · 내려받기 넷을 공개 범위와
   상관없이 읽는다**(그쪽 사용자 결정 12-19). 세션 보기 · 쓰기 · 표면 · 단면은 넓히지 않았다. 묶이지 않은 세션은 그대로 안 보인다.
+- **세션 주인 읽기**(12-22 — DynaForge main `832db514` · 그쪽 사용자 결정 「좁게 연다」 · **배포 전**) — `GET /api/v1/sessions/{id}/owner` → 봉투 `data` 에
+  `{"session_id", "owner": {"email"}}`. 자동 서비스 계정이 `linked_cad.project_id` 가 있는 세션을 읽을 때만 200 이고 그 밖은 까닭을 가르지 않는 404 다(주인 자신도). MCP · 목록 ·
+  계보 · `auto_changes` 에는 없다. 허브는 **주인이 StepForge 를 쓸 수 있는지 판정하는 데만** 쓰고 이메일은 원장 · 봉투 · 화면 · 로그에 남기지 않는다. 404 는 「주인 모름」 이고 닫힌
+  쪽이다(등록 · 파생하지 않는다). 읽을 때마다 DynaForge 가 부른 계정과 세션 id 를 로그에 남긴다.
 - **파생 연산의 착지 꼴**(v1.8 — DynaForge 12-20 판 · 단계 4)
   - 꼴 둘 — ① multipart(`plan` · `files[]` · `linked_cad` JSON 글 · `dev_rev` · `name` · `rebind` · `rebind_tol` · `shared_nodes`) ② JSON `{bundle_session_id, bundle_file_ids, …}` —
     묶음이 이미 올라간 세션 파일을 id 로 가리킨다. MCP 도구는 ②다. 게이트웨이 `artifact_to_dynaforge_session` 의 답이 `file_ids` 와 다음 부름(`next`)을 ② 꼴로 낸다(`ce869c2`).
@@ -458,4 +462,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   맞대기 `gap`) · 평가의 재현 칸 · §8 머리 칸 · **`nonlinearity` 는 값만**(앞 판의 「비선형도로 판정」 을 바로잡음) · 일괄 덱 보고 · §9 받는 꼴 · DynaForge 자리 틀 주의 · §10
   걸음 꼴(RL-D29 · RL-D30).
   - 같은 날 고침 — StepForge D-725(코드 `81013fd7`) 착지: §8 `valid` 가 요소 품질 관문까지 본다 · `points[].state` `low_quality` · 기저 열쇠에 관문 판 · §9 요약의 `located_by_xyz`.
+  - 같은 날 더함 — §5 세션 주인 읽기(DynaForge `832db514` · 배포 전 · RL-D31).
 

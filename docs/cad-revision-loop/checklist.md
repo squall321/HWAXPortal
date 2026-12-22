@@ -79,7 +79,9 @@
   - 12-16 DynaForge 답 — 이름 확정(`derive_session_from_carryover` `POST /sessions/{id}/derive` · `session_lineage` · `deck_variants` · `promote_variant` ·
     `report_hotspots(view="contract")` — 앞 넷은 짓기 전) · 간격 목표 · 맞대기는 `deck_variants` 첫 판에(칸 꼴은 지을 때) → 계약 v1.7(RL-D28)
   - [x] 막던 것 풀림(12-22) — DynaForge 12-20 판이 파생 연산 · 멱등 · 서비스 신원의 묶인 세션 파일 읽기를 냈다 → 계약 v1.8 §5(RL-D29)
-  - [ ] W1 앞의 막힘 — 세션 주인을 서비스 신원으로 아는 길이 DynaForge 에 없다 · 좁은 읽기 하나를 청함(RL-D31)
+  - [x] W1 앞의 막힘 — 세션 주인을 서비스 신원으로 아는 길 · DynaForge 가 지음(12-22 main `832db514` · 배포 전)(RL-D31)
+  - [ ] 배포 알림 뒤 주인 확인 걸음 짓기(바로 앞에서 읽기 · 결과 낱말만 원장에 · 모르면 막음)(RL-D31)
+  - [ ] 비공개 세션의 덱을 저절로 등록할지 — 사용자 결정(RL-D32)
   - [ ] W1 실제 등록(서비스 신원 — DynaForge 내려받기 → StepForge 덱 등록) · [ ] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다)
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
