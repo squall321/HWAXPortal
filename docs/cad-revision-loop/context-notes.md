@@ -290,6 +290,9 @@
 - **DynaForge 의 답(12-22 · 그쪽 사용자 결정)** — main `2288dd9b` 에서 둘 다 고쳤다(포털이 코드로 확인 · 배포 전). `view="contract"` 의 `xyz_mm` 은 모든 줄에서 null + 까닭, `elem` 은 그대로, `frame` 은
   `initial` 그대로다(아니면 StepForge 가 요소 번호가 있는 줄까지 `frame_unknown` 으로 거절한다). 전각도 압축 리포트의 줄은 둘 다 null 이라 `no_location` 으로 거절되고 그것이 맞다. 덱 자리로 되돌리기는
   그쪽 다음 단계다. `derived_from.by` 는 DB 에만 남는다. 계약 §1 · §9 의 두 줄은 그 판이 나간 뒤 고치고, 그때까지 「`elem` 있는 줄만」 을 지킨다.
+- **D-725 착지(12-22)** — main `86351d3a`(코드 `81013fd7`). 포털이 `core/morph_basis.py` · `core/carryover_build.py` · `core/job_worker.py` 를 읽어 알림의 넷을 확인하고 §8 · §9 를 고쳤다.
+  알림에 없던 것 하나 — 같은 관문이 이월 변위장에도 걸려 모프로 지나가던 줄이 `review` 로 내려올 수 있다(편지함에 적음). 관문이 두 앱에서 같아져도 여러 기저를 더한 덱은 DynaForge 가 다시 재야
+  한다 — StepForge 는 변수 하나씩만 잰다.
 
 ## RL-D31 (12-22) W1 의 주인 확인 — 허브가 주인을 알 길이 아직 없다
 - 본 것 — 허브가 서비스 신원으로 읽는 DynaForge 답(`auto_changes` 줄 · 세션 상세 `SessionRead`)에는 세션 주인이 없다. 그래서 RL-D29 에 적은 「등록 전에 주인의 StepForge 권한을 본다」 는 지금

@@ -315,18 +315,23 @@ DynaForge 가 기저의 선형 결합을 덱에 더한다(DF-RL4).
 - **여러 PID**(v1.6) — 한 변수에 한 파일이다(PID 들 절점의 합집합 · 나눠 쓰는 절점은 한 번). 나눠 쓰는 절점이 PID 마다 다르게 움직이면 기저를 내지 않고 거절하며 그렇다고 말한다.
 - **셸 두께 변수는 기저로 받지 않는다**(v1.6) — `morph_basis` 가 아니라 DynaForge `deck_param` 을 가리킨다(두께는 절점을 옮겨 바꾸는 값이 아니다).
 - **Δ 기본값**(v1.6) — min(h/4, 범위 폭의 5%)(h 는 이월의 `max_disp ≤ h` 규칙의 그 요소 크기) · 변수가 Δ 를 주면 그 값.
-- 적용 — 절점 변위 = Σᵢ (valueᵢ − baselineᵢ) / deltaᵢ × fieldᵢ. 값이 `valid` 밖이면 거절한다. 품질 관문(새로 뒤집힘 · `min_ratio` < 0.2 · 처음부터 납작한 요소는 셈 밖 `quality.flat`)은 이월 적용의 `follow` 와 같은 함수다 — StepForge 가 통과시킨 기저도 여기서 거절될 수 있다. DynaForge 는 기저 적용(DF-RL4)과
+- 적용 — 절점 변위 = Σᵢ (valueᵢ − baselineᵢ) / deltaᵢ × fieldᵢ. 값이 `valid` 밖이면 거절한다. 품질 관문(새로 뒤집힘 · `min_ratio` < 0.2 · 처음부터 납작한 요소는 셈 밖 `quality.flat`)은 이월 적용의 `follow` 와 같은 함수다. StepForge 도 12-22 판(D-725)부터 같은 규칙으로 `valid` 를 잰다. 그래도 거절은 날 수 있다 — StepForge 는 변수 하나씩 · 다섯 점에서만 재고, 여기서는 여러 기저를 더한 덱을 잰다. DynaForge 는 기저 적용(DF-RL4)과
   덱 변수(DF-RL5)를 **C++ op 하나**(`deck_variants` — 12-20 착지)로 짓는다 — 기준 덱을 한 번 읽어 후보 N 개 · 번호 그대로 검사 · 같은 품질 관문 · CLI SIF 에서도 같은 op. 나눠 쓴 절점은 `follow` 로
   돌고, 기저가 `pids` 밖 절점을 옮기면 거절한다.
 - 일괄 덱의 자리(DynaForge 결정) — 세션 안 파일 `variants/<일괄 열쇠 12>/<값 지문 12>.k`(새 파일 종류 variant · 같은 값 지문이면 다시 안 짓는다). 사람 · LLM · 연구가 고른
   후보만 「후보를 세션으로 올리기」 연산(`promote_variant` — 12-20 착지 · `POST /sessions/{id}/variants/{file_id}/promote`)으로 자식 세션이 된다(그때 `auto_changes` 한 줄).
-- `valid` — 면 구성이 그대로이고 요소가 뒤집히지 않는 범위다. StepForge 는 범위 안 **다섯 점**(끝 둘 + 안쪽 셋 · 고르게)에서 설계안을 지어 보고, 다섯 점이 다 지난 가장 넓은
+- `valid` — 면 구성이 그대로이고 요소 품질 관문을 지나는 범위다(12-22 — StepForge D-725. 앞 판은 뒤집힘만 보았다). StepForge 는 범위 안 **다섯 점**(끝 둘 + 안쪽 셋 · 고르게)에서 설계안을 지어 보고, 다섯 점이 다 지난 가장 넓은
   이어진 구간을 `valid` 로 낸다(필렛이 사라지는 값처럼 면 구성은 끝점 사이에서 바뀔 수 있어 끝점 둘로는 모자란다). `nonlinearity` 는 Δ · 2Δ 변위장의 상대 차와 다섯 점의
   선형 예측 오차 최대(상대)를 함께 낸다. `valid` 는 **기준값을 품는** 구간이다. 판정은 기저 잡이 면 구성 · 뒤집힘 · 비선형도로 한다(이월의 `max_disp ≤ h` 규칙이 아니다 —
   v1.6 · 12-15 StepForge 확인: 계획서의 「−2Δ … 2Δ」 는 잘못 적은 것이었고 위 v1 합의가 그대로다).
-  **v1.8 바로잡음 — `nonlinearity` 는 값만 낸다.** 문턱이 없고 `valid` 를 좁히지 않는다. `valid` 는 면 구성과 선형 예측 자리에서의 뒤집힘 둘로만 정한다. DynaForge 도 후보마다
+  **v1.8 바로잡음 — `nonlinearity` 는 값만 낸다.** 문턱이 없고 `valid` 를 좁히지 않는다. `valid` 는 면 구성과 선형 예측 자리의 요소 품질 둘로만 정한다. DynaForge 도 후보마다
   보고에 싣기만 하고 거절 · 경고하지 않는다(그쪽 사용자 결정 12-19 — 문턱을 정할 실측이 없다). 그래서 **값이 큰 기저를 막는 자리는 지금 어디에도 없다** — 기저로 고른 최선은
   그 값의 `cad_op` 설계안으로 한 번 다시 지어 확인한다(HB-RL4).
+- **요소 품질 관문**(v1.8 고침 — StepForge D-725 `core/carryover_build.py` `check_elements`) — 넷 가운데 하나라도 있으면 못 지난다. 뒤집힌 요소 · 부피(셸은 넓이) 몫 0.2 아래 · 잴 수
+  없는 요소 · 모서리의 1/4 ~ 3/4 밖에 남은 중간 절점. 처음부터 납작한 요소는 수만 싣는다(`flat`). 규칙의 정본은 DynaForge(`rebind::elementMinRatio` · `midNodeOutside`)다.
+  `points[].state` 에 `low_quality`(뒤집히지는 않았지만 나머지 셋에 걸림)가 늘었다. 머리 칸과 `version`(1)은 그대로다. 나눠 쓴 절점의 이웃 요소가 Δ · 2Δ 점에서 이 관문을 못 지나면
+  기저를 내지 않는다(`delta_failed`). 관문 판이 기저 열쇠에 들어가 같은 인자로 다시 걸면 새 열쇠로 다시 짓는다 — D-725 앞의 기저는 옛 규칙의 `valid` 를 싣고 있으니 쓰기 전에 다시 건다.
+  이월 변위장의 `field.check.ok` 도 같은 관문이라, 예전에 모프로 지나가던 줄이 `review` 로 내려올 수 있다.
 - **일괄 덱 보고**(v1.8 — `dynaforge-deck-variants` 판 1) — `batch_key` · `counts{built, existing, refused}` · `candidates[{id, fingerprint, values, state, file, sha256, bytes, max_disp,
   quality, nonlinearity, why}]`. 후보가 하나라도 거절되면 잡은 실패(rc 1)지만 지은 덱은 남는다 — 허브 · 연구는 잡 상태가 아니라 후보마다의 `state` 를 읽는다.
   위끝 — 변수 100 · 후보 1,000 · 기저 100 · 덱 크기 × 후보 ≤ 20 GB. 만들기 · 올리기는 세션 주인만.
@@ -357,8 +362,8 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - **StepForge 받는 꼴**(v1.8 — `hotspot_proposals` 착지) — 한 번에 1 ~ 20 줄 · 요약은 1,500 자 안 · `allow_job=false` 면 잡을 걸지 않는다. 줄마다 거절 낱말 열여섯 — `deck_unknown` ·
   `deck_mismatch` · `deformed_frame` · `frame_unknown` · `pid_mismatch` · `pid_unknown`(덱에 그 PID 의 겉면이 없음) · `off_pid` · `elem_unknown` · `no_face`(그 자리의 CAD 면을 못 찾음) · `no_location` · `no_member` · `member_tie` · `not_a_row` · `pid_missing` ·
   `xyz_bad` · `elem_bad`. 모르는 `quantity` 는 받고 말한다. 수정안의 `variable` 은 `save_design_space` 에 그대로 넣는다.
-  자리를 무엇으로 놓았는지는 `view="rows"` 의 `where.source`(`elem` | `xyz`)에 있다 — 둘 다 주면 `where.xyz_offset_mm`(요소 무게중심과의 거리)가 붙는다. 요약은 아직 이 구분을 말하지
-  않는다(StepForge 가 다음 착지 D-725 에서 좌표로만 놓은 줄 수를 요약에 싣는다).
+  자리를 무엇으로 놓았는지는 `view="rows"` 의 `where.source`(`elem` | `xyz`)에 있다 — 둘 다 주면 `where.xyz_offset_mm`(요소 무게중심과의 거리)가 붙는다. 요약은 좌표로만 놓은 줄
+  수를 `located_by_xyz` 로 싣고 그 줄에 「좌표로만」 을 붙인다(12-22 판 D-725 — 읽을 때 세므로 옛 보고서에도 나온다). 0 이 아니면 그 줄은 자리를 사람이 확인한다.
   허브 판정은 읽기다(사용자 결정 12-18 — 이월 표본 잡을 걸 수 있어 앱 표지는 쓰기지만, CAD · 덱을 바꾸지 않는다).
 - **출력의 신원은 `part` + `address`**(v1.6) — `face`(F12) · `feature`(fillet#3)는 보이는 이름표다(§7 과 같다). 요소와 좌표가 어긋나면 요소의 PID 가 맞을 때 요소를 믿고
   거리를 말한다. 덱이 간소화한 피처(메운 필렛 · 구멍)는 `deck_treatment` 와 레시피 · 다시 메시 제안으로 말한다. 질량은 1차 근사다(`method: first_order`).
@@ -452,4 +457,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   §5 서비스 신원의 묶인 세션 파일 읽기 · 파생 연산 착지 꼴 · 멱등 · 거절 낱말 · §6 `rebind_tol` 은 배수 · `min_ratio` 0.2 · §7 `owner` 낱말 셋(`pykoocae` 새로) · `deck_param` 낱말 표(간격 목표 ·
   맞대기 `gap`) · 평가의 재현 칸 · §8 머리 칸 · **`nonlinearity` 는 값만**(앞 판의 「비선형도로 판정」 을 바로잡음) · 일괄 덱 보고 · §9 받는 꼴 · DynaForge 자리 틀 주의 · §10
   걸음 꼴(RL-D29 · RL-D30).
+  - 같은 날 고침 — StepForge D-725(코드 `81013fd7`) 착지: §8 `valid` 가 요소 품질 관문까지 본다 · `points[].state` `low_quality` · 기저 열쇠에 관문 판 · §9 요약의 `located_by_xyz`.
 

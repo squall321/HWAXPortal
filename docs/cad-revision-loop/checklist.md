@@ -45,6 +45,8 @@
   - [x] `ready.parsed` 고침(SF-RL2) 착지 알림 — 자동 파이프라인의 StepForge `parsed` 준비 키도 함께 산다(12-14 — 「지금 올린 STEP 으로 트리가 섰다」 · 계약 v1.4 §5)
 
 - [x] 세 앱 착지를 계약 v1.8 에(12-22) — StepForge `a91db715` · DynaForge 12-20 판 · pyKooCAE `8553eef0` 를 코드로 읽음 · `owner` 낱말 `pykoocae` · 앞 계약 바로잡음 넷(RL-D29)
+  - [x] StepForge D-725(`81013fd7`) 착지를 계약 §8 · §9 와 받은 편지함에(12-22)
+  - [ ] DynaForge `2288dd9b`(핫스폿 자리 null · `derived_from.by` 뺌)가 나가면 §1 · §9 두 줄
   - [x] 받은 편지함 `2026-12-22` · HE팀 운영자(StepForge 쓰기 하나 · 확인 하나 · DynaForge 쓰기 셋) · `hotspot_proposals` 읽기(사용자 결정 12-18)
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
