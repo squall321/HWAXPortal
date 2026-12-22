@@ -83,7 +83,8 @@
   - [x] W1 앞의 막힘 — 세션 주인을 서비스 신원으로 아는 길 · DynaForge 가 지음(12-22 main `832db514` · 배포 전)(RL-D31)
   - [ ] 배포 알림 뒤 주인 확인 걸음 짓기(바로 앞에서 읽기 · 결과 낱말만 원장에 · 모르면 막음)(RL-D31)
   - [x] 비공개 세션의 덱을 저절로 등록할지 — 사용자 결정 12-22 「비공개는 빼기」(RL-D32)
-  - [ ] DynaForge 주인 읽기에 공개 범위 칸 `visibility` — 청함(12-22)(RL-D32)
+  - [x] DynaForge 주인 읽기에 공개 범위 칸 `visibility` — 지음(그쪽 가지 `integrate-1219` `13fa4e30` · main · 배포는 다음 판)(RL-D32)
+  - [ ] DynaForge 다음 판의 새 파트 접촉 칸(`added[].contacts` · `policy.new_part_contacts`) — 나갈 때 받는 목록으로 계약에
   - [ ] 팀 · 부서 공개 세션을 저절로 등록할지 — 실제 등록을 켜기 전에 사용자에게(RL-D32)
   - [ ] W1 실제 등록(서비스 신원 — DynaForge 내려받기 → StepForge 덱 등록) · [ ] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다)
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
