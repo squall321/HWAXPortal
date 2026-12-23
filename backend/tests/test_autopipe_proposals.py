@@ -1,5 +1,5 @@
 # 자동 파이프라인 — 설계안 세션(덱 후보 · CAD 설계안)이 그 (과제, 차수)의 공식 입력을 덮지 않는다(docs/cad-revision-loop RL-D41)
-"""가짜는 진짜 꼴로 — DynaForge auto_changes 의 lineage {derived_from, state, plan_key} 와 계보 답(sessions/derive.py lineage — 이월 적용 잡이 없으면 summary 가
+"""가짜는 진짜 꼴로 — DynaForge auto_changes 의 lineage {derived_from, state, plan_key, kind}(kind 는 12-23 뒤의 파생에만) 와 계보 답(sessions/derive.py lineage — 이월 적용 잡이 없으면 summary 가
 null), StepForge get_project_meta 의 variant.variant_of(설계안만) · revision.decided(core/variant_store.meta · mcp_server.revision_meta)."""
 from __future__ import annotations
 
@@ -32,13 +32,13 @@ class DF(FakeSource):
         return False, {"session_id": sid, "derived_from": {"session_id": "s0", "plan_key": "a1" * 6, "state": "final"}, "view": "summary", "ancestors": [],
                        "children_total": 0, "head_session_id": sid, "job": None, "summary": self.lines[sid]}
 
-    def put(self, sid, *, linked=None, summary=None, sha="b" * 64, at=T0 + 10, derived=True, state="final"):
+    def put(self, sid, *, linked=None, summary=None, sha="b" * 64, at=T0 + 10, derived=True, state="final", kind=None):
         it = {"subject": {"project": "TASK-A", "revision": "DV1", "refs": {"dynaforge": sid}}, "title": sid, "updated_at": iso(at),
               "inputs": [{"kind": "deck", "ref": sid, "name": "main.k", "sha256": sha, "at": iso(at)}], "ready": {"deck_ready": True, "final": True}}
         if linked:
             it["links"] = {"step_forge": linked}
         if derived:
-            it["lineage"] = {"derived_from": "s0", "state": state, "plan_key": "a1" * 6}
+            it["lineage"] = {"derived_from": "s0", "state": state, "plan_key": "a1" * 6, **({"kind": kind} if kind else {})}
             self.lines[sid] = summary
         self.items.append(it)
 
@@ -89,6 +89,25 @@ def test_새_개정으로_이월한_세션과_개정으로_올린_설계안은_�
     df.put("carried", linked="sf-p2", summary=SUMMARY, sha="c" * 64, at=T0 + 20)
     h.tick(60)
     assert deck(h) == "carried"
+
+
+def test_파생의_갈래를_적어_주면_계보를_묻지_않고_모르는_낱말이면_묻는다(tmp_path):
+    """요약이 없어도 갈래가 이월이면 이월이고(적용 전의 새 세션), 있어도 덱 후보면 후보다 — 갈래가 요약보다 먼저다."""
+    h, df = kit(tmp_path)
+    h.rule(SPEC_DF)
+    df.put("carried", linked="sf-p1", kind="carryover")
+    h.tick(60)
+    assert deck(h) == "carried" and (h.gw.count("session_lineage"), h.gw.count("get_project_meta")) == (0, 1)
+    df.put("cad-variant", linked="sf-v1", summary=SUMMARY, kind="carryover", at=T0 + 20)
+    df.put("deck-variant", linked="sf-p1", summary=SUMMARY, kind="variant", at=T0 + 30)
+    h.tick(60)
+    assert deck(h) == "carried" and (h.gw.count("session_lineage"), h.gw.count("get_project_meta")) == (0, 2)
+    df.put("odd", linked="sf-p1", kind="merge", at=T0 + 40)
+    h.tick(60)
+    assert deck(h) == "carried" and h.gw.count("session_lineage") == 1
+    df.put("odd", linked="sf-p1", kind="carryover", at=T0 + 40)          # 같은 시각이라도 갈래가 달라지면 다시 정한다
+    h.tick(60)
+    assert deck(h) == "odd"
 
 
 def test_파생이_아닌_세션은_묻지_않고_두_커서는_같은_답을_쓴다(tmp_path):

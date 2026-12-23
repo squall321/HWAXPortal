@@ -119,6 +119,9 @@ def subject_ok(v) -> dict | None:
     return {"project": p, "revision": r, "refs": {k: str(x) for k, x in refs.items()}}
 
 
+LINEAGE_KINDS = ("carryover", "variant")
+
+
 def changes_ok(v) -> dict | None:
     """auto_changes 답 — {items[], next_since, complete}. 항목 하나라도 꼴이 틀리면 답 전체를 버린다(커서를 나아가지 않는다)."""
     if not isinstance(v, dict) or not isinstance(v.get("items"), list) or not isinstance(v.get("complete"), bool):
@@ -140,10 +143,12 @@ def changes_ok(v) -> dict | None:
             return None
         lk = links_ok(it.get("links"))
         co = carryover_ok(it.get("carryover"))
-        derived = isinstance(it.get("lineage"), dict)      # DynaForge 파생 세션(이월 · 덱 후보) — 엔진이 공식 모델인지 묻는다(_proposal)
+        # DynaForge 파생 세션 — 엔진이 공식 모델인지 묻는다(_proposal). 갈래는 kind(carryover 이월 · variant 덱 후보)이고, 없거나 모르는 낱말이면 unknown
+        lin = it.get("lineage")
+        derived = isinstance(lin, dict) and (lin["kind"] if lin.get("kind") in LINEAGE_KINDS else "unknown")
         items.append({"subject": subj, "inputs": inputs, "ready": {k: bool(x) for k, x in ready.items()}, "updated_at": upd,
                       **({"links": lk} if lk else {}), **({"carryover": co} if co else {}),
-                      **({"derived": True} if derived else {})})
+                      **({"derived": derived} if derived else {})})
     return {"items": items, "next_since": nxt, "complete": v["complete"]}
 
 

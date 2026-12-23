@@ -267,10 +267,10 @@ class Engine:
         """파생 세션이 공식 모델이 아닌 설계안이면 그 까닭, 공식 모델이면 None(docs/cad-revision-loop RL-D41).
 
         DynaForge 는 파생 세션에 앞 세션의 과제 · 차수를 물려준다 — 가리지 않으면 후보 덱이 그 (과제, 차수)의 공식 입력을 덮고 해석까지 나간다.
-        설계안은 둘이다 — 덱만 바꾼 일괄 후보를 올린 세션(이월 적용 요약이 없다)과, 묶인 CAD 가 StepForge 설계안인 세션(개정으로 올린 것은 공식).
+        설계안은 둘이다 — 덱만 바꾼 일괄 후보를 올린 세션(갈래 variant)과, 묶인 CAD 가 StepForge 설계안인 세션(개정으로 올린 것은 공식).
         앱이 모른다고 하면(지운 세션 · 지운 설계안 과제) 넘기지 않고, 답을 못 받았으면 _Unknown — 커서가 멈춰 다음 박자가 다시 묻는다."""
         sid = it["subject"]["refs"].get("dynaforge")
-        memo = (sid, it["updated_at"])
+        memo = (sid, it["updated_at"], it["derived"])
         if memo in self._proposals:
             return self._proposals[memo]
 
@@ -282,11 +282,14 @@ class Engine:
             return rep.data if rep.ok else None
 
         async def judge() -> str | None:
-            line = await ask(backend, RF.W2_POLL_TOOL, {"session_id": sid}) if sid else None
-            if line is None:
-                return "session_unreadable"
-            if line.get("summary") is None:
+            if it["derived"] == "variant":
                 return "deck_variant"
+            if it["derived"] != "carryover":            # 갈래 칸이 생기기 전의 파생 — 이월 적용 요약이 있나로 가른다
+                line = await ask(backend, RF.W2_POLL_TOOL, {"session_id": sid}) if sid else None
+                if line is None:
+                    return "session_unreadable"
+                if line.get("summary") is None:
+                    return "deck_variant"
             cad = (it.get("links") or {}).get("step_forge")
             if not cad:
                 return "no_cad"
