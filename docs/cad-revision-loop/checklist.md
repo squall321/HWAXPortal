@@ -85,12 +85,14 @@
     `report_hotspots(view="contract")` — 앞 넷은 짓기 전) · 간격 목표 · 맞대기는 `deck_variants` 첫 판에(칸 꼴은 지을 때) → 계약 v1.7(RL-D28)
   - [x] 막던 것 풀림(12-22) — DynaForge 12-20 판이 파생 연산 · 멱등 · 서비스 신원의 묶인 세션 파일 읽기를 냈다 → 계약 v1.8 §5(RL-D29)
   - [x] W1 앞의 막힘 — 세션 주인을 서비스 신원으로 아는 길 · DynaForge 가 지음(12-22 main `832db514` · 배포 전)(RL-D31)
-  - [ ] (막힘 풀림 12-23 — dev 에 `b15ca99e` 가 떠 있다) 주인 확인 걸음 짓기(바로 앞에서 읽기 · 결과 낱말만 원장에 · 모르면 막음)(RL-D31)
+  - [x] 주인 확인 걸음 — 받기 전과 넣기 바로 앞에 두 번 · 결과 낱말만 원장에 · 모르면 막음(12-23 · RL-D31 · RL-D37)
   - [x] 비공개 세션의 덱을 저절로 등록할지 — 사용자 결정 12-22 「비공개는 빼기」(RL-D32)
   - [x] DynaForge 주인 읽기에 공개 범위 칸 `visibility` — 지음(그쪽 가지 `integrate-1219` `13fa4e30` · main · 배포는 다음 판)(RL-D32)
   - [x] DynaForge 새 파트 접촉 칸(`added[].contacts` · `policy.new_part_contacts`) — 계약 §6(12-23). 자동 사슬은 `inherit` 를 켜지 않는다(RL-D34)
-  - [ ] 팀 · 부서 공개 세션을 저절로 등록할지 — 실제 등록을 켜기 전에 사용자에게(RL-D32)
-  - [ ] W1 실제 등록(서비스 신원 — DynaForge 내려받기 → StepForge 덱 등록) · [ ] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다)
+  - [x] 팀 · 부서 공개 세션을 저절로 등록할지 — 사용자 결정 12-23 「전사 공개만」(RL-D37)
+  - [x] W1 실제 등록(서비스 신원 — DynaForge 내려받기 → StepForge 덱 등록 · click · auto · 기본 꺼짐)(12-23 · RL-D37)
+    - [ ] 실물 확인 — cae00 에서 shadow → click 한 줄 → auto(받은 편지함 2026-12-23-revision-follow)
+  - [ ] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다)
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다

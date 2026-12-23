@@ -28,7 +28,7 @@ W1 은 미리 해 둔다 — 새 판이 오기 **전에** 덱이 등록돼 있�
 ## 3. 상태
 
 ```text
-W1:  seen → deck_registered | skipped(이미 같은 sha256) | failed
+W1:  would_register → queued → registered | reused(이미 같은 바이트) | blocked | failed      (12-23 지은 꼴)
 W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived(draft) | failed | blocked
 ```
 
@@ -74,9 +74,17 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
   같은 줄을 고치고 사건 `deck_changed`. 쓰기 0 · LLM 0 · 원천 읽기만.
 - 원장 `revision_follow`(절차 저장소 파일의 새 표 — 열쇠 (watch, session_id, sf_project)) · 창구 `GET /autopipe-api/revision-follow` · 상태 창구 `revision_follow` 칸 ·
   화면 절차 › 자동 「개정 따라가기」 표(20 줄 쪽).
-- 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` = off(기본) | shadow | click | auto — click · auto 는 앱 창구 착지 뒤에 짓는다. 적어도 shadow 로 돌고 note 가 그렇다고 말한다.
-- 아직 안 지은 것 — W1 실제 등록(게이트웨이 `dynaforge_deck_to_step_forge` 의 서비스 단언 길) · W2 전부. 기다리던 앱 창구는 12-20 에 섰고(RL-D29), 세션 주인 읽기도 DynaForge main 에 섰다(12-22 `832db514` · 배포 전 · RL-D31). 비공개 세션은 저절로 등록하지 않는다(사용자 결정 12-22 · 막힘 `private_session` · RL-D32). 공개 범위 칸과 함께 12-22 판(`b15ca99e`)에 나왔다(12-23 확인). 남은 것은 허브가 주인 확인 걸음을 짓는 일과 팀 · 부서 공개 세션의 사용자 결정이다.
+- 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` = off(기본) | shadow | click | auto — click · auto 는 12-23 에 W1 까지 지었다(9절).
+- 아직 안 지은 것 — W2 전부. W1 실제 등록은 12-23 에 지었다(9절 · RL-D37).
   - W1 이 믿는 `linked_cad` 는 세션 주인이 손으로도 적는 칸이다. 서비스 신원으로 그 과제에 덱을 등록하기 전에, 그 주인이 StepForge 를 쓸 수 있는 사람인지 보는 걸음을 둔다
     (StepForge 는 과제마다의 시야가 없고 앱 단위 권한이라, 막지 않으면 권한 없는 사람이 남의 과제에 덱을 넣는 길이 된다). 주인은 `GET /sessions/{id}/owner` 로 읽는다(DynaForge 12-22 판부터 · RL-D31).
 - 그림자에서 드러날 것 — 인클루드가 `.k` 인 세션은 덱 꼴 입력이 여럿이라 `main_deck_ambiguous` 로 막힌다. 많으면 DynaForge 에 `auto_changes` 의 주 덱 표지(예 `ready.main_deck`
   또는 입력의 `main: true`)를 청한다 — cae00 그림자의 수를 보고 정한다(RL-D22).
+
+## 9. 지은 것(12-23 — W1 실제 등록, 사용자 결정 「전사 공개만」)
+
+- 박자 끝에 `_follow_register` 가 원장에서 등록할 줄을 셋까지 집어 게이트웨이 도구 `dynaforge_deck_to_step_forge` 를 서비스 신원으로 부른다. click 은 화면에서 누른 줄만, auto 는 `would_register` 도 집는다.
+- 넣어도 되는 세션인지는 게이트웨이가 본다(`_deck_service_gate` — 받기 전 · 넣기 바로 앞). 답의 `code` 낱말만 원장에 적는다 — 글로 판정하지 않는다.
+- 막힘 낱말 — `private_session` · `not_company_wide` · `link_changed` · `draft_session` · `owner_unknown` · `owner_not_in_portal` · `owner_no_step_forge` · `deck_missing` · `includes` · `too_big` ·
+  `service_refused` · `no_deck` · `main_deck_ambiguous`. 다시 하기 간격과 다시 보기는 RL-D37.
+- 창구 `POST /autopipe-api/revision-follow/register` · 화면 절차 › 자동 「개정 따라가기」 표의 「등록」 · 「다시」.
