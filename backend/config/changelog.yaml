@@ -22,6 +22,15 @@
 
 entries:
   - date: 2026-12-23
+    title: 새 상세 CAD 가 오면 앞 판과 같은 규칙으로 간소화하고 이월까지 이어 갑니다
+    tag: 기술
+    items:
+      - "StepForge 에서 간소화한 CAD 를 상세 CAD 에 한 번 이어 두면, 상세 CAD 의 다음 개정이 들어올 때 같은 규칙으로 새 간소화 CAD 를 짓고 등록한 해석 덱의 이월 계획까지 만듭니다. 규칙으로 정할 수 없는 파트가 있으면 멈추고 물어봅니다."
+      - "10절점 사면체의 중간 절점을 LS-DYNA 매뉴얼 차례로 다룹니다. 등록한 덱이 옛 차례면 경고가 맨 앞에 나오니, DynaForge 의 convert(tet10)로 바꾼 덱을 다시 등록해 주세요."
+      - "이월에서 모프한 요소가 확인을 못 지나면 같은 규칙으로 다시 메시합니다. 사람이 볼 줄이 줄어듭니다."
+      - "챗과 개인 Claude 의 도구 찾기에 「새 상세 CAD 를 앞 간소화 CAD 와 같은 규칙으로 간소화」 묶음이 생겼습니다."
+      - "기술 — StepForge cbbffc0a(Drive dist-20261223-075628Z · 도구 226) · 게이트웨이 목적 묶음 cad-simplified-follow · HE팀 StepForge 운영자 · 받은 편지함 2026-12-23-stepforge. docs/cad-revision-loop RL-D36."
+  - date: 2026-12-23
     title: DynaForge 보안 판 — 작업은 제 세션 폴더 안에서만 읽고 씁니다
     tag: 기술
     items:

@@ -64,6 +64,16 @@
         "쉴드캔과 PCB 사이 축방향 간극 재 줘",
         "이 판 메시 굽기 전에 셀 수 얼마나 나올지 봐 줘",
         "덱이 LS-DYNA 에 들어가는지 검사해 줘"
+      ],
+      "optional": [
+        {
+          "app": "heax-step_forge",
+          "needs_tool": "link_simplified_cad",
+          "can": [
+            "간소화 CAD 이어 짓기 — 손으로 간소화한 CAD 를 link_simplified_cad 로 상세 CAD 에 이어 두면 상세 CAD 의 다음 개정에서 앱이 같은 규칙으로 새 간소화 CAD 를 짓고 이월까지 건다. 상태는 get_project_meta 의 simplified.auto, 사람이 볼 줄은 simplify_report(view=\"review\")로 본다. held 면 그 줄을 사람에게 보이고 답을 받은 뒤에 받아들인다. unlink=true 는 적어 둔 크기 기준도 지우니 사람이 끊으라고 할 때만 쓴다."
+          ],
+          "writes": ["link_simplified_cad"]
+        }
       ]
     },
     {

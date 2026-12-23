@@ -1361,7 +1361,10 @@ def test_HA29_StepForge_가_MODIFY_로_등록한_도구는_모두_writes_confirm
     assert len(modify) >= 41, sorted(modify)
     p = _one("he-cad-stepforge")["personas"][0]
     listed = {_native(n, p["apps"]) for n in [*p["writes"], *p["confirm"]]}
-    assert modify - listed == _SF_PORTAL_ONLY, f"he-cad-stepforge 의 writes · confirm 에 없다 — {sorted(modify - listed - _SF_PORTAL_ONLY)} · " \
+    # 새 판의 쓰기는 선택 칸(needs_tool)에 둔다 — 이 박스의 형제 리포가 그 판보다 낡았을 수 있어 없다고 붉어지지는 않는다(12-23 link_simplified_cad)
+    later = {n for o in p["optional"] for f in ("writes", "confirm") for n in o.get(f) or []}
+    assert later == {"link_simplified_cad"} and not later & listed
+    assert modify - listed - later == _SF_PORTAL_ONLY, f"he-cad-stepforge 의 writes · confirm 에 없다 — {sorted(modify - listed - later - _SF_PORTAL_ONLY)} · " \
         f"C-30 셋 가운데 MODIFY 에서 빠진 것 — {sorted(_SF_PORTAL_ONLY - modify)}"
     assert not listed - modify, f"StepForge 가 수정 도구로 등록하지 않았다 — {sorted(listed - modify)}"
     assert set(p["unlisted_writes"]["tools"]) == _SF_PORTAL_ONLY, "C-30 셋은 정의의 unlisted_writes 에 까닭과 함께 적혀 있다(11-23 사용자 결정)"

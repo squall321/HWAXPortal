@@ -70,6 +70,8 @@
 ```
 
 - `changes[].what` 은 피처 낱말(hole · fillet · chamfer · rib · boss · wall · part)과 수치로 쓴다. 면 번호 나열이 아니다. 줄은 변위가 큰 차례로 20개까지다.
+- 모프 줄의 면 짝은 섰는데 옮긴 요소가 품질 관문을 못 지나면 StepForge 가 같은 레시피로 다시 지어 `remesh` 로 낸다. 그 조각도 못 지나야 `review` 다(D-728 — 앞 판은 곧바로 `review`). 면 짝이 안 선 줄은
+  그대로 `review` 이고, 판정 기억(§4)이 있는 PID 는 그 판정이 앞선다.
 - `review[].options` 는 3개까지, 근거는 수치 한 줄이다. `remembered` 는 판정 기억(§4)으로 정한 줄 수다.
 - **거절 · 문제 목록은 낱말로 접는다** — `{낱말: {count, pids: [앞 다섯]}}`. 줄 목록은 `view="refusals"`(또는 그 앱의 상세 보기) 쪽으로 따로 준다(20 줄 + `next_cursor` ·
   한 줄 120 자). DynaForge 실측 — 거절 앞 20 줄이 1,995 자(까닭까지 3,395 자)라 1,500 자에 안 들고 접으면 893 자였다. StepForge SF-RL3 도 같은 접기를 쓰고, `changes` 가
@@ -173,6 +175,11 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 - 단계 2 · 4 의 파일은 LLM 을 거치지 않는다. 허브가 그 사람 신원(챗 · 개인 Claude) 또는 서비스 신원(자동 파이프라인)으로 옮긴다.
 - 단계 3 의 자동 걸기(StepForge SF-RL2) — 앞 판 lineage match 와 같은 자리 · 같은 「두 번 걸지 않기」 · 기본 켬 · 끄는 배포 설정 `STEPFORGE_CORE_LINK=off`. 이월 상태 읽기
   도구(`carryover_state`)는 300 자 안.
+- **간소화 CAD 를 사이에 둔 개정**(StepForge D-728 · `5316f4cb`) — 해석 덱의 바탕이 상세 CAD(A)가 아니라 그것을 간소화한 CAD(S)인 과제다. 사람이 `link_simplified_cad` 로 S 를 A 에 한 번 이어 두면, A 의 다음
+  개정 B 가 설 때 StepForge 가 앞 간소화에서 읽은 규칙으로 새 간소화 CAD(S′)를 짓고, S′ 를 S 의 다음 개정으로 올린다. 그다음은 위의 자동 걸기 그대로다.
+  - 덱 등록도 DynaForge `linked_cad` 도 **S 에** 둔다(A 가 아니다). 이월 줄은 S′ 과제에 나온다 — 허브 사슬(HB-RL2)은 달라지지 않는다.
+  - 상태는 `get_project_meta(B).simplified.auto[]` 의 `state` — `queued` · `running` · `done` · `held` · `failed` · `blocked`. `held` 는 지었지만 사람이 볼 것이 있어 잇지 않은 판이라 이월이 안 걸린다. 허브는
+    스스로 받아들이지 않는다(`link_simplified_cad` 는 사람의 결정이다). `done` 이어도 `revision.linked` 가 false 면 이월이 안 걸린다.
 - 이월 상태의 기계 길(v1.3 · StepForge 12-12 답) — 새 판 과제의 이월 계획 상태가 바뀌면 그 과제가 StepForge `auto_changes` 에 다시 나오고 줄에
   `carryover: [{deck_id, plan_key, state, review}]`(state 는 위 상태 낱말)를 싣는다. `inputs` 밖이라 입력 지문은 안 바뀐다 — 허브 HB-RL2 W2 가 커서 하나로 받는다.
   확정(v1.4 — D-720 착지) — `inputs` · `ready` 밖 · 지금 supersedes 의 **등록 덱만** · 네 키는 늘 있고 끝나기 전에는 `plan_key` · `review` 가 null · state 는
@@ -347,8 +354,9 @@ DynaForge 가 기저의 선형 결합을 덱에 더한다(DF-RL4).
   기저를 내지 않는다(`delta_failed`). 관문 판이 기저 열쇠에 들어가 같은 인자로 다시 걸면 새 열쇠로 다시 짓는다 — D-725 앞의 기저는 옛 규칙의 `valid` 를 싣고 있으니 쓰기 전에 다시 건다.
   이월 변위장의 `field.check.ok` 도 같은 관문이라, 예전에 모프로 지나가던 줄이 `review` 로 내려올 수 있다.
 - **10절점 사면체의 중간 절점 차례**(12-23 — 포털이 매뉴얼 그림과 두 앱 코드를 봄) — 맞는 것은 R16 Vol I 그림 19-31 의 N8 = 2-4 · N9 = 3-4 · N10 = 1-4 다. DynaForge 는 12-22 판부터 이 차례로 쓰고
-  읽는다. **StepForge(`bad5c9cd`)는 아직 옛 차례(1-4 · 2-4 · 3-4)로 읽는다** — 새 DynaForge 덱의 10절점 파트가 모프 줄에서 까닭 없이 `mid_outside` 로 거절될 수 있다(틀린 덱을 내는 쪽은 아니다).
-  옛 차례 덱은 DynaForge 가 `shared_nodes: follow` · `deck_variants` 에서 rc 1 로 멈추고 `convert` 로 바로잡으라고 한다. StepForge 에 알렸다(RL-D34).
+  읽는다. StepForge 는 D-729(`5316f4cb`)부터 이 차례로 쓰고, 읽기와 요소 품질 관문은 차례를 가정하지 않고 요소마다 좌표로 가린다(관문 판 3).
+  옛 차례 덱 — DynaForge 는 그 덱에도 모프 줄을 적용하고 경고만 한다(StepForge D-729 기록). 중간 절점을 쓰는 자리(`shared_nodes: follow` · `deck_variants` · disconnect · boundary · rbe2)는 rc 1 로 멈추고 `convert` 로 바로잡으라고
+  한다. StepForge 는 이월 모프는 짓고, 모프 기저(`tet10_order`)와 `check_deck` 은 거절한다. 고치는 길은 하나다 — DynaForge `convert`(tet10) 뒤 다시 등록(RL-D34 · RL-D36).
 - **일괄 덱 보고**(v1.8 — `dynaforge-deck-variants` 판 1) — `batch_key` · `counts{built, existing, refused}` · `candidates[{id, fingerprint, values, state, file, sha256, bytes, max_disp,
   quality, nonlinearity, why}]`. 후보가 하나라도 거절되면 잡은 실패(rc 1)지만 지은 덱은 남는다 — 허브 · 연구는 잡 상태가 아니라 후보마다의 `state` 를 읽는다.
   위끝 — 변수 100 · 후보 1,000 · 기저 100 · 덱 크기 × 후보 ≤ 20 GB. 만들기 · 올리기는 세션 주인만.
@@ -477,4 +485,4 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   - 같은 날 더함 — §5 세션 주인 읽기(RL-D31) · §4 `split_from`(StepForge D-726 · `a991ba3c`).
   - 12-23 — DynaForge 12-22 판(main `732eba01` · 코드 `b15ca99e`) 착지: §1 `derived_from.by` 뺌 · §5 주인 읽기 배포 · 멱등 열쇠의 옵션 넷 · §6 `new_part_contacts` 와 접촉 보고 · §8 10절점 사면체
     차례 · §9 `xyz_mm` null(RL-D34).
-
+  - 12-23(두 번째) — StepForge D-728 · D-729(main `cbbffc0a` · 코드 `5316f4cb`) 착지: §2 모프가 관문을 못 지나면 `remesh` 먼저 · §5 간소화 CAD 를 사이에 둔 개정 · §8 10절점 사면체 차례가 세 앱 가운데 둘에서 맞음(RL-D36).
