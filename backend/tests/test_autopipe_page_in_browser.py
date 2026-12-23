@@ -122,7 +122,7 @@ _STUB = r"""
       { watch: 'W2', session_id: 'deck:d-7', sf_project: 'sf-n1', state: 'would_derive', mode: 'click', reason: null, deck: null, sf_deck_id: 'd-7',
         plan_key: 'a1a1a1a1a1a1', extra: { review: 2 }, updated_at: 1764200000, events: [] },
       { watch: 'W2', session_id: 'deck:d-8', sf_project: 'sf-n2', state: 'derived_draft', mode: 'click', reason: null, deck: null, sf_deck_id: 'd-8',
-        plan_key: 'b2b2b2b2b2b2', derived_session: 'S-99', extra: { prior_session: 'S-14', new_parts: 3, refused: 2, rebound: 5, rebind_refused: 1 }, updated_at: 1764200000, events: [] },
+        plan_key: 'b2b2b2b2b2b2', derived_session: 'S-99', extra: { prior_session: 'S-14', new_parts: 3, left_out: 4, left_out_names: ['보스', '클립'], refused: 2, rebound: 5, rebind_refused: 1 }, updated_at: 1764200000, events: [] },
       { watch: 'W2', session_id: 'deck:d-9', sf_project: 'sf-n3', state: 'blocked', mode: 'click', reason: 'carryover_failed', deck: null, sf_deck_id: 'd-9',
         plan_key: null, extra: {}, updated_at: 1764200000, events: [] }] };
   const json = (body, status = 200) =>
@@ -562,7 +562,7 @@ def test_개정_따라가기_표는_막힌_까닭을_사람_말로_적고_부를
     assert [rows[k][7] for k in ("S-11", "S-12", "S-13", "S-14")] == ["등록", "—", "다시", "—"], "등록을 부를 수 있는 줄에만 단추"
     w2 = {r[2]: r for r in got["follow"] if r[0] == "새 세션 짓기"}
     assert w2["sf-n1"][1:6] == ["덱 등록 d-7", "sf-n1", "계획 a1a1a1a1a1a1", "새 세션을 지을 수 있음", "계획의 볼 것 2건"] and w2["sf-n1"][7] == "짓기", w2
-    assert w2["sf-n2"][1] == "S-14" and w2["sf-n2"][5] == "새 세션 S-99 · 새 파트 3개 — 접촉은 사람이 확인한다 · 적용에서 거절된 줄 2건 · " \
+    assert w2["sf-n2"][1] == "S-14" and w2["sf-n2"][5] == "새 세션 S-99 · 새 파트 3개 — 접촉은 사람이 확인한다 · 덱에 넣지 않은 새 파트 4개(보스 · 클립 외 2) — 이대로면 그 파트 없이 해석된다 · 적용에서 거절된 줄 2건 · " \
         "접촉 · 구속 5곳을 자리로 다시 이음(못 이은 것 1)" and w2["sf-n2"][7] == "—", w2
     assert w2["sf-n3"][3] == "—" and "이월 잡이 실패" in w2["sf-n3"][5] and w2["sf-n3"][7] == "—", w2
     assert "스위치 한 번 눌러" in got["followNote"] and "설정에서 막혔다" in got["followNote"]

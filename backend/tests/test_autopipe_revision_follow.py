@@ -137,7 +137,7 @@ class FakeReg:
             q = self.derive_ans
             if not q:
                 return False, {"ok": True, "session_id": f"n-{args['plan_key'][:4]}", "prior_session_id": "s-old", "created": True, "state": "final",
-                               "job_state": "queued", "new_parts": 2, "files_count": 3, "bytes": 10, "source": args}
+                               "job_state": "queued", "new_parts": 2, "left_out": 0, "left_out_parts": [], "files_count": 3, "bytes": 10, "source": args}
             return q.pop(0) if len(q) > 1 else q[0]
         self.calls.append(args)
         q = self.ans.get(args["session_id"])
@@ -375,6 +375,21 @@ def plan_harness(tmp_path, mode, **kw):
 
 def plan(h, deck="d1", pid="p2"):
     return h.store.follow_get(watch="W2", session_id=f"deck:{deck}", sf_project=pid)
+
+
+def test_W2_덱에_넣지_않은_새_파트를_이름까지_적는다(tmp_path):
+    """새 세션은 그 파트 없이 확정으로 선다(12-24 실물 시험) — 적지 않으면 빠진 것을 아무도 모른다. 수 · 목록이 꼴 밖이면 적지 않는다."""
+    base = {"ok": True, "session_id": "n1", "prior_session_id": "s-old", "created": True, "state": "final", "job_state": "queued"}
+    rows = [{"name": f"보스 {i}", "why": "닮은 옛 파트가 덱에서 지워졌다"} for i in range(5)]
+    for i, (body, want) in enumerate([({"new_parts": 1, "left_out": 5, "left_out_parts": rows}, {"left_out": 5, "left_out_names": ["보스 0", "보스 1", "보스 2"]}),
+                                      ({"new_parts": 0, "left_out": 1, "left_out_parts": "x"}, {"left_out": 1, "left_out_names": []}),
+                                      ({"new_parts": 1, "left_out": True, "left_out_parts": rows}, {}), ({"new_parts": 1}, {})]):
+        h, _df, reg = plan_harness(tmp_path / str(i), "auto")
+        reg.derive_ans = [(False, {**base, **body})]
+        h.src.items.append(sf_item("p2", ("d1", "done", K1, 0)))
+        tick(h)
+        extra = plan(h)["extra"]
+        assert {k: v for k, v in extra.items() if k.startswith("left_out")} == want and extra["new_parts"] == body["new_parts"], body
 
 
 def test_W2_이월이_서면_넘기고_적용이_끝날_때까지_보고_새_세션을_적는다(tmp_path):

@@ -135,10 +135,13 @@ def w2_judge(rep, attempts: int, now: int) -> dict:
     실패했을 수 있으니 성패는 늘 계보로 읽는다(계약 §5)."""
     body = rep.data if isinstance(rep.data, dict) else {}
     if rep.ok and body.get("session_id"):
-        parts = body.get("new_parts")
+        num = lambda v: v if isinstance(v, int) and not isinstance(v, bool) else 0
+        # 덱에 넣지 않은 새 파트 — 새 세션은 그 파트 없이 확정(final)으로 선다. 이름까지 적어야 사람이 넣을지 정한다(RL-D43)
+        rows = body.get("left_out_parts") if isinstance(body.get("left_out_parts"), list) else []
+        names = [str(r["name"])[:80] for r in rows if isinstance(r, dict) and r.get("name")][:3]
         return {"state": "applying", "reason": None, "attempts": 0, "next_at": None, "derived_session": str(body["session_id"])[:64],
-                "extra": {"prior_session": str(body.get("prior_session_id") or "")[:64], "applying_since": now,
-                          "new_parts": parts if isinstance(parts, int) and not isinstance(parts, bool) else 0}}
+                "extra": {"prior_session": str(body.get("prior_session_id") or "")[:64], "applying_since": now, "new_parts": num(body.get("new_parts")),
+                          **({"left_out": num(body.get("left_out")), "left_out_names": names} if num(body.get("left_out")) else {})}}
     return _judge_fail(rep, attempts, now)
 
 

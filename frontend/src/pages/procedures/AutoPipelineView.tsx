@@ -135,6 +135,11 @@ function followNotes(r: FollowRow): string[] {
   if (r.reason) out.push(FOLLOW_REASON[r.reason] ?? r.reason);
   if (r.derived_session) out.push(`새 세션 ${r.derived_session}`);
   if (r.derived_session && r.extra?.new_parts) out.push(`새 파트 ${r.extra.new_parts}개 — 접촉은 사람이 확인한다`);
+  if (r.derived_session && r.extra?.left_out) {
+    const names = r.extra.left_out_names ?? [];
+    const rest = r.extra.left_out - names.length;
+    out.push(`덱에 넣지 않은 새 파트 ${r.extra.left_out}개${names.length ? `(${names.join(' · ')}${rest > 0 ? ` 외 ${rest}` : ''})` : ''} — 이대로면 그 파트 없이 해석된다`);
+  }
   if (r.derived_session && r.extra?.refused) out.push(`적용에서 거절된 줄 ${r.extra.refused}건`);
   if (r.derived_session && r.extra?.rebound)
     out.push(`접촉 · 구속 ${r.extra.rebound}곳을 자리로 다시 이음${r.extra.rebind_refused ? `(못 이은 것 ${r.extra.rebind_refused})` : ''}`);
