@@ -28,6 +28,7 @@ pyKooCAE 의 평가기 둘(`dynaforge_kcr` · `kmm_recipe_kcr`)은 `morph_basis`
 1. `project_id` · `space` · `candidates[{values, id?}]` — 사람이나 LLM 이 고른 값.
 2. `project_id` · `space` · `study_dir` · `n` — `study_ask` 로 받은 후보. 연구의 `cad_op` 변수는 이름이 설계 공간의 변수와 같아야 한다. `deck_param` 변수는 그 정의 그대로 DynaForge 가 짓는다.
 3. `project_id` · `space` · `study_dir` · `confirm`(`best` 나 후보 id) — 모프 기저로 고른 값을 CAD 로 한 번 다시 지어 확인한다. 기저의 비선형도를 막는 자리가 없으므로(계약 §8) 이 확인이 마지막 문이다.
+   다시 지은 덱의 sha256 이 연구가 푼 덱(`study_result` 의 `deck_sha256`)과 같으면 `same_deck: true` 이고 해석을 다시 권하지 않는다 — 연구의 KPI 가 곧 그 CAD 의 값이다. 다르면 풀어서 견준다. 연구가 지문을 남기지 않았으면 칸이 없다(RL-D44).
 
 그 뒤로는 `chain_id` 하나로 잇는다. 같은 인자로 다시 시작하면 같은 사슬을 돌려준다(사슬 id 는 주인 · 과제 · 공간 판 · 덱 · 후보의 지문).
 
@@ -88,8 +89,18 @@ ask 길의 `morph_basis` · KMM 레시피 변수(owner `pykoocae`) · 후보 50 
 - 개정으로 올린 설계안(`set_revision`)은 공식 모델이라 넘긴다. 다만 **설계안으로 걸러진 뒤에 올리면** DynaForge 세션이 다시 바뀔 때에야 넘어간다 — 올린 뒤 그 세션을 한 번 저장하면 된다.
 - 묻지 못하면 짐작하지 않는다. 연결 · 권한 · 허용 목록 · 도구 없음은 모두 **커서를 멈추고** 원천 앱 줄에 까닭을 적는다. 다음 박자가 같은 자리부터 다시 묻는다. 그래서 파생 세션이 하나라도 있는 박스는 허용 목록에
   `heax-kooremapper_mcp:session_lineage` 와 `heax-step_forge:get_project_meta` 가 있어야 한다(받은 편지함 2026-12-23-revision-follow 2절).
-- 덱만 바꾼 후보인지는 지금 「이월 요약이 없다」 로 가른다. DynaForge 가 갈래 칸을 내면 그것을 쓴다(청함 12-23).
+- 덱만 바꾼 후보인지는 DynaForge `auto_changes` 의 `lineage.kind`(`carryover` · `variant`)로 가른다. 칸이 없는 옛 파생은 「이월 요약이 없다」 로 가른다(12-24 · RL-D44).
 
 ## 7. 남는 것
 
-pyKooCAE 가 다 지은 덱을 받는 평가기(`ready_deck_kcr` 안)를 내면, 전각도가 아닌 시나리오도 클러스터에서 연구가 직접 돌린다. 덱 바이트를 클러스터의 입력 폴더로 옮기는 길(SmartTwinMCP)이 먼저다.
+밖에서 지은 덱을 받는 연구를 잇는 일이 남았다. pyKooCAE 의 평가기 `ready_deck_kcr` 는 섰다(main `d83f700e` · v146 부터 · 배포 전 — 예는 그 리포 `docs/design_study_20261212/ready_deck_example.md`). 이으면 전각도가 아닌 시나리오도
+클러스터에서 연구가 직접 돌린다. 허브의 차례는 `study_tick` → `study_status(view=full)` 의 `waiting.candidates` → 덱 짓기(지금 사슬 그대로) → 클러스터에 놓기 → `study deck` → `study_tick` 이다.
+
+먼저 서야 하는 것 — 덱 바이트를 클러스터의 입력 폴더로 옮기는 길(SmartTwinMCP `POST /api/v1/inputs`) · MCP 도구 `study_deck`.
+
+허브가 지킬 것 —
+- 답의 `skipped` 를 본다. 틀린 줄이 있어도 끝 코드는 0 이다.
+- `failed` 는 그 값으로 형상 · 덱이 서지 않을 때만 보낸다. 평가 예산 한 칸을 쓴다. `system` 실패는 보내지 않는다(4절의 갈래 그대로).
+- 덱은 인클루드를 펼쳐서 주고, 그 후보의 평가가 원장에 들 때까지 고치거나 지우지 않는다.
+- 후보와 덱의 짝은 허브 책임이다. 그쪽은 sha256 만 견준다.
+- 질량 목적 · 제약은 `mass_g` 나 `mass_g_part<N>` 이다. `mass_delta_g`(StepForge 값)는 이 평가기의 KPI 이름이 아니라 연구 만들기에서 거절된다.

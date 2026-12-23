@@ -220,8 +220,12 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 
 - **새 파트의 접촉 보고**(DynaForge 12-22 판 · 정본은 그쪽 설명서 §52.11) — `added[].contacts{like_pid, distance, covered_by_all, inherited[], inheritable[], review[{what, id, line, file,
   other, keyword, why}]}`. `report` 이거나 계획이 거절되면 `inherited` 가 비고 목록이 `inheritable` 에 있다. 조각이 없는 새 파트 줄에는 칸이 없다. 쓴 값은 `policy.new_part_contacts` 다.
-  - **조각이 없는 새 파트**(계획 `added[].fragment: null` — 닮은 옛 파트가 덱에 없음 · 지워짐 · 대응을 못 가름)는 덱에 들지 않는다. 보고의 그 줄은 `result: skipped` 이고 거절로 세지 않으며 상태는 `final` 이다(12-24 실측). 까닭은
+  - **조각이 없는 새 파트**(계획 `added[].fragment: null` — 닮은 옛 파트가 덱에 없음 · 지워짐 · 대응을 못 가름)는 덱에 들지 않는다. 보고의 그 줄은 `result: skipped` 이고 거절로 세지 않는다. 상태는 지금 판에서 `final` 이고, DynaForge 다음 판부터는 `draft` 다 — 그런 줄이 모두 앞 덱이 지운 꼴(`suggestion.removed_in_deck`)일 때만 `final` 이고 수는 `summary.left_out` 이다(그쪽 12-23 결정 · 통합 가지 `6ab28b8b`). 까닭은
     계획 `added[].why`, 앞 덱이 지운 꼴인지는 `added[].suggestion.removed_in_deck` 이다. 허브의 답은 `new_parts`(넣은 수)와 `left_out` · `left_out_parts[{name, why}]` 로 가른다(RL-D43).
+  - **빼기로 정한 새 파트**(StepForge 확정 12-24 · 짓는 중) — 계획 `added[].suggestion.decided = {"action": "leave_out", "by": "human" | "llm" | "rule", "reason"}`, `fragment` 는 null 그대로이고 계획 판은 올리지 않는다. 거는 길은 `resolve_carryover_review` 에 PID 대신
+    `path`(그 줄의 `added[].path`)와 `leave_out` 이다. **`suggestion` 안에 둔다** — DynaForge 의
+    계획 읽기는 `added[]` 줄의 모르는 칸을 거절해 계획 전체가 서지 않는다. DynaForge 가 확정으로 세는 것은 `by: human` 뿐이고 나머지는 `draft` 로 남는다(통합 가지에 지음). `left_out` 수에는 모두 든다.
+    허브의 답은 `left_out_open`(사람이 아직 정해야 하는 수) · `left_out_proposed`(LLM · 규칙이 빼자고 한 수)를 더하고, `left_out_parts` 의 줄에 `by`(`human` · `deck` · `llm` · `rule`)를 단다 — 정할 줄이 먼저다(게이트웨이 `28d7f94`).
   - 파생 요약과 `session_lineage` 에는 새 파트가 있을 때 `contacts{inherited, review}` 수만 있다. **`report` 에서는 `inherited` 가 늘 0 이라, 물려받을 수 있는 접촉이 있는지는 보고 JSON 의
     `inheritable` 로만 안다.** 요약이 글자 상한을 넘으면 이 칸이 먼저 빠진다(`truncated`).
   - `review` 에는 접촉 밖의 것도 든다 — 닮은 옛 파트가 든 초기 속도 · 중력 · 구속 카드에 새 파트가 빠졌으면 `missing_in_card` 다. 낙하 덱이면 새 파트만 멈춰 있을 수 있다.
@@ -444,8 +448,14 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - **걸음 꼴 `study_tick`**(v1.8 — 위 「잡 시작 꼴」 의 답 · pyKooCAE 사용자 결정 12-20) — `KooChainRun study tick <폴더> [--n N]` (MCP 는 PK-RL5 에서 같은 이름 `study_tick`). 부를 때마다 끝난 런을
   거두고 다음 묶음을 낸 뒤 **기다리지 않고** 돌아온다. 답 300 자 안 — 상태 `running` · `done` · `stopped` · `busy`(다른 걸음이 잠금을 쥠), 다음에 부를 것 `tick` · `result` ·
   `status`, `wait_s`. 동시 한도는 `settings.max_inflight` 다. LLM 이 아니라 박자(크론 · 자동 파이프라인)가 부른다. 로그인 노드에서 돈다(계산 노드의 glibc 로는 KCR 이 안 돈다).
-  체계 오류(`deck_build` · `kcr_unavailable` · `submit_failed`)는 원장에 쓰지 않고 멈추며, 고친 뒤 다시 부르면 멈춘 후보부터 잇는다. 평가기는 `morph_basis` · `deck_param` 만 받는다
-  (`dynaforge_kcr` · 레시피가 들면 `kmm_recipe_kcr`).
+  체계 오류(`deck_build` · `kcr_unavailable` · `submit_failed`)는 원장에 쓰지 않고 멈추며, 고친 뒤 다시 부르면 멈춘 후보부터 잇는다. 평가기 `dynaforge_kcr` 은 `morph_basis` · `deck_param`, `kmm_recipe_kcr` 은 거기에 레시피 변수까지 받는다.
+  덱을 짓는 곳은 `study_tick` 을 부른 로그인 노드다 — 그 노드의 배포 묶음에는 KooRemapper 가 없어 v145 는 `deck_build` 로 멈춘다. v146 부터는 시나리오 틀의 `environment.apptainer_sif` 로 감싸 부른다
+  (pyKooCAE `f3990f8a` — PATH 의 apptainer 와, 연구 폴더 · 덱 · 기저가 `apptainer_bind` 안에 있어야 한다 · RL-D44).
+- **평가기 `ready_deck_kcr`**(v146 부터 · pyKooCAE main `d83f700e` · 배포 전) — 밖에서 지은 덱을 받는다. 변수 종류를 따지지 않아 `cad_op` 연구도 클러스터에서 돈다. `study tick` → `study status --view full` 의 `waiting.candidates[{id, values}]` →
+  `study deck <폴더> --input -` 에 `[{candidate, deck: 절대 경로, sha256}]` 나 `[{candidate, status: "failed", why}]` → `study tick`. 답은 `{accepted, skipped, waiting}` 이고 **틀린 줄이 있어도 끝 코드는 0 이라 `skipped` 를 본다.** 모르는 칸은 그 줄의 `ignored` 에 이름이 온다(`0a69354c`). `failed` 는 예산 한 칸을
+  쓴다. 인클루드가 든 덱은 받지 않고, 먹인 덱은 평가가 원장에 들 때까지 그대로 두며, 경로는 로그인 · 계산 노드가 함께 보는 폴더여야 한다. 기다리는 후보 수는 `settings.max_inflight`(기본 1)다. 원장 `repro.deck.builder` 는 `ready_deck` 이고
+  `fingerprint` · `batch_key` · `base_sha256` · `binary_sha256` · `report` 는 없다. KPI 이름은 KCR 의 것이다 — 질량은 `mass_g`(허브의 `mass_delta_g` 는 거절). 후보 id 셈은 그대로다. 예는 그 리포 `docs/design_study_20261212/ready_deck_example.md`.
+  MCP 에는 아직 없다(`study_deck` · 평가기 종류 — SmartTwinMCP 에 청함)
   300 자 · 상태 넷 · 다음 낱말은 **정상 답**의 꼴이다(`busy` 도 정상 — 끝 코드 0). 오류 답은 `{error, why, next}` + 끝 코드 1 이고 `next` 는 낱말이 아니라 폴더 경로가 든 명령 글이라
   300 자를 넘을 수 있다 — 부르는 쪽은 `error` 칸과 끝 코드를 먼저 본다. tick 으로 도는 연구에 `study_ask` · `study_tell` 을 섞지 않는다 —
   ask 는 도는 후보를 빼고 내지만(pyKooCAE `32e9558c` · 12-23 · Pre v145 부터 — v144 까지는 빼지 않는다) 후보를 맡아 두지는 않아, ask 가 낸 후보를 다음 tick 이 낼 수 있다. 남은 예산이 모두 도는 후보
@@ -523,3 +533,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   청한 것 둘(없어도 돈다) — StepForge `variant_batch_result` 의 실패 줄에 `fault`(`design` · `system`), DynaForge `auto_changes` 의 `lineage` 에 갈래(이월 · 덱 일괄 후보).
 - v1.8 덧붙임(2026-12-24) — 세 앱의 사본을 이은 한 바퀴(RL-D43): §6 조각이 없는 새 파트의 뜻을 적었다. StepForge 가 `fault` 를 지었다(D-736 · 아직 main 에 없음 — `failed` 줄에만, 왕복 확인이 어긋난 것은 `system`).
   DynaForge 에 물은 것 하나 — 넣지 않은 새 파트가 있는 파생을 `draft` 로 볼지.
+- v1.8 덧붙임(2026-12-24 두 번째) — 받아들이기 시험 넷(RL-D44): §6 넣지 않은 새 파트는 DynaForge 다음 판부터 `draft`(위 물음의 답) · 빼기로 정한 새 파트 `added[].suggestion.decided`(StepForge 확정 · 짓는 중) · `auto_changes`
+  의 `lineage.kind`(`carryover` · `variant`) · §10 평가기 `ready_deck_kcr` 와 `study deck`(v146 부터) · 덱을 짓는 로그인 노드의 KooRemapper(v146 이 푼다).

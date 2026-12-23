@@ -50,6 +50,8 @@
 ## 4. 새로 되는 것
 
 - 설계 연구 — MCP 도구 `study_create` · `study_ask` · `study_tell` · `study_tick` · `study_status` · `study_result` 가 여섯 다 되려면 이 판이 있어야 한다. 도구 자체는 SmartTwin MCP(KooSlurm `698deef9` 뒤)가 낸다.
+  - **이 판으로는 `study_tick` 이 덱을 짓는 연구가 로그인 노드에서 멈춘다**(더한 날 12-24). 평가기 `dynaforge_kcr` 이 부르는 KooRemapper 가 배포 묶음에 없어 `deck_build`(「KooRemapper 바이너리가 없거나 실행할 수 없다」)로 선다. 원장은 그대로다.
+    다음 판 v146 이 전처리 이미지 안의 것을 부르게 고쳤다. 그 판이 오를 때까지 설계 연구는 만들어 두기만 하고 `study_tick` 은 기다린다.
 - 포털 게이트웨이의 `design_candidates_to_decks` 를 연구와 함께 쓸 때도 이 판이 있어야 한다. 연구 없이 값을 직접 주는 길은 이 판과 상관없다.
 - 누적 제출도 `nodes_per_job` 이 2 이상이면 여러 노드로 돈다. 적지 않으면 전과 같다.
 
