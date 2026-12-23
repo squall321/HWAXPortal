@@ -22,7 +22,10 @@ DynaForge 세션을 StepForge 개정에 묶어 두면, 그 세션의 해석 덱�
 ## 2. 그림자로 켜기(쓰기 0)
 
 1. DynaForge 가 도는 노드 — `platform/.env` 의 `KOORM_AUTO_SERVICE_EMAILS` 에 게이트웨이의 DynaForge 서비스 계정 → DynaForge 재기동. 비어 있으면 0 건으로 나온다.
-2. 게이트웨이 리포의 `service_tools.local.json` — `jobs.auto-pipeline.tools` 에 `heax-kooremapper_mcp:auto_changes`. 이미 있는 줄은 지우지 않는다.
+2. 게이트웨이 리포의 `service_tools.local.json` — `jobs.auto-pipeline.tools` 에 셋. 이미 있는 줄은 지우지 않는다.
+   - `heax-kooremapper_mcp:auto_changes`
+   - `heax-kooremapper_mcp:session_lineage` · `heax-step_forge:get_project_meta`(더한 날 12-23) — 앞 모델에서 파생한 세션이 공식 모델인지 설계안인지 묻는다. 빠지면 파생 세션이 나온 자리에서 읽기가 멈추고, 표 위에 어느
+     도구가 막혔는지 나온다. 넣으면 그 자리부터 잇는다. 자동 파이프라인 규칙만 켤 때도 같다.
 3. 포털 `infra/.env` — `AUTO_PIPELINE_ENABLED=1` · `AUTO_PIPELINE_REVISION_FOLLOW=shadow` → 포털 재기동.
 4. 포털 절차 › 자동 「개정 따라가기」 표 — 「등록할 수 있음」 과 「막힘」 의 수를 본다. 이 화면은 `feat:auto-pipeline` 권한이 있는 사람만 본다.
 
@@ -51,7 +54,7 @@ DynaForge 세션을 StepForge 개정에 묶어 두면, 그 세션의 해석 덱�
 
 덱이 등록된 과제에 다음 CAD 개정이 오면 StepForge 가 이월 계획을 세운다. 계획이 서면 앞 세션에서 **새 DynaForge 세션**을 짓는다. 같은 스위치 하나로 함께 켜진다.
 
-1. 게이트웨이 `service_tools.local.json` 의 `jobs.auto-pipeline.tools` 에 셋을 더한다 — `heax-step_forge:auto_changes` · `_gateway:step_forge_carryover_to_dynaforge` · `heax-kooremapper_mcp:session_lineage`.
+1. 게이트웨이 `service_tools.local.json` 의 `jobs.auto-pipeline.tools` 에 더한다 — `heax-step_forge:auto_changes` · `_gateway:step_forge_carryover_to_dynaforge`(`session_lineage` 는 2절에서 넣었다 — 고친 날 12-23).
    그림자만이면 첫째 하나로 된다. 빠지면 표 위에 어느 도구가 막혔는지 나온다.
 2. `click` 이면 표의 「새 세션 짓기」 줄에서 「짓기」 를 누른다. `auto` 면 저절로 짓는다 — **지금 판(current)으로 정한 개정만**이다. 초안과 대체된 옛 개정은 「막힘」 으로 남고, 필요하면 사람이 누른다.
 3. 앞 세션은 바뀌지 않는다. 새 세션은 앞 세션의 주인 · 공개 범위를 물려받는다. 그래서 새 CAD 로 지은 메시를 앞 세션을 보던 사람이 모두 본다 — 그러면 안 되는 과제가 있으면 `auto` 로 올리지 않는다.

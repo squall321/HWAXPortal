@@ -96,23 +96,23 @@
     - [ ] 실물 확인 — cae00 에서 shadow → click 한 줄 → auto(받은 편지함 2026-12-23-revision-follow)
   - [x] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다 · 재결속 geometric)(12-23 · 게이트웨이 `493d812` · `bf2a8c9` · RL-D38)
     - [ ] 실물 확인 — 묶인 세션의 덱이 등록된 과제에 다음 개정이 왔을 때(같은 편지함 5절)
-- [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
+- [x] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이(12-23 — 셋째 조각 「설계 연구」 `e04cdae`)
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다
   - [x] 둘째 조각 — 목적 `cad-design-edit`「CAD 설계안 편집을 해석 덱에 반영」(describe_part → export_step 열기 · 짓기 → shape_op → match_parts_across →
         run_job carryover → carryover_report → 옮기기 → apply · StepForge 안내 사슬 차례 · 게이트웨이 `4af3b44` · dev 반영 — 목적 76 · 살아 있는 것 73)
-- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref) — 설계 `hb-rl4-design.md` · RL-D41
-  - [ ] 게이트웨이 `design_candidates_to_decks`(후보 → 설계안 → 이월 → 파생 → 덱 변수) · `design_decks_evaluate`(전각도 → KPI → `study_tell`)
-  - [ ] 포털 — 설계안의 파생 세션이 공식 모델의 입력을 덮지 않게(StepForge `get_project_meta` 로 가림)
-  - [ ] 목적 묶음 — 새 「설계 연구」 · `design-variants` · `design-hotspot-fix` 에 새 걸음 · `study_*` 읽기/쓰기 판정 · 검색 낱말
-  - [ ] 에이전트 서버 확인 카드에 해석 제출 도구
+- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref) — 설계 `hb-rl4-design.md` · RL-D41 · RL-D42(코드 끝 12-23, 남은 것 한 바퀴 확인)
+  - [x] 게이트웨이 `design_candidates_to_decks`(후보 → 설계안 → 이월 → 파생 → 덱 변수) · `design_decks_evaluate`(전각도 → KPI → `study_tell`)(12-23 · `e04cdae`)
+  - [x] 포털 — 설계안의 파생 세션이 공식 모델의 입력을 덮지 않게(StepForge `get_project_meta` · DynaForge `session_lineage` 로 가림)(12-23 · `60e8e4de`)
+  - [x] 목적 묶음 — 새 「설계 연구」 · `design-variants` · `design-hotspot-fix` 에 새 걸음 · `study_*` 읽기/쓰기 판정 · 검색 낱말(12-23 · `e04cdae` — 검색 평가 322쌍의 순위는 그대로 · 새 4쌍 모두 맞는 목적)
+  - [x] 에이전트 서버 확인 카드에 도구 둘과 `study_tick`(진행 보기는 카드 없음)(12-23 · `a5310f7`)
   - [ ] dev 에서 합성 데이터로 한 바퀴 · 실물은 cae00
   - [x] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기 — 게이트웨이 `dynaforge_hotspots_to_step_forge`(12-23 · `884d4e4` · RL-D39)
     - [ ] 실물 확인 — 등록된 덱과 그 deep 리포트로 한 번(받은 편지함 2026-12-23-postprocessor Q2)
   - [x] HB-RL3 「설계 반복」 묶음 — 새 목적 둘 `design-hotspot-fix` · `design-variants`, 이월 묶음에 파생 · 계보(게이트웨이 `ce869c2` · RL-D29)
   - [x] 핫스폿은 `elem` 이 있는 줄만 넘기기 · 없는 줄은 「자리 확인 안 됨」(RL-D30) · DynaForge 에 자리 틀을 물음(12-22 판 — DynaForge 가 자리를 비움 · 12-23 도구가 줄을 가림 RL-D39)
-  - [ ] 기저로 고른 최선은 그 값의 `cad_op` 설계안으로 한 번 다시 지어 확인(`nonlinearity` 는 값만이라 막는 자리가 없다 — 계약 v1.8 §8)
-  - [ ] 섞인 연구(cad_op + deck_param)의 후보 id → 설계안 id(+ 덱 ref) 표를 허브가 쥐기(계약 v1.6 §7 — 설계안 id 는 cad_op 만이라 후보 id 와 다르다)
+  - [x] 기저로 고른 최선은 그 값의 `cad_op` 설계안으로 한 번 다시 지어 확인(`nonlinearity` 는 값만이라 막는 자리가 없다 — 계약 v1.8 §8)(12-23 — 시작 인자 `confirm`)
+  - [x] 섞인 연구(cad_op + deck_param)의 후보 id → 설계안 id(+ 덱 ref) 표를 허브가 쥐기(계약 v1.6 §7 — 설계안 id 는 cad_op 만이라 후보 id 와 다르다)(12-23)
 
 ## 받아들이기
 - [ ] E2E-1 개정 따라가기(사람 · LLM 없이 · LLM 이 보는 것 도구 3번 · 4,000자 안)

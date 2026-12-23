@@ -313,7 +313,7 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   (repr — `5.0` · `1e-07`)로 적는다 · −0.0 은 0.0 · 경계 밖 오차가 1e-9 × max(1, |hi − lo|) 안이면 경계로 자르고 그 밖이면 거절 · 고르기는 고르기 목록 쪽 원소(1.0 을 줘도 목록의 1)). StepForge
   설계안 id 는 그 후보의 `cad_op` 변수만으로 같은 셈을 한다 — 빌드는 열쇠에 넣지 않는다(재배포가 형상을 다시 짓지 않게).
 - **섞인 연구에서는 두 id 가 다르다**(v1.6 — StepForge 청) — `cad_op` 와 `deck_param` 이 함께 있는 연구는 설계안 id(`cad_op` 만) ≠ 후보 id(모든 변수)다. 같은 설계안을
-  여러 후보가 나눠 쓴다(덱 변수만 다른 후보들). **허브가 후보 id → 설계안 id(그리고 그 설계안의 덱 ref)를 잇는 표를 쥔다**(HB-RL4).
+  여러 후보가 나눠 쓴다(덱 변수만 다른 후보들). **허브가 후보 id → 설계안 id(그리고 그 설계안의 덱 ref)를 잇는 표를 쥔다**(HB-RL4 — 게이트웨이 `design_candidates_to_decks` 의 사슬, 12-23 착지).
 - 고정값 시험 벡터 — pyKooCAE `tests/test_study_candidate_id_contract.py`(main `808e8862` — 세 벡터: `5.0` · `1e-07` · 1234567 → 1234570.0 · −0.0 · 정수 ±2.5 · 고르기 1.0 → 1 ·
   경계 자름)가 셈의 정본 예다. StepForge 설계안 id 구현은 같은 벡터로 맞댄다(포털이 그 시험을 사본에서 돌려 세 벡터 통과를 봤다).
 - pyKooCAE 의 ask · tell 이 주고받는 후보는 §7 후보 꼴(`id` · `values` · `source`)이라 변수 정의 칸(`part` · `address` · `target`)을 후보마다 다시 싣지 않는다 — 정의는
@@ -428,9 +428,10 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - 도구 — MCP 는 여섯이다. `study_create` · `study_ask(n)` · `study_tell(evaluations)` · `study_tick(n)` · `study_status(view)` · `study_result`. 읽기는 ask · status · result, 바꿈은 create · tell · tick 이다.
   **`study_run` 은 MCP 로 내지 않는다**(12-23 · RL-D40) — 잡이 다 끝날 때까지 돌아오지 않아(위끝 기본 72시간) 게이트웨이의 호출 제한에 걸린다. CLI 에만 남는다. 인자 · 답 꼴 · 도구 쪽에서 막을 칸은
   pyKooCAE `docs/design_study_20261212/pk_rl5_mcp.md` 가 정본이다.
-- `study_ask` 가 내는 후보는 §7 꼴이고 `study_tell` 은 평가 꼴이다. LLM 은 `study_tell(source="llm")` 로 후보를 직접 넣을 수 있다.
+- `study_ask` 가 내는 후보는 §7 꼴이고 `study_tell` 은 평가 꼴이다. LLM 은 `study_tell(source="llm")` 로 후보를 직접 넣을 수 있다. MCP 의 `study_tell` 은 한 번에 128 KiB 를 넘기지 못한다(SmartTwin MCP 가 인자를 환경변수로도 넘긴다) — 부르는 쪽이 나눈다.
 - 평가 사슬 — `morph_basis` · `deck_param` 후보는 DynaForge op(KooRemapperStep)와 KMM 레시피 → KCR 시나리오 → KPI. `cad_op` 후보는 허브 사슬(§5 와 같은 길 —
-  설계안 → 이월 → 적용 — HB-RL4)을 거친다.
+  설계안 → 이월 → 적용 — HB-RL4)을 거친다. 12-23 착지 — 연구에 평가기를 두지 않고 만들면 허브가 ask 와 tell 사이를 맡는다. 해석은 DynaForge 전각도(`auto_submit`)로 내고 KPI 는 `auto_result.kpis` + StepForge 의
+  `mass_delta_g` 다. 원장에는 그 값으로 형상 · 덱이 서지 않은 것만 실패로 적고, 디스크 · 연결 · 권한 고장은 적지 않는다(RL-D41).
 - **평가 주인(두 세션 합의 12-12)** — 연구 평가의 해석 제출은 pyKooCAE KCR(Slurm 사슬 · 출처 · 거두기). DynaForge 는 덱 짓기 op · KPI 꼴 · 핫스폿을 낸다. DynaForge 의
   해석 제출(DF-RL6)은 전각도 자동 사슬(개정 따라가기 모델 · 사람 · 포털이 거는 해석)로만 둔다.
 - 원장 · 최적화기(pyKooCAE — **v1.1 확정**, PK-RL1 착지 `0e1ed40d`) — 원장은 캠페인 폴더 아래 NFS 의 `study.json` + `evaluations.jsonl` 덧붙이기 + fcntl 잠금(NFS 의 sqlite 잠금이
@@ -516,3 +517,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
 - v1.8 덧붙임(2026-12-23 다섯 번째) — §9 `deck` 을 채우는 허브 도구가 섰다(RL-D39). 꼴은 그대로다.
 - v1.8 덧붙임(2026-12-23 여섯 번째) — pyKooCAE PK-RL4 · PK-RL6 착지(main `d0aac490` · 코드 `d80bd386` · `732ccbea` · 배포는 Pre v145 부터): §7 평가기 `kmm_recipe_kcr` 와 섞는 차례 · 거절 ·
   레시피로 지은 덱의 재현 칸 · 런의 출처 · 코어 시간의 어림 낱말 · 실패한 평가의 `runs` · 요약에서 뺄 경로 셋 · §10 MCP 도구 여섯(`study_run` 은 CLI 에만) · 요약의 `est` · `unknown` · `deck_sha256`(RL-D40).
+- v1.8 덧붙임(2026-12-23 일곱 번째) — 허브의 설계 사슬 착지(게이트웨이 `e04cdae` · RL-D41 · RL-D42): §7 후보 id → 설계안 id 표 · §10 `cad_op` 후보의 평가 길 · `study_tell` 크기. 앱의 꼴은 그대로다.
+  청한 것 둘(없어도 돈다) — StepForge `variant_batch_result` 의 실패 줄에 `fault`(`design` · `system`), DynaForge `auto_changes` 의 `lineage` 에 갈래(이월 · 덱 일괄 후보).

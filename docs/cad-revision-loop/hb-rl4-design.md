@@ -1,6 +1,7 @@
 # HB-RL4 설계 — 후보 → 설계안 → 이월 → DynaForge 덱 → 해석 → 연구 원장
 
-2026-12-23. 결정 RL-D41. 게이트웨이 `design_chain.py`(장부 · 걸음)와 `gateway.py`(도구 둘 · 배선), 포털 `backend/app/autopipe/engine.py`(설계안 막이).
+2026-12-23. 결정 RL-D41 · RL-D42. **지음 12-23** — 게이트웨이 `design_chain.py`(장부 · 걸음)와 `gateway.py`(도구 둘 · 배선)(`e04cdae` · `fb38c0f`), 에이전트 서버 확인 카드(`a5310f7`),
+포털 `backend/app/autopipe/engine.py`(설계안 막이, `60e8e4de`). 실제 앱 셋을 이은 한 바퀴는 아직 돌리지 못했다.
 
 ## 1. 왜
 
@@ -14,7 +15,10 @@ pyKooCAE 의 평가기 둘(`dynaforge_kcr` · `kmm_recipe_kcr`)은 `morph_basis`
 | 도구 | 하는 일 | 판정 |
 |---|---|---|
 | `design_candidates_to_decks` | 후보 → 설계안 과제(StepForge `variant_batch`) → 이월 계획 → DynaForge 파생 세션 → (덱 변수가 있으면 `deck_variants` · `promote_variant`) | 쓰기 · 여러 번 불러도 같다 |
-| `design_decks_evaluate` | 지은 덱을 전각도 낙하로 내고(`auto_check` · `auto_submit`) KPI 를 거둬 연구 원장에 적는다(`study_tell`) | 쓰기 · 무거운 해석이라 웹 챗은 확인 카드 |
+| `design_decks_evaluate` | 지은 덱을 전각도 낙하로 내고(`auto_check` · `auto_submit`) KPI 를 거둬 연구 원장에 적는다(`study_tell`) | 쓰기 |
+
+- 웹 챗은 두 도구 모두 **시작할 때** 확인 카드를 낸다. `chain_id` 와 보기 칸(`view` · `cursor` · `wait_s`)만 준 부름은 진행 보기라 카드가 없다. 연구의 걸음 `study_tick` 도 잡을 내므로 카드 대상이다.
+- 읽기 전용 토큰은 부르지 못한다. 이 판정을 짓다가 서버끼리 옮기는 다른 로컬 쓰기 도구도 읽기 전용 토큰에 열려 있던 것을 함께 막았다(`fb38c0f`).
 
 - 서비스 신원은 받지 않는다. 설계안 파생은 앞 세션 주인의 일이고, 자동 사슬(W1 · W2)은 개정만 따라간다.
 - 이름은 심의 좌석의 자유 조회 접두에 걸리지 않는다(D-18).
@@ -50,26 +54,41 @@ ask 길의 `morph_basis` · KMM 레시피 변수(owner `pykoocae`) · 후보 50 
 ## 4. 걸음
 
 - 한 번 부르면 할 수 있는 데까지 민다. 파생은 한 번에 둘 · 동시에 넷까지다(묶음 바이트를 게이트웨이가 옮긴다).
-- 긴 걸음은 뒤에서 돈다. 부른 쪽은 `wait_s`(기본 0 · 위끝 50초)만 기다리고 지금 표를 받는다. 걸음마다 표를 저장하므로 게이트웨이가 재기동해도 다음 부름이 잇는다. 뒤에서 도는 걸음은 한 번에 끝난다 —
-  아무도 부르지 않으면 다음 걸음은 가지 않는다.
+- 긴 걸음은 뒤에서 돈다. 부른 쪽은 `wait_s`(기본 20 · 위끝 50초)만 기다리고 지금 표를 받는다. 다 되면 먼저 답한다. 걸음마다 표를 저장하므로 게이트웨이가 재기동해도 다음 부름이 잇는다. 뒤에서 도는 걸음은
+  한 번에 끝난다 — 아무도 부르지 않으면 다음 걸음은 가지 않는다. 걸음이 통째로 멈추면 까닭이 답의 `stopped` 에 남는다.
 - 파생은 W2 와 같은 함수다 — 계획 묶음을 받아 지문을 맞추고 `POST /sessions/{앞}/derive`(`rebind=geometric`, `linked_cad` 는 설계안 과제). 신원만 사람이다.
 - 덱의 변수 짓기는 잡이 실패(rc 1)여도 후보마다의 `state` 를 읽는다(계약 §8).
+- **실패의 갈래** — StepForge `variant_batch_result` 의 줄에 `fault` 칸이 있으면 그것을 쓴다. 없으면 `refused` · `disk_low` · `baseline_mismatch` 는 `system`, `failed` 는 까닭 글이 「형상이 서지 않았다」 는 꼴일 때만 `design` 이고 모르면
+  `system` 이다. 모르는 실패를 저절로 원장에 적지 않으려는 것이다. 사람은 `tell_failed` 로 적을 수 있다.
+- **SmartTwin 의 답은 한 겹 더 싸여 있다** — `{tool, ok, exit_code, stdout, stderr, result: <그 도구의 JSON>, …}` 이고 실패도 오류 표지 없이 온다. 안쪽 `result` 를 꺼내 읽고, 시간 초과 · ssh 끊김(255)은 결과를 모르는 실패로, 나머지는 거절로 본다.
 - 결과를 모르는 실패(연결 · 5xx)는 줄을 고치지 않고 다음 부름에 다시 한다. 같은 자리에서 다섯 번이면 `system` 실패다. 사람은 `retry_failed` 로 다시 연다.
 
 ## 5. 해석과 원장
 
-- `design_decks_evaluate` 는 처음에 `profile` 이 필요하다. 한 번에 낼 해석 수는 기본 4 · 위끝 20 이다 — 후보 하나가 26 이나 162 방향의 해석이다. 남은 수를 답이 말한다.
+- `design_decks_evaluate` 는 처음에 `profile` 이 필요하다. `profile` 없이 부르면 새로 내지 않고 이미 낸 것만 거둔다. 한 번에 낼 해석 수는 기본 4 · 위끝 20 이다 — 후보 하나가 26 이나 162 방향의 해석이다. 남은 수를 답이 말한다.
 - 같은 덱 · profile · 캠페인은 한 번만 낸다. `draft` 덱은 `include_draft` 를 줄 때만 낸다.
 - KPI 는 `auto_result.kpis`(캠페인 기준을 준 실행만)에 StepForge 의 질량 차를 `mass_delta_g` 로 더한 것이다. 캠페인이 없으면 KPI 가 비므로 연구에 적지 않고 그렇다고 말한다.
 - 코어 시간은 DynaForge 가 주지 않는다 — `core_h_from: unknown` 으로 적는다(0 이 아니라 모름).
+- `study_tell` 한 번의 인자는 90,000바이트에서 나눈다. SmartTwin MCP 가 인자를 환경변수로도 넘겨 128 KiB 를 넘으면 서버 오류로 끝난다.
 - 확인 길(`confirm`)은 원장에 적지 않는다. 같은 후보 id 의 끝난 평가가 이미 있다. 대신 두 값을 나란히 보인다.
 
 ## 6. 설계안이 공식 모델을 덮지 않게 — 포털
 
-파생된 설계안 세션은 앞 세션의 `task_key` · `dev_rev` 를 물려받아 DynaForge `auto_changes` 에 오른다. 자동 파이프라인이 켜져 있으면 설계안 덱이 그 (과제, 차수)의 공식 입력을 덮고 해석을 낸다. 포털이 받을 때
-StepForge `get_project_meta` 로 설계안(`variant.variant_of`)인지 묻고 설계안이면 넘기지 않는다. 개정으로 올린 설계안(`set_revision`)은 공식 모델이라 넘긴다.
+파생된 설계안 세션은 앞 세션의 `task_key` · `dev_rev` 를 물려받아 DynaForge `auto_changes` 에 오른다. 자동 파이프라인이 켜져 있으면 설계안 덱이 그 (과제, 차수)의 공식 입력을 덮고 해석을 낸다.
+그래서 포털은 `lineage` 가 있는 세션(파생)마다 공식 모델인지 묻고, 아니면 넘기지 않는다. 규칙(과제 · 차수의 입력)과 「개정 따라가기」 의 덱 등록 둘 다 같은 막이를 지난다 — 등록까지 막지 않으면 설계안 덱이
+공식 CAD 개정에 등록된다.
 
-못 물으면 짐작하지 않는다. 잠깐 끊긴 것이면 커서를 멈추고, 허용 목록에 `heax-step_forge:get_project_meta` 가 없으면 화면에 막힘으로 적는다.
+| 까닭 | 어떻게 아나 |
+|---|---|
+| `deck_variant` | DynaForge `session_lineage` 의 `summary` 가 없다 — 이월 적용이 아니라 덱만 바꾼 일괄 후보를 올린 세션이다 |
+| `cad_variant` | 묶인 CAD 과제의 StepForge `get_project_meta` 에 `variant.variant_of` 가 있고, 개정으로 올리지(`revision.decided`) 않았다 |
+| `no_cad` | 묶인 CAD 가 없다 |
+| `session_unreadable` · `cad_unreadable` | 앱이 그 세션 · 과제를 모른다(지웠다) |
+
+- 개정으로 올린 설계안(`set_revision`)은 공식 모델이라 넘긴다. 다만 **설계안으로 걸러진 뒤에 올리면** DynaForge 세션이 다시 바뀔 때에야 넘어간다 — 올린 뒤 그 세션을 한 번 저장하면 된다.
+- 묻지 못하면 짐작하지 않는다. 연결 · 권한 · 허용 목록 · 도구 없음은 모두 **커서를 멈추고** 원천 앱 줄에 까닭을 적는다. 다음 박자가 같은 자리부터 다시 묻는다. 그래서 파생 세션이 하나라도 있는 박스는 허용 목록에
+  `heax-kooremapper_mcp:session_lineage` 와 `heax-step_forge:get_project_meta` 가 있어야 한다(받은 편지함 2026-12-23-revision-follow 2절).
+- 덱만 바꾼 후보인지는 지금 「이월 요약이 없다」 로 가른다. DynaForge 가 갈래 칸을 내면 그것을 쓴다(청함 12-23).
 
 ## 7. 남는 것
 
