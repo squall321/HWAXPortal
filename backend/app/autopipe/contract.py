@@ -146,7 +146,10 @@ def changes_ok(v) -> dict | None:
         # DynaForge 파생 세션 — 엔진이 공식 모델인지 묻는다(_proposal). 갈래는 kind(carryover 이월 · variant 덱 후보)이고, 없거나 모르는 낱말이면 unknown
         lin = it.get("lineage")
         derived = isinstance(lin, dict) and (lin["kind"] if lin.get("kind") in LINEAGE_KINDS else "unknown")
+        # ready 는 참 · 거짓으로만 본다 — DynaForge 의 main_deck 만 값이 이름이라 따로 남긴다(다른 입력 덱이 부르지 않는 덱이 딱 하나일 때만 온다)
+        main = ready.get("main_deck")
         items.append({"subject": subj, "inputs": inputs, "ready": {k: bool(x) for k, x in ready.items()}, "updated_at": upd,
+                      **({"main_deck": main} if _s(main, 300) else {}),
                       **({"links": lk} if lk else {}), **({"carryover": co} if co else {}),
                       **({"derived": derived} if derived else {})})
     return {"items": items, "next_since": nxt, "complete": v["complete"]}

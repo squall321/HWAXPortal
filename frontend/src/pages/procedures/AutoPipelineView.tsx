@@ -93,7 +93,7 @@ const FOLLOW_STATE: Record<string, [string, Tone]> = {
 const FOLLOW_CHIP: Record<string, [string, Tone]> = { ...FOLLOW_STATE, superseded: ['새 세션이 이음', 'muted'] };
 const FOLLOW_REASON: Record<string, string> = {
   no_deck: '덱 꼴 입력이 없다',
-  main_deck_ambiguous: '덱 꼴 입력이 여럿이라 주 덱을 정하지 못했다(인클루드가 .k 인 세션)',
+  main_deck_ambiguous: '덱 꼴 입력이 여럿인데 어느 것이 주 덱인지 정해지지 않았다(다른 덱이 부르지 않는 덱이 하나가 아니다)',
   draft_session: '파생 초안이라 사람이 먼저 봐야 한다',
   private_session: '비공개 세션이라 저절로 넣지 않는다',
   not_company_wide: '팀 · 부서 공개 세션이라 저절로 넣지 않는다(전사 공개만)',
@@ -719,7 +719,7 @@ function FollowSection() {
                   <td>{FOLLOW_WATCH[r.watch] ?? r.watch}</td>
                   <td className="ap-wrap">{r.watch === 'W2' ? (r.extra?.prior_session ?? `덱 등록 ${r.sf_deck_id ?? '—'}`) : r.session_id}</td>
                   <td className="ap-wrap">{r.sf_project}</td>
-                  <td className="ap-wrap">{r.deck ?? (r.plan_key ? `계획 ${r.plan_key}` : r.n_decks ? `덱 꼴 ${r.n_decks}개` : '—')}</td>
+                  <td className="ap-wrap">{r.deck ? (r.n_decks && r.n_decks > 1 ? `${r.deck}(덱 꼴 ${r.n_decks}개 가운데)` : r.deck) : (r.plan_key ? `계획 ${r.plan_key}` : r.n_decks ? `덱 꼴 ${r.n_decks}개` : '—')}</td>
                   <td>
                     <Chip map={FOLLOW_CHIP} state={r.superseded_by ? 'superseded' : r.state} />
                   </td>

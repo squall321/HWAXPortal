@@ -178,9 +178,16 @@ def test_상태_제출_꼴():
     assert C.submit_ok({"run_ref": "r", "state": "COMPLETED"}) is None
 
 
+@pytest.mark.parametrize("main, kept", [("run/main.k", "run/main.k"), ("", None), (True, None), (None, None), ("x" * 301, None), (["main.k"], None)])
+def test_주_덱_이름은_글로_남기고_꼴이_틀리면_그_칸만_버린다(main, kept):
+    got = C.changes_ok({"items": [{"subject": {"project": None, "revision": None, "refs": {"dynaforge": "s1"}}, "inputs": [],
+                                   "ready": {"deck_ready": False, "main_deck": main}}], "next_since": None, "complete": True})
+    assert got["items"][0].get("main_deck") == kept and got["items"][0]["ready"] == {"deck_ready": False, "main_deck": bool(main)}
+
+
 def test_원천_항목의_null_과제는_그대로_싣는다():
     got = C.changes_ok({"items": [{"subject": {"project": None, "revision": None, "refs": {"step_forge": 12}}, "inputs": [],
                                    "ready": {"parsed": 1}, "updated_at": None}], "next_since": None, "complete": True})
     assert got["items"][0]["subject"] == {"project": None, "revision": None, "refs": {"step_forge": "12"}}
-    assert got["items"][0]["ready"] == {"parsed": True}
+    assert got["items"][0]["ready"] == {"parsed": True} and "main_deck" not in got["items"][0]
     assert C.changes_ok({"items": [], "complete": "yes"}) is None

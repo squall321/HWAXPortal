@@ -112,7 +112,7 @@ _STUB = r"""
   const FOLLOW = { configured: 'click', mode: 'click', effective: 'click', built: ['shadow', 'click', 'auto'], note: '덱 등록이 이 박스의 설정에서 막혔다',
     counts: { W1: { would_register: 1, blocked: 2, registered: 1 }, W2: { would_derive: 1, derived: 1, derived_draft: 3, blocked: 1 } }, total: 10, rows: [
       { watch: 'W1', session_id: 'S-13', sf_project: 'sf-p3', state: 'blocked', mode: 'click', reason: 'not_company_wide', deck: 'a.k',
-        deck_sha256: 'b'.repeat(64), n_decks: 1, updated_at: 1764200000, events: [] },
+        deck_sha256: 'b'.repeat(64), n_decks: 3, updated_at: 1764200000, events: [] },
       { watch: 'W1', session_id: 'S-14', sf_project: 'sf-p4', state: 'registered', mode: 'click', reason: null, deck: 'b.k',
         deck_sha256: 'c'.repeat(64), n_decks: 1, sf_deck_id: 'd-1', updated_at: 1764200000, events: [] },
       { watch: 'W1', session_id: 'S-11', sf_project: 'sf-p1', state: 'would_register', mode: 'shadow', reason: null, deck: 'model.k',
@@ -563,7 +563,8 @@ def test_개정_따라가기_표는_막힌_까닭을_사람_말로_적고_부를
     got = seen("board")
     rows = {r[1]: r for r in got["follow"]}
     assert rows["S-11"][:6] == ["덱 미리 등록", "S-11", "sf-p1", "model.k", "등록할 수 있음", "—"], rows["S-11"]
-    assert rows["S-12"][3:6] == ["덱 꼴 2개", "막힘", "덱 꼴 입력이 여럿이라 주 덱을 정하지 못했다(인클루드가 .k 인 세션)"], rows["S-12"]
+    assert rows["S-12"][3:6] == ["덱 꼴 2개", "막힘", "덱 꼴 입력이 여럿인데 어느 것이 주 덱인지 정해지지 않았다(다른 덱이 부르지 않는 덱이 하나가 아니다)"], rows["S-12"]
+    assert rows["S-13"][3] == "a.k(덱 꼴 3개 가운데)", "여럿에서 고른 덱이면 그렇다고 적는다"
     assert "팀 · 부서 공개" in rows["S-13"][5], rows["S-13"]
     assert [rows[k][7] for k in ("S-11", "S-12", "S-13", "S-14")] == ["등록", "—", "다시", "—"], "등록을 부를 수 있는 줄에만 단추"
     w2 = {r[2]: r for r in got["follow"] if r[0] == "새 세션 짓기"}

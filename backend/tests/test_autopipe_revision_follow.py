@@ -1,6 +1,7 @@
 # 자동 개정 따라가기 HB-RL2 W1 그림자 — DynaForge 원천을 따로 둔 커서로 읽어 「묶인 세션의 덱을 그 StepForge 개정에 등록했을 것」 만 원장에(docs/cad-revision-loop RL-D22)
 """가짜는 진짜 꼴로 — DynaForge auto_changes 항목은 KooRemapper modules/auto/services.py changes() 꼴 그대로다(subject.refs.dynaforge ·
-inputs[{kind: deck|file, ref: 파일 id, name, sha256, at}] · ready.deck_ready(덱 꼴 입력이 하나) · links.step_forge(묶인 개정이 있을 때만))."""
+inputs[{kind: deck|file, ref: 파일 id, name, sha256, at}] · ready.deck_ready(덱 꼴 입력이 하나) · ready.main_deck(다른 입력 덱이 부르지 않는 덱이
+딱 하나일 때만 그 이름 — 아니면 칸이 없다, 그쪽 4b21f04e) · links.step_forge(묶인 개정이 있을 때만))."""
 from __future__ import annotations
 
 import pytest
@@ -13,11 +14,11 @@ from app.config import Settings
 FOLLOW_KEY = RF.CURSOR_PREFIX + DROP
 
 
-def df_item(sid: str, *, linked: str | None = "sf-p1", decks=(("model.k", "a" * 64),), files=(), at: int = T0) -> dict:
+def df_item(sid: str, *, linked: str | None = "sf-p1", decks=(("model.k", "a" * 64),), files=(), at: int = T0, main: str | None = None) -> dict:
     inputs = [{"kind": "deck", "ref": f"{sid}-d{i}", "name": n, "sha256": s, "at": iso(at)} for i, (n, s) in enumerate(decks)]
     inputs += [{"kind": "file", "ref": f"{sid}-f{i}", "name": n, "sha256": "f" * 64, "at": iso(at)} for i, n in enumerate(files)]
     it = {"subject": {"project": None, "revision": None, "refs": {"dynaforge": sid}}, "inputs": inputs,
-          "ready": {"deck_ready": len(decks) == 1}, "updated_at": iso(at), "title": f"세션 {sid}"}
+          "ready": {"deck_ready": len(decks) == 1, **({"main_deck": main} if main else {})}, "updated_at": iso(at), "title": f"세션 {sid}"}
     if linked:
         it["links"] = {"step_forge": linked}
     return it
@@ -63,6 +64,33 @@ def test_그림자는_묶인_세션의_덱을_등록했을_것으로만_적고_�
     assert h.store.follow_list(state="blocked")["total"] == 2 and h.store.follow_counts() == {"W1": {"would_register": 2, "blocked": 2}}
     assert not [r for r in caplog.records if "개정 따라가기" in r.getMessage()], \
         "묶이지 않은 세션은 오류 없이 건너뛴다(원장 제약에 기대지 않는다 — 줄 실패 로그 0)"
+
+
+def test_RL_D45_덱이_여럿이어도_앱이_일러_준_주_덱을_등록할_덱으로_고르고_입력에_없는_이름이면_고르지_않는다(tmp_path):
+    h, df = harness(tmp_path)
+    two = (("mesh.k", "c" * 64), ("run/main.k", "b" * 64))
+    df.items += [df_item("s1", decks=two, main="run/main.k"), df_item("s2", decks=two), df_item("s3", decks=two, main="gone.k"), df_item("s4", main="model.k"),
+                 df_item("s5", decks=two, main="run/main.k"), df_item("s6", decks=(), files=("a.csv",), main="a.csv")]
+    df.items[4]["ready"]["final"] = False
+    tick(h)
+    got = rows(h)
+    assert [got["s1"][k] for k in ("state", "deck", "deck_ref", "deck_sha256", "n_decks")] == ["would_register", "run/main.k", "s1-d1", "b" * 64, 2]
+    assert [(got[s]["state"], got[s]["reason"], got[s]["deck"]) for s in ("s2", "s3")] == [("blocked", "main_deck_ambiguous", None)] * 2, "짐작하지 않는다"
+    assert (got["s4"]["state"], got["s4"]["deck"], got["s4"]["n_decks"]) == ("would_register", "model.k", 1)
+    assert (got["s5"]["state"], got["s5"]["reason"]) == ("blocked", "draft_session"), "파생 초안은 주 덱을 알아도 등록하지 않는다"
+    assert (got["s6"]["state"], got["s6"]["reason"]) == ("blocked", "no_deck"), "덱 꼴이 아닌 입력은 주 덱이 아니다"
+
+
+def test_RL_D45_막혔던_줄은_앱이_주_덱을_일러_주면_등록할_줄로_풀린다(tmp_path):
+    h, df = harness(tmp_path)
+    two = (("mesh.k", "c" * 64), ("main.k", "b" * 64))
+    df.items.append(df_item("s1", decks=two))
+    tick(h)
+    assert rows(h)["s1"]["reason"] == "main_deck_ambiguous"
+    h.t += 60
+    df.items.append(df_item("s1", decks=two, main="main.k"))
+    tick(h)
+    assert (rows(h)["s1"]["state"], rows(h)["s1"]["reason"], rows(h)["s1"]["deck"]) == ("would_register", None, "main.k")
 
 
 def test_같은_내용은_그대로이고_덱이_바뀌면_같은_줄을_고쳐_사건을_남긴다(tmp_path):

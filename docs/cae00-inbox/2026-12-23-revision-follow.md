@@ -21,6 +21,7 @@ DynaForge 세션을 StepForge 개정에 묶어 두면, 그 세션의 해석 덱�
 
 ## 2. 그림자로 켜기(쓰기 0)
 
+0. (더한 날 12-24) DynaForge 를 먼저 올린다. 켠 뒤에 올리면, 그 앞에 `main_deck_ambiguous` 로 막힌 세션은 세션에 무엇인가 바뀔 때까지 다시 보지 않는다.
 1. DynaForge 가 도는 노드 — `platform/.env` 의 `KOORM_AUTO_SERVICE_EMAILS` 에 게이트웨이의 DynaForge 서비스 계정 → DynaForge 재기동. 비어 있으면 0 건으로 나온다.
 2. 게이트웨이 리포의 `service_tools.local.json` — `jobs.auto-pipeline.tools` 에 셋. 이미 있는 줄은 지우지 않는다.
    - `heax-kooremapper_mcp:auto_changes`
@@ -47,7 +48,7 @@ DynaForge 세션을 StepForge 개정에 묶어 두면, 그 세션의 해석 덱�
 | `private_session` · `not_company_wide` | 전사 공개가 아니다 | 그대로 둔다. 필요하면 주인이 직접 등록한다 |
 | `owner_unknown` | 세션 주인을 못 읽었다 | 2절 1번을 본다 |
 | `owner_not_in_portal` · `owner_no_step_forge` | 주인이 포털 계정이 아니거나 StepForge 권한이 없다 | 권한을 주면 여섯 시간 안에 다시 본다(`auto`) |
-| `main_deck_ambiguous` | 덱 꼴 파일이 여럿이라 주 덱을 모른다 | 수만 알려 준다 — 많으면 dev 가 앱에 청한다 |
+| `main_deck_ambiguous` | 덱 꼴 파일이 여럿인데 어느 것이 주 덱인지 모른다 | 고친 날 12-24 — DynaForge 다음 판부터는 메시를 따로 부르는 보통의 세션이면 앱이 주 덱을 일러 줘 저절로 등록된다. 그 판에서도 막히면 서로 부르지 않는 덱이 둘 이상이다. 안 쓰는 덱을 세션에서 지우면 다음 박자에 다시 본다. 수를 알려 준다 |
 | `includes` · `too_big` | 인클루드가 빠졌거나 덱이 크다 | 세션에 빠진 파일을 올린다 |
 
 ## 5. 다음 개정이 오면 새 세션 짓기(더한 날 12-23)

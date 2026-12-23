@@ -75,8 +75,13 @@
     review 를 남겼으면(초안 — `derived_from.state = draft`) 거짓, 그 밖(파생이 아닌 세션 · 파생 final)은 늘 참이다 — **칸을 비우지 않는다**(규칙이 이 키를 적었는데 칸이 없으면
     위 닫힌 쪽 규칙대로 모든 세션이 막힌다). 초안을 기다릴 규칙은 `ready_when` 에 `kooremapper_mcp.final` 을 적고, 적지 않은 규칙은 초안에도 돈다 — 돌릴지는 규칙(포털)이
     정한다. 앱 이름은 게이트웨이 백엔드 키에서 `heax-` 를 뗀 것이다(DynaForge 는 `kooremapper_mcp` · StepForge 는 `step_forge`).
-- **v1.2 — 선택 칸 `lineage`**(DynaForge 원천 줄) — `{"derived_from": "<앞 세션 id>", "state": "final" | "draft", "plan_key": "<plan.json sha256 앞 12>"}`. 정보 칸이다 —
-  포털은 판정에 쓰지 않는다. 같은 개정에 파생이 여럿이면(사람 판정 뒤 다시 파생) 새 세션의 줄은 `refs` · 입력 지문이 달라 앞 실행을 대체한다 — 계보의 머리를 따로 가리지 않아도
+  - **v1.5 — DynaForge `main_deck`**(선택 칸 · 그쪽 `4b21f04e` · 배포 전) — 이 칸만 값이 참 · 거짓이 아니라 **파일 이름**이다. 다른 입력 덱이 `*INCLUDE` 로(여러 겹이어도) 부르지
+    않는 덱이 딱 하나일 때만 있고, 둘 이상이거나 못 정하면 칸이 없다(null 이 아니다). `deck_ready` 의 뜻(덱 꼴 입력이 정확히 하나)은 그대로라, 덱이 여럿인 세션은 `deck_ready` 가 거짓인 채
+    `main_deck` 만 나온다. 포털은 이름을 항목의 `main_deck` 으로 남겨 개정 따라가기 W1 이 등록할 덱을 고르는 데만 쓴다. **해석 규칙은 그대로 `deck_ready` 를 본다** — DynaForge
+    `auto_check` 가 덱이 하나이고 `*INCLUDE` 가 없는 세션만 받는다(stcx 가 덱 파일 하나만 받는다).
+- **v1.2 — 선택 칸 `lineage`**(DynaForge 원천 줄) — `{"derived_from": "<앞 세션 id>", "state": "final" | "draft", "plan_key": "<plan.json sha256 앞 12>", "kind": "carryover" | "variant"}`.
+  포털은 이 칸이 있는 세션이 설계안인지 본다 — `kind` 가 `variant`(덱 후보에서 승격한 세션)이거나 묶인 CAD 가 StepForge 설계안이면 (과제, 차수)의 입력으로 받지 않는다. `kind` 가 없으면
+  `session_lineage` 에 묻는다(`docs/cad-revision-loop` RL-D41 · RL-D44). `state` · `plan_key` 는 정보 칸이다. 같은 개정에 파생이 여럿이면(사람 판정 뒤 다시 파생) 새 세션의 줄은 `refs` · 입력 지문이 달라 앞 실행을 대체한다 — 계보의 머리를 따로 가리지 않아도
   `updated_at` 차례대로 늦은 것이 이긴다(그래서 앱은 그 차례를 지킨다).
 - **v1.3 — 선택 칸 둘**(포털이 남긴다 · 지문에는 넣지 않는다 — 개정 따라가기 HB-RL2 W1 이 읽는다, `docs/cad-revision-loop` RL-D22) — 항목의 `links`
   `{"<앱>": "<id>"}`(앱 사이 묶음 — DynaForge 는 세션이 묶인 StepForge 개정을 `{"step_forge": <linked_cad.project_id>}` 로 · 11-29 AP-28 부터 실려 왔고
@@ -218,3 +223,4 @@
 - v1.3(2026-12-12) — 선택 칸 둘을 포털이 남긴다(항목 `links` · 입력 `name` — 지문 밖) · 개정 따라가기 W1 그림자가 DynaForge 원천을 따로 둔 커서(`follow:<백엔드>`)로 읽는다(RL-D22 · AP-34).
 - v1.3 고침(2026-12-14) — StepForge `parsed` 의 뜻이 앱에서 바로잡혔다(D-720 — pipeline 잡의 파싱도 참 · AP-35). 줄의 `carryover` 칸은 v1.3 대로 검증기가 버린다(개정 따라가기 W2 가 읽을 때 남긴다).
 - v1.4(2026-12-23) — 항목의 `carryover` 를 포털이 남긴다(지문 밖 · 개정 따라가기 W2). 해석 규칙은 읽지 않는다.
+- v1.5(2026-12-24) — 선택 칸 `ready.main_deck`(파일 이름 — 준비 칸 가운데 이것만 글이다)을 포털이 남긴다 · `lineage.kind` 를 판정에 쓴다고 바로잡음(RL-D45).

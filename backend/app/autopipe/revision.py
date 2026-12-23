@@ -4,11 +4,12 @@
 
 스위치 AUTO_PIPELINE_REVISION_FOLLOW = off(기본) | shadow(「등록했을 것」 만 · 쓰기 0) | click(화면의 한 번 눌러) | auto. LLM 0.
 
-W1 — DynaForge auto_changes 줄에 links.step_forge(그 세션이 묶인 StepForge 개정 — linked_cad.project_id)가 있고 덱 꼴 입력이 하나(ready.deck_ready)면
+W1 — DynaForge auto_changes 줄에 links.step_forge(그 세션이 묶인 StepForge 개정 — linked_cad.project_id)가 있고 주 덱이 정해지면(덱 꼴 입력이 하나거나
+DynaForge 가 ready.main_deck 으로 일러 준다 — 다른 입력 덱이 부르지 않는 덱이 딱 하나)
 원장 revision_follow 에 적고(w1_observe), click · auto 면 박자 끝에 게이트웨이 도구 dynaforge_deck_to_step_forge 를 서비스 신원으로 불러 등록한다
 (w1_register). 넣어도 되는 세션인지 — 전사 공개만(사용자 결정 12-22 · 12-23) · 지금도 그 과제에 묶였나 · 주인이 StepForge 를 쓸 수 있나 — 는 게이트웨이가
-넣기 바로 앞에 보고 낱말만 돌려준다(주인 이메일은 여기로 오지 않는다 — RL-D37). 덱 꼴 입력이 하나가 아니면 주 덱을 짐작하지 않고 막힘으로 적는다 —
-인클루드가 .k 인 세션이 여기 걸린다(DynaForge 에 주 덱 표지를 청할 거리 — RL-D22).
+넣기 바로 앞에 보고 낱말만 돌려준다(주인 이메일은 여기로 오지 않는다 — RL-D37). 덱 꼴 입력이 여럿인데 main_deck 이 없으면 주 덱을 짐작하지 않고
+막힘으로 적는다(RL-D22 · RL-D45).
 
 W2 — StepForge auto_changes 줄의 carryover(새 개정에 선 이월 계획 — 덱 등록마다)를 역시 따로 둔 커서로 읽어 적고(w2_observe), click · auto 면 박자
 끝에 게이트웨이 도구 step_forge_carryover_to_dynaforge 로 DynaForge 파생 연산에 넘긴다(w2_judge). 새 세션이 서면 적용 잡이 끝날 때까지
@@ -66,10 +67,13 @@ def w1_observe(store, item: dict, now: int, mode: str, inputs_fp: str) -> str | 
     ready = item.get("ready") or {}
     if len(decks) == 1 and ready.get("deck_ready") and decks[0].get("name"):
         d = decks[0]
+    else:                                             # DynaForge 가 일러 준 주 덱 — 입력에 없는 이름이면 고르지 않는다
+        d = next((x for x in decks if x.get("name") and x["name"] == item.get("main_deck")), None)
+    if d is not None:
         ok = ready.get("final") is not False          # 파생 초안 — 사람이 볼 것이 남은 모델을 그 개정의 덱으로 삼지 않는다
         return store.follow_put(watch="W1", session_id=sid, sf_project=sf, state="would_register" if ok else "blocked",
                                 reason=None if ok else "draft_session", mode=mode, deck=d["name"], deck_ref=d.get("ref"),
-                                deck_sha256=d.get("sha256"), n_decks=1, inputs_fp=inputs_fp, now=now)
+                                deck_sha256=d.get("sha256"), n_decks=len(decks), inputs_fp=inputs_fp, now=now)
     return store.follow_put(watch="W1", session_id=sid, sf_project=sf, state="blocked",
                             reason="main_deck_ambiguous" if len(decks) > 1 else "no_deck", mode=mode,
                             deck=None, deck_ref=None, deck_sha256=None, n_decks=len(decks), inputs_fp=inputs_fp, now=now)

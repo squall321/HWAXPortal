@@ -79,7 +79,8 @@ W2:  waiting → would_derive → queued → applying → derived | derived_draf
   - W1 이 믿는 `linked_cad` 는 세션 주인이 손으로도 적는 칸이다. 서비스 신원으로 그 과제에 덱을 등록하기 전에, 그 주인이 StepForge 를 쓸 수 있는 사람인지 보는 걸음을 둔다
     (StepForge 는 과제마다의 시야가 없고 앱 단위 권한이라, 막지 않으면 권한 없는 사람이 남의 과제에 덱을 넣는 길이 된다). 주인은 `GET /sessions/{id}/owner` 로 읽는다(DynaForge 12-22 판부터 · RL-D31).
 - 그림자에서 드러날 것 — 인클루드가 `.k` 인 세션은 덱 꼴 입력이 여럿이라 `main_deck_ambiguous` 로 막힌다. 많으면 DynaForge 에 `auto_changes` 의 주 덱 표지(예 `ready.main_deck`
-  또는 입력의 `main: true`)를 청한다 — cae00 그림자의 수를 보고 정한다(RL-D22). 12-24 에 `ready.main_deck` 을 청했고 DynaForge 가 그쪽 사용자에게 묻는 중이다.
+  또는 입력의 `main: true`)를 청한다 — cae00 그림자의 수를 보고 정한다(RL-D22). **12-24 에 풀렸다** — DynaForge 가 `ready.main_deck` 을 지었고(그쪽 `4b21f04e` · 배포 전) W1 이 그 덱을
+  등록한다(RL-D45). 칸이 없으면 전과 같이 막는다.
 - 옛 초안(12-24 · RL-D44) — 사람이 판정해 같은 앞 세션에서 새 세션이 확정으로 서면, 남은 `derived_draft` 줄과 그 초안 세션의 `draft_session` 줄에 `superseded_by`(새 세션)를 읽을 때 붙인다. 원장은 고치지 않는다. 표는 「새 세션이 이음」 이다.
 
 ## 9. 지은 것(12-23 — W1 실제 등록, 사용자 결정 「전사 공개만」)
