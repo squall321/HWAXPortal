@@ -1,0 +1,76 @@
+# HB-RL4 설계 — 후보 → 설계안 → 이월 → DynaForge 덱 → 해석 → 연구 원장
+
+2026-12-23. 결정 RL-D41. 게이트웨이 `design_chain.py`(장부 · 걸음)와 `gateway.py`(도구 둘 · 배선), 포털 `backend/app/autopipe/engine.py`(설계안 막이).
+
+## 1. 왜
+
+연구(pyKooCAE)가 후보 값을 내고, StepForge 가 그 값으로 CAD 를 고쳐 설계안을 짓고 이월을 걸고, DynaForge 가 이월을 적용해 덱을 짓는다. 세 앱 사이를 잇는 자리가 비어 있다. LLM 이 손으로 이으면
+후보 하나에 도구를 여섯 번 넘게 부르고, 스무 후보면 id 를 옮겨 적다 틀린다. 허브가 표 하나로 잇는다.
+
+pyKooCAE 의 평가기 둘(`dynaforge_kcr` · `kmm_recipe_kcr`)은 `morph_basis` · `deck_param` 만 받는다. 평가기 없는 연구는 `cad_op` 변수도 받으므로, 허브가 ask 와 tell 사이를 맡으면 **지금 있는 부품만으로** 돈다.
+
+## 2. 도구 둘 (사람 신원만)
+
+| 도구 | 하는 일 | 판정 |
+|---|---|---|
+| `design_candidates_to_decks` | 후보 → 설계안 과제(StepForge `variant_batch`) → 이월 계획 → DynaForge 파생 세션 → (덱 변수가 있으면 `deck_variants` · `promote_variant`) | 쓰기 · 여러 번 불러도 같다 |
+| `design_decks_evaluate` | 지은 덱을 전각도 낙하로 내고(`auto_check` · `auto_submit`) KPI 를 거둬 연구 원장에 적는다(`study_tell`) | 쓰기 · 무거운 해석이라 웹 챗은 확인 카드 |
+
+- 서비스 신원은 받지 않는다. 설계안 파생은 앞 세션 주인의 일이고, 자동 사슬(W1 · W2)은 개정만 따라간다.
+- 이름은 심의 좌석의 자유 조회 접두에 걸리지 않는다(D-18).
+
+### 2.1 시작하는 법 셋
+
+1. `project_id` · `space` · `candidates[{values, id?}]` — 사람이나 LLM 이 고른 값.
+2. `project_id` · `space` · `study_dir` · `n` — `study_ask` 로 받은 후보. 연구의 `cad_op` 변수는 이름이 설계 공간의 변수와 같아야 한다. `deck_param` 변수는 그 정의 그대로 DynaForge 가 짓는다.
+3. `project_id` · `space` · `study_dir` · `confirm`(`best` 나 후보 id) — 모프 기저로 고른 값을 CAD 로 한 번 다시 지어 확인한다. 기저의 비선형도를 막는 자리가 없으므로(계약 §8) 이 확인이 마지막 문이다.
+
+그 뒤로는 `chain_id` 하나로 잇는다. 같은 인자로 다시 시작하면 같은 사슬을 돌려준다(사슬 id 는 주인 · 과제 · 공간 판 · 덱 · 후보의 지문).
+
+### 2.2 짓기 전에 막는 것
+
+은퇴한 공간 · 산 덱이 둘 이상인데 고르지 않음 · 공간이 정한 덱과 다른 `deck_id` · DynaForge 세션에서 오지 않은 덱 · 부르는 사람이 앞 세션의 주인이 아님 · 평가기가 있는 연구(`study_tick` 이 돌린다) ·
+ask 길의 `morph_basis` · KMM 레시피 변수(owner `pykoocae`) · 후보 50 넘음 · 범위 밖 값. 하나라도 걸리면 설계안을 하나도 짓지 않는다.
+
+## 3. 표
+
+후보 id 는 모든 변수의 지문, 설계안 id 는 `cad_op` 변수만의 지문이다(계약 §7). 덱 변수만 다른 후보들은 설계안 하나를 나눠 쓴다.
+
+```
+사슬 ── 후보(id · 값 · 설계안 id · 덱) ──┐
+     └─ 설계안(id · 과제 · plan_key · 세션 · 덱 sha256 · 질량 차) ◄┘
+     └─ 해석(덱 · profile · 캠페인 · run_ref · KPI)
+```
+
+설계안 상태 — `queued`(짓기를 기다림) → `carry`(이월을 기다림) → `planned`(계획이 섬) → `applying`(DynaForge 가 적용 중) → `ready` · `draft`(사람이 볼 줄이 남음) · `failed`.
+후보는 덱 변수가 있으면 `sweep`(후보 덱 짓기) → `flatten`(펼치기)을 더 지난다.
+
+`failed` 에는 까닭 갈래가 붙는다 — `design`(그 값으로 형상이나 덱이 서지 않음) · `system`(디스크 · 연결 · 권한). **`design` 만 연구에 실패로 적는다.** 체계 고장을 적으면 최적화기가 멀쩡한 값을 피한다.
+
+## 4. 걸음
+
+- 한 번 부르면 할 수 있는 데까지 민다. 파생은 한 번에 둘 · 동시에 넷까지다(묶음 바이트를 게이트웨이가 옮긴다).
+- 긴 걸음은 뒤에서 돈다. 부른 쪽은 `wait_s`(기본 0 · 위끝 50초)만 기다리고 지금 표를 받는다. 걸음마다 표를 저장하므로 게이트웨이가 재기동해도 다음 부름이 잇는다. 뒤에서 도는 걸음은 한 번에 끝난다 —
+  아무도 부르지 않으면 다음 걸음은 가지 않는다.
+- 파생은 W2 와 같은 함수다 — 계획 묶음을 받아 지문을 맞추고 `POST /sessions/{앞}/derive`(`rebind=geometric`, `linked_cad` 는 설계안 과제). 신원만 사람이다.
+- 덱의 변수 짓기는 잡이 실패(rc 1)여도 후보마다의 `state` 를 읽는다(계약 §8).
+- 결과를 모르는 실패(연결 · 5xx)는 줄을 고치지 않고 다음 부름에 다시 한다. 같은 자리에서 다섯 번이면 `system` 실패다. 사람은 `retry_failed` 로 다시 연다.
+
+## 5. 해석과 원장
+
+- `design_decks_evaluate` 는 처음에 `profile` 이 필요하다. 한 번에 낼 해석 수는 기본 4 · 위끝 20 이다 — 후보 하나가 26 이나 162 방향의 해석이다. 남은 수를 답이 말한다.
+- 같은 덱 · profile · 캠페인은 한 번만 낸다. `draft` 덱은 `include_draft` 를 줄 때만 낸다.
+- KPI 는 `auto_result.kpis`(캠페인 기준을 준 실행만)에 StepForge 의 질량 차를 `mass_delta_g` 로 더한 것이다. 캠페인이 없으면 KPI 가 비므로 연구에 적지 않고 그렇다고 말한다.
+- 코어 시간은 DynaForge 가 주지 않는다 — `core_h_from: unknown` 으로 적는다(0 이 아니라 모름).
+- 확인 길(`confirm`)은 원장에 적지 않는다. 같은 후보 id 의 끝난 평가가 이미 있다. 대신 두 값을 나란히 보인다.
+
+## 6. 설계안이 공식 모델을 덮지 않게 — 포털
+
+파생된 설계안 세션은 앞 세션의 `task_key` · `dev_rev` 를 물려받아 DynaForge `auto_changes` 에 오른다. 자동 파이프라인이 켜져 있으면 설계안 덱이 그 (과제, 차수)의 공식 입력을 덮고 해석을 낸다. 포털이 받을 때
+StepForge `get_project_meta` 로 설계안(`variant.variant_of`)인지 묻고 설계안이면 넘기지 않는다. 개정으로 올린 설계안(`set_revision`)은 공식 모델이라 넘긴다.
+
+못 물으면 짐작하지 않는다. 잠깐 끊긴 것이면 커서를 멈추고, 허용 목록에 `heax-step_forge:get_project_meta` 가 없으면 화면에 막힘으로 적는다.
+
+## 7. 남는 것
+
+pyKooCAE 가 다 지은 덱을 받는 평가기(`ready_deck_kcr` 안)를 내면, 전각도가 아닌 시나리오도 클러스터에서 연구가 직접 돌린다. 덱 바이트를 클러스터의 입력 폴더로 옮기는 길(SmartTwinMCP)이 먼저다.

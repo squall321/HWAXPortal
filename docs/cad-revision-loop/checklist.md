@@ -27,7 +27,7 @@
       이어짐 · K4 요약 1,020 자) · KPI 가 실제 Post v59 · v60 산출과 같음 → 계약 v1.1 에 실음(RL-D17)
 - [x] 핫스폿 `frame` 칸(initial · deformed — 기본 initial) — DynaForge 동의(자세마다 도는 결과 틀은 덱 쪽으로 되돌려 냄)
 - [x] pyKooCAE PK-RL4 · PK-RL6 착지(12-23 · main `d0aac490` · Pre v145 부터) — 계약 §7 · §10 에 옮김(RL-D40). 가짜 Slurm 시험만
-- [ ] SmartTwinMCP 회신(PK-RL5) — pyKooCAE 가 꼴을 넘김(12-23 · 도구 여섯 · `study_run` 은 빼기로 RL-D40) · 때는 SmartTwinMCP 가 정함
+- [x] SmartTwinMCP 회신(PK-RL5) — `study_*` 여섯 착지(12-23 · KooSlurm `698deef9` · `study_run` 은 빼기로 RL-D40)
   - 12-12 받음 확인(pykoocae-53) — 범위가 큰 새 개발이라 **그 세션 사용자에게 시작 시점 · 범위를 먼저 확인받는다** · 지금 묶음(M8 → KMM 적대 리뷰 →
     KCR 리뷰 고침 C9 → Pre v143)은 그대로 먼저. 「묻는 것」 넷 · 착지 값 · 평가 제출의 주인(kooremapper-4a 와)은 그 뒤 회신
   - 12-12 시작(pykoocae-53 — 그쪽 사용자가 직접 확인) — PK-RL1 · PK-RL3 착수 · 계획 pyKooCAE `docs/design_study_20261212/`(커밋 `5c143d43`) · 전처리 묶음과 나란히.
@@ -101,7 +101,12 @@
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다
   - [x] 둘째 조각 — 목적 `cad-design-edit`「CAD 설계안 편집을 해석 덱에 반영」(describe_part → export_step 열기 · 짓기 → shape_op → match_parts_across →
         run_job carryover → carryover_report → 옮기기 → apply · StepForge 안내 사슬 차례 · 게이트웨이 `4af3b44` · dev 반영 — 목적 76 · 살아 있는 것 73)
-- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref) — 남은 셋은 pyKooCAE 연구의 MCP(PK-RL5) 뒤
+- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref) — 설계 `hb-rl4-design.md` · RL-D41
+  - [ ] 게이트웨이 `design_candidates_to_decks`(후보 → 설계안 → 이월 → 파생 → 덱 변수) · `design_decks_evaluate`(전각도 → KPI → `study_tell`)
+  - [ ] 포털 — 설계안의 파생 세션이 공식 모델의 입력을 덮지 않게(StepForge `get_project_meta` 로 가림)
+  - [ ] 목적 묶음 — 새 「설계 연구」 · `design-variants` · `design-hotspot-fix` 에 새 걸음 · `study_*` 읽기/쓰기 판정 · 검색 낱말
+  - [ ] 에이전트 서버 확인 카드에 해석 제출 도구
+  - [ ] dev 에서 합성 데이터로 한 바퀴 · 실물은 cae00
   - [x] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기 — 게이트웨이 `dynaforge_hotspots_to_step_forge`(12-23 · `884d4e4` · RL-D39)
     - [ ] 실물 확인 — 등록된 덱과 그 deep 리포트로 한 번(받은 편지함 2026-12-23-postprocessor Q2)
   - [x] HB-RL3 「설계 반복」 묶음 — 새 목적 둘 `design-hotspot-fix` · `design-variants`, 이월 묶음에 파생 · 계보(게이트웨이 `ce869c2` · RL-D29)
