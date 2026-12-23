@@ -90,6 +90,7 @@ class Engine:
         self._gw: AutoGateway | None = None
         self._tmap: dict | None = None
         self._ra_tried: set = set()       # 이 박자에 RA 게시를 해 본 (실행, 단계) — 다시 하기는 다음 박자에
+        self.follow_error: str | None = None   # 덱 등록이 박스 설정에서 막힌 까닭(허용 목록 · 토큰) — 줄이 아니라 상태 창구에 보인다
         self._tried: set = set()          # 이 박자에 결과 모름으로 실패한 (실행, 단계) — 같은 박자의 다음 훑기에서 다시 하지 않는다(횟수 = 박자 수)
         self.paused_until: int | None = None   # update-all 이 포털을 내리기 전에 세운 박자 멈춤의 끝(메모리 — 다시 뜨면 풀린다, AP-26)
         self.paused_by: str | None = None
@@ -189,6 +190,8 @@ class Engine:
                 await self._ra_sweep(rid, now)
             except Exception:  # noqa: BLE001
                 logger.error("자동 파이프라인 RA 게시 다시 하기 실패 run=%s", rid, exc_info=True)
+        if self._tmap is not None and RF.effective(RF.mode_of(self.settings)) in ("click", "auto"):
+            out["follow_register"] = await self._follow_register()
         return out
 
     async def _ra_sweep(self, run_id: str, now: int) -> None:
@@ -242,7 +245,7 @@ class Engine:
         return "too_many_pages"
 
     async def _follow_tick(self, now: int) -> str:
-        """개정 따라가기(HB-RL2 — revision.py) — DynaForge 원천을 따로 둔 커서로 읽어 감시 W1 에 넘긴다. 그림자라 쓰기 0 · 원천 읽기만 한다.
+        """개정 따라가기(HB-RL2 — revision.py) — DynaForge 원천을 따로 둔 커서로 읽어 감시 W1 에 넘긴다. 원천 읽기만 한다(등록은 _follow_register).
         이 박스 게이트웨이에 DynaForge 가 없으면 no_backend(해석 박자는 그대로 돈다)."""
         backend = resolve_backend(RF.DF_APP, self._tmap or {})
         if backend is None:
@@ -251,11 +254,36 @@ class Engine:
 
         def sink(it: dict) -> None:
             try:
-                RF.w1_observe(self.store, it, now, mode)
+                RF.w1_observe(self.store, it, now, mode, C.fingerprint({backend: it["inputs"]}))
             except Exception:  # noqa: BLE001 — 줄 하나의 뜻밖의 실패가 다른 줄 · 해석 박자를 막지 않는다
                 logger.error("개정 따라가기 W1 줄 실패", exc_info=True)
 
         return await self._detect(backend, now, key=RF.CURSOR_PREFIX + backend, sink=sink, run="follow")
+
+    async def _follow_register(self) -> dict:
+        """W1 등록 — 한 번 눌러면 사람이 누른 줄, 자동이면 볼 줄을 한 박자에 몇 개만 등록한다(revision.w1_judge). 덱을 통째로 옮겨 하나가 몇 분일 수
+        있으니 박자의 맨 끝에서 하고, 하나마다 멈춤(update-all)을 보고 박자 잠금을 새로 잡는다. 중간에 끊겨도 StepForge 가 같은 덱을 되돌려준다(reused)."""
+        mode = RF.effective(RF.mode_of(self.settings))
+        out: dict = {}
+        self.follow_error = None
+        for row in self.store.follow_due(watch="W1", auto=mode == "auto", now=self.now(), limit=RF.W1_PER_TICK):
+            if self.paused() or not self.store.lock(self.holder, self.now()):
+                out["paused"] = True
+                break
+            sid, sf = row["session_id"], row["sf_project"]
+            bk, tool = RF.W1_TOOL
+            rep = await self.gw().call(bk, tool, {"session_id": sid, "deck": row["deck"], "project_id": sf}, run="follow", step="w1",
+                                       corr=f"autopipe:follow:{sid}", timeout=RF.W1_TIMEOUT_S)
+            now = self.now()
+            got = RF.w1_judge(rep, int(row["attempts"] or 0), now)
+            if "global" in got:
+                self.follow_error = f"{got['global']}: {got['detail']}"
+                logger.warning("개정 따라가기 — 덱 등록이 박스 설정에서 막혔다: %s", self.follow_error)
+                out["error"] = got["global"]
+                break
+            self.store.follow_set(watch="W1", session_id=sid, sf_project=sf, now=now, mode=mode, **got)
+            out[got["state"]] = out.get(got["state"], 0) + 1
+        return out
 
     def _ingest(self, backend: str, it: dict, now: int) -> None:
         subj = it["subject"]

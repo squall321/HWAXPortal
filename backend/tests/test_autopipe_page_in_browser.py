@@ -108,10 +108,13 @@ _STUB = r"""
     { project: 'P-500', revision: null, state: 'blocked', block_reason: 'revision', last_change: 1764200000 },
     { project: 'P-600', revision: 'EVT1', state: 'blocked', block_reason: 'weird_word', last_change: 1764200000 },
     { project: 'P-700', revision: 'EVT1', state: 'waiting_quiet', block_reason: null, last_change: 1764200000 }] };
-  // 개정 따라가기(HB-RL2) — 적은 값 auto 가 그림자로 도는 꼴(note) · 그림자 줄 하나 · 주 덱을 못 정한 막힘 하나
-  const FOLLOW = { configured: 'auto', mode: 'auto', effective: 'shadow', built: ['shadow'],
-    note: 'click · auto 는 앱 창구(DynaForge 서비스 내려받기 · StepForge 덱 등록) 착지 뒤에 짓는다 — 지금은 그림자로 돈다(쓰기 0)',
-    counts: { W1: { would_register: 1, blocked: 1 } }, total: 2, rows: [
+  // 개정 따라가기(HB-RL2) — 한 번 눌러: 누를 수 있는 줄 · 주 덱을 못 정한 막힘 · 공개 범위 막힘 · 등록한 줄
+  const FOLLOW = { configured: 'click', mode: 'click', effective: 'click', built: ['shadow', 'click', 'auto'], note: '덱 등록이 이 박스의 설정에서 막혔다',
+    counts: { W1: { would_register: 1, blocked: 2, registered: 1 } }, total: 4, rows: [
+      { watch: 'W1', session_id: 'S-13', sf_project: 'sf-p3', state: 'blocked', mode: 'click', reason: 'not_company_wide', deck: 'a.k',
+        deck_sha256: 'b'.repeat(64), n_decks: 1, updated_at: 1764200000, events: [] },
+      { watch: 'W1', session_id: 'S-14', sf_project: 'sf-p4', state: 'registered', mode: 'click', reason: null, deck: 'b.k',
+        deck_sha256: 'c'.repeat(64), n_decks: 1, sf_deck_id: 'd-1', updated_at: 1764200000, events: [] },
       { watch: 'W1', session_id: 'S-11', sf_project: 'sf-p1', state: 'would_register', mode: 'shadow', reason: null, deck: 'model.k',
         deck_sha256: 'a'.repeat(64), n_decks: 1, updated_at: 1764200000, events: [] },
       { watch: 'W1', session_id: 'S-12', sf_project: 'sf-p2', state: 'blocked', mode: 'shadow', reason: 'main_deck_ambiguous', deck: null,
@@ -145,6 +148,7 @@ _STUB = r"""
     if (u.startsWith('/autopipe-api/board?')) return json(BOARD);
     if (u.startsWith('/autopipe-api/subjects?')) return json(SUBJECTS);
     if (u.startsWith('/autopipe-api/revision-follow?')) return json(FOLLOW);
+    if (u === '/autopipe-api/revision-follow/register') return json({ ok: true, state: 'queued' });
     if ((m = u.match(/^\/autopipe-api\/runs\/([^/?]+)\/report\?step=(.+)$/)))
       return json({ markdown: '## 종합 판정\n\n| 해석 | 판정 |\n|---|---|\n| thermal | 합 |\n| drop | 부 |\n\n낙하가 **기준을 넘었다**.' });
     if ((m = u.match(/^\/autopipe-api\/runs\/([^/]+)\/approve$/))) { window.__runs[m[1]].run.state = 'running'; return json({ ok: true }); }
@@ -277,6 +281,9 @@ const SCENARIOS = {
       subjects: Array.from(document.querySelectorAll('.ap-subjects tbody tr')).map((tr) => Array.from(tr.querySelectorAll('td')).map((td) => td.innerText.trim())),
       rules: Array.from(document.querySelectorAll('.ap-rule')).map((li) => li.innerText.replace(/\s+/g, ' ').trim()),
     }));
+    await page.locator('.ap-follow tbody tr', { hasText: 'S-11' }).getByRole('button', { name: '등록' }).click();
+    await page.waitForFunction(() => window.__calls.some((c) => c.key.endsWith('/revision-follow/register')));
+    seen.followSent = await posts(page, '/revision-follow/register');
     await page.locator('.ap-board tbody tr').first().locator('td').nth(1).click();
     await page.locator('[aria-label="실행"]').waitFor();
     return { ...seen, after_click: await loc(page), errors: page.__errors };
@@ -538,9 +545,12 @@ def test_막힌_단계_다시_확인과_지금_돌리기는_확인_뒤에만_나
     assert "박자 멈춤" in s["paused"] and "update-all" in s["paused"] and "박자 멈춤" not in s["notPaused"]
 
 
-def test_개정_따라가기_표는_그림자_줄을_했을_것으로_막힌_까닭을_사람_말로(seen):
+def test_개정_따라가기_표는_막힌_까닭을_사람_말로_적고_부를_수_있는_줄에만_단추를_낸다(seen):
     got = seen("board")
     rows = {r[1]: r for r in got["follow"]}
-    assert rows["S-11"][:6] == ["덱 미리 등록", "S-11", "sf-p1", "model.k", "등록했을 것(그림자)", "—"], rows["S-11"]
+    assert rows["S-11"][:6] == ["덱 미리 등록", "S-11", "sf-p1", "model.k", "등록할 수 있음", "—"], rows["S-11"]
     assert rows["S-12"][3:6] == ["덱 꼴 2개", "막힘", "덱 꼴 입력이 여럿이라 주 덱을 정하지 못했다(인클루드가 .k 인 세션)"], rows["S-12"]
-    assert "스위치 자동 → 그림자(쓰기 0)" in got["followNote"] and "그림자로 돈다" in got["followNote"], "적은 값과 돌아가는 값이 다르면 둘 다 보인다"
+    assert "팀 · 부서 공개" in rows["S-13"][5], rows["S-13"]
+    assert [rows[k][7] for k in ("S-11", "S-12", "S-13", "S-14")] == ["등록", "—", "다시", "—"], "등록을 부를 수 있는 줄에만 단추"
+    assert "스위치 한 번 눌러" in got["followNote"] and "설정에서 막혔다" in got["followNote"]
+    assert got["followSent"] == [{"session_id": "S-11", "sf_project": "sf-p1"}], got["followSent"]

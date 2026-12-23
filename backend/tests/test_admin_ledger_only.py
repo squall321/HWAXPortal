@@ -229,6 +229,25 @@ def test_게이트웨이_조회가_is_admin_을_원장만으로_준다(box):
     assert off["is_admin"] is False and off["keys"] == [], "정지가 관리자보다 먼저다"
 
 
+def test_자동_사슬의_주인_권한_확인은_원장의_산_계정만_받고_기본_허가로_모르는_사람을_통과시키지_않는다(box):
+    """entitlements 는 원장에 없는 이메일에도 기본 허가(여기 feat:chat)를 준다 — DynaForge 에만 있는 계정을 '쓸 수 있다' 로 보면 안 된다(RL-D37)."""
+    c, _s = box
+    url = "/internal/access/check"
+
+    def ask(email, need):
+        r = c.post(url, json={"email": email, "need": need}, headers=GW)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    assert ask("ghost@corp.com", ["feat:chat"]) == {"known": False, "allowed": False}
+    assert ask("User@corp.com", ["feat:chat"]) == {"known": True, "allowed": True}
+    assert ask("user@corp.com", ["plat:none"]) == {"known": True, "allowed": False}
+    assert ask("user@corp.com", []) == {"known": True, "allowed": True}, "정책이 권한을 걸지 않은 앱"
+    app.state.user_store.set_status("user@corp.com", "disabled")
+    assert ask("user@corp.com", []) == {"known": True, "allowed": False}
+    assert c.post(url, json={"email": "user@corp.com"}).status_code in (401, 403), "공유 시크릿 문"
+
+
 def test_게이트웨이가_읽는_식으로_봐도_관리자는_원장만이다(box):
     """게이트웨이는 포털 응답의 `is_admin` 이 **불리언 참**일 때만 하위로 넘기는 그룹에 portal-admin 을 붙인다(게이트웨이 3f6bb28).
     그 판정식을 게이트웨이 원문에서 꺼내 포털의 **실제 응답**에 돌린다 — 칸 이름이나 값의 꼴이 한쪽에서만 바뀌면 관리자 표지가

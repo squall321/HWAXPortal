@@ -554,6 +554,28 @@ def internal_entitlements(request: Request, email: str = Query(min_length=3, max
             # 가를 수 없었다(옛 게이트웨이는 빈 글도 전체로 읽는다 — 종전과 같다).
             "view": str((row or {}).get("hub_view") or "")}
 
+
+class AccessCheckIn(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+    need: list[str] = Field(default_factory=list, max_length=20)
+
+
+@router.post("/internal/access/check")
+def internal_access_check(body: AccessCheckIn, request: Request, settings: Settings = Depends(get_settings)) -> dict:
+    """이 사람이 포털 원장에 있는 사람이고 need 가운데 하나를 **지금** 가졌나 — {known, allowed}. 게이트웨이가 자동 사슬에서 DynaForge 세션 주인의
+    StepForge 권한을 볼 때만 부른다(docs/cad-revision-loop RL-D37).
+
+    entitlements 와 따로 둔 까닭 둘 — ① 원장에 없는 이메일도 entitlements 에서는 기본 허가를 받아 '쓸 수 있다' 로 보인다(PAT 는 원장 사람만 받으니
+    거기서는 괜찮다). ② 이메일이 주소에 실리면 접속 로그 · httpx 로그에 남는다 — 여기는 본문으로만 받는다."""
+    _internal(request, settings)
+    row = _store(request).get(body.email.strip().lower())
+    if row is None:
+        return {"known": False, "allowed": False}
+    ents = compute(_policy(request), groups=[], row=row, admin_emails=settings.portal_admin_email_set)
+    active = str(row.get("status") or "") == "active"      # 승인 전(pending) · 정지(disabled)는 아니다
+    return {"known": True, "allowed": active and (not body.need or bool(set(body.need) & set(ents.keys)))}
+
+
 @router.get("/internal/org-taxonomy")
 def internal_org_taxonomy(request: Request, settings: Settings = Depends(get_settings)) -> dict:
     """전문가 조직도 라벨 정본 — 게이트웨이가 받아 MCP(클로드)에도 같은 계층을 보여 준다.

@@ -21,6 +21,7 @@ import {
   getRunHandoff,
   getRunReport,
   listRevisionFollow,
+  registerFollow,
   listRules,
   listSubjects,
   recheckRun,
@@ -73,9 +74,10 @@ const SUBJECT_STATE: Record<string, [string, Tone]> = {
   ready: ['준비됨', 'ok'],
   blocked: ['막힘', 'warn'],
 };
-/** 개정 따라가기 감시 줄(HB-RL2 — docs/cad-revision-loop) — 그림자 줄은 「했을 것」 이다(아무것도 바꾸지 않았다). */
+/** 개정 따라가기 감시 줄(HB-RL2 — docs/cad-revision-loop) — 까닭 낱말은 포털 revision.py · 게이트웨이 dynaforge_deck_to_step_forge 의 code 다. */
 const FOLLOW_STATE: Record<string, [string, Tone]> = {
-  would_register: ['등록했을 것(그림자)', 'info'],
+  would_register: ['등록할 수 있음', 'info'],
+  queued: ['등록 기다림', 'info'],
   registered: ['등록함', 'ok'],
   reused: ['같은 덱 — 앞 등록', 'ok'],
   blocked: ['막힘', 'warn'],
@@ -84,7 +86,24 @@ const FOLLOW_STATE: Record<string, [string, Tone]> = {
 const FOLLOW_REASON: Record<string, string> = {
   no_deck: '덱 꼴 입력이 없다',
   main_deck_ambiguous: '덱 꼴 입력이 여럿이라 주 덱을 정하지 못했다(인클루드가 .k 인 세션)',
+  draft_session: '파생 초안이라 사람이 먼저 봐야 한다',
+  private_session: '비공개 세션이라 저절로 넣지 않는다',
+  not_company_wide: '팀 · 부서 공개 세션이라 저절로 넣지 않는다(전사 공개만)',
+  link_changed: '세션이 지금은 그 개정에 묶여 있지 않다',
+  owner_unknown: '세션 주인을 확인하지 못했다',
+  owner_not_in_portal: '세션 주인이 포털 계정에 없다',
+  owner_no_step_forge: '세션 주인에게 StepForge 권한이 없다',
+  access_unknown: '세션 주인의 권한을 확인하지 못했다(다시 해 본다)',
+  service_refused: 'DynaForge 가 서비스 계정의 읽기를 받지 않았다',
+  deck_missing: '세션에 그 덱이 없다',
+  includes: '인클루드가 빠졌거나 옮길 수 없는 꼴이다',
+  too_big: '덱이 크기 상한을 넘는다',
+  refused: '받는 앱이 거절했다',
+  upstream: '앱이 답하지 않았다(다시 해 본다)',
+  unreachable: '게이트웨이가 답하지 않았다(다시 해 본다)',
 };
+/** 등록을 부르지 않은 막힘 — 눌러도 부를 것이 없다(포털 revision.py LOCAL_REASONS 와 같은 낱말). */
+const FOLLOW_LOCAL = ['no_deck', 'main_deck_ambiguous', 'draft_session'];
 const FOLLOW_WATCH: Record<string, string> = { W1: '덱 미리 등록', W2: '계획 넘기기' };
 const FOLLOW_MODE: Record<string, string> = { off: '꺼짐', shadow: '그림자(쓰기 0)', click: '한 번 눌러', auto: '자동' };
 const FOLLOW_PAGE = 20;
@@ -573,12 +592,30 @@ function FollowSection() {
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<FollowPage | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pressErr, setPressErr] = useState<string | null>(null);
+  const [turn, setTurn] = useState(0);
   useEffect(() => {
+    let live = true;
     setPage(null);
     setErr(null);
-    listRevisionFollow({ state: state || undefined, limit: FOLLOW_PAGE, offset }).then(setPage, (e: Error) => setErr(e.message));
-  }, [state, offset]);
+    listRevisionFollow({ state: state || undefined, limit: FOLLOW_PAGE, offset }).then(
+      (p) => live && setPage(p),
+      (e: Error) => live && setErr(e.message),
+    );
+    return () => {
+      live = false;
+    };
+  }, [state, offset, turn]);
   const eff = page?.effective ?? 'off';
+  const canPress = eff === 'click' || eff === 'auto';
+  const press = (sid: string, sf: string) => {
+    setBusy(true);
+    setPressErr(null);
+    registerFollow(sid, sf)
+      .then(() => setTurn((n) => n + 1), (e: Error) => setPressErr(e.message))
+      .finally(() => setBusy(false));
+  };
   return (
     <section className="pr-card-stack" aria-label="개정 따라가기">
       <div className="pr-row">
@@ -601,12 +638,13 @@ function FollowSection() {
         </select>
       </div>
       <span className="pr-note">
-        CAD 개정이 오면 앞 판의 해석 모델을 저절로 따라가게 하는 감시입니다. 지금은 「덱 미리 등록」을 그림자로만 돌립니다 — StepForge 개정에
-        묶인 DynaForge 세션의 덱을 그 개정에 등록했을 것만 적고, 아무것도 바꾸지 않습니다.
+        CAD 개정이 오면 앞 판의 해석 모델을 저절로 따라가게 하는 감시입니다. StepForge 개정에 묶인 DynaForge 세션의 덱을 그 개정에 미리
+        등록해 둡니다. 전사 공개 세션만 등록하고, 그림자에서는 목록만 적고 아무것도 바꾸지 않습니다.
         {page && ` 스위치 ${FOLLOW_MODE[page.mode] ?? page.mode}${page.mode !== eff ? ` → ${FOLLOW_MODE[eff] ?? eff}` : ''}.`}
       </span>
       {page?.note && <p className="pr-note">{page.note}</p>}
       {err && <ErrorBanner message={err} />}
+      {pressErr && <ErrorBanner message={pressErr} />}
       {!err && !page && <Spinner label="개정 따라가기를 불러오는 중…" />}
       {page && page.total === 0 && (
         <p className="pr-note">
@@ -627,6 +665,7 @@ function FollowSection() {
                 <th>상태</th>
                 <th>까닭</th>
                 <th>마지막 변화</th>
+                {canPress && <th>등록</th>}
               </tr>
             </thead>
             <tbody>
@@ -641,6 +680,17 @@ function FollowSection() {
                   </td>
                   <td className="ap-wrap">{r.reason ? (FOLLOW_REASON[r.reason] ?? r.reason) : '—'}</td>
                   <td>{when(r.updated_at)}</td>
+                  {canPress && (
+                    <td>
+                      {r.deck && ['would_register', 'blocked', 'failed'].includes(r.state) && !FOLLOW_LOCAL.includes(r.reason ?? '') ? (
+                        <button type="button" className="btn-secondary pr-btn-sm" disabled={busy} onClick={() => press(r.session_id, r.sf_project)}>
+                          {r.state === 'would_register' ? '등록' : '다시'}
+                        </button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

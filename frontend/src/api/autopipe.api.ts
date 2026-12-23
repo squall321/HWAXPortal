@@ -32,7 +32,7 @@ export interface Health {
   revision_follow?: FollowState | null;
 }
 
-/** 개정 따라가기 스위치 — 적은 값(mode)과 돌아가는 값(effective)이 다르면 note 에 까닭(짓지 않은 click · auto 는 그림자로 돈다). */
+/** 개정 따라가기 스위치 — 적은 값(mode)과 돌아가는 값(effective)이 다르거나 박스 설정에서 막히면 note 에 까닭. */
 export interface FollowState {
   configured: string;
   mode: string;
@@ -58,6 +58,9 @@ export interface FollowRow {
   derived_session?: string | null;
   first_seen?: Time | null;
   updated_at?: Time | null;
+  /** 다시 해 볼 때 — 결과를 모르는 실패 · 앱 밖에서 풀리는 막힘에만 있다 */
+  next_at?: Time | null;
+  attempts?: number;
   events?: { at: Time; kind: string; state?: string; reason?: string }[];
 }
 
@@ -350,6 +353,18 @@ export async function listRevisionFollow(q: { watch?: string; state?: string; li
   qs.set('offset', String(q.offset ?? 0));
   const b = await json<Obj>(await apiFetch(`${BASE}/revision-follow?${qs}`), '개정 따라가기');
   return { ...(b as unknown as FollowState), rows: listOf<FollowRow>(b.rows ?? [], 'rows'), total: Number(b.total ?? 0) };
+}
+
+/** 감시 줄 하나의 덱 등록을 줄에 세운다(한 번 눌러) — 다음 박자가 등록한다. */
+export async function registerFollow(sessionId: string, sfProject: string): Promise<void> {
+  await json(
+    await apiFetch(`${BASE}/revision-follow/register`, {
+      method: 'POST',
+      headers: JSON_HEAD,
+      body: JSON.stringify({ session_id: sessionId, sf_project: sfProject }),
+    }),
+    '덱 등록',
+  );
 }
 
 export async function getBoard(rule: string, limit = 200): Promise<Board> {

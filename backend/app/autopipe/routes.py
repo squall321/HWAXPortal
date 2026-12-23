@@ -101,20 +101,21 @@ def health(request: Request, principal: Principal = Depends(_me), settings: Sett
                        "paused_until": e.get("paused_until"), "paused_by": e.get("paused_by")},
             "sources": [{"app": c["source"], "cursor_at": c["last_ok_at"], "last_error": c["last_error"]} for c in st.cursors()],
             "ra": {"configured": ra["configured"], "board": ra["board"], "formats": ra["formats"], "error": ra["error"]},
-            "counts": st.counts(), "revision_follow": _follow_state(settings, st)}
+            "counts": st.counts(), "revision_follow": _follow_state(settings, st, eng)}
 
 
-def _follow_state(settings: Settings, st) -> dict:
+def _follow_state(settings: Settings, st, eng=None) -> dict:
     """개정 따라가기(HB-RL2)의 스위치 · 돌아가는 모드 · 줄 수 — 적은 값과 돌아가는 값이 다르면 까닭을 note 에(조용히 바꾸지 않는다)."""
     raw = str(getattr(settings, "auto_pipeline_revision_follow", "off") or "off").strip().lower() or "off"
     mode = RF.mode_of(settings)
     eff = RF.effective(mode)
     if raw not in RF.MODES:
         note = f"모르는 값 「{raw[:20]}」 — 꺼짐으로 본다(off · shadow · click · auto)"
-    elif mode != eff:
-        note = "click · auto 는 앱 창구(DynaForge 서비스 내려받기 · StepForge 덱 등록) 착지 뒤에 짓는다 — 지금은 그림자로 돈다(쓰기 0)"
     elif eff != "off" and not settings.auto_pipeline_enabled:
         note = "엔진이 꺼져 있어(AUTO_PIPELINE_ENABLED) 따라가기도 돌지 않는다"
+    elif eff in ("click", "auto") and getattr(eng, "follow_error", None):
+        note = ("덱 등록이 이 박스의 설정에서 막혔다 — 게이트웨이 service_tools.local.json 의 jobs.auto-pipeline.tools 에 "
+                f"「{':'.join(RF.W1_TOOL)}」 가 있는지 본다({eng.follow_error})")
     else:
         note = None
     return {"configured": raw, "mode": mode, "effective": eff, "built": list(RF.BUILT), "note": note, "counts": st.follow_counts()}
@@ -126,7 +127,30 @@ def revision_follow(request: Request, watch: str = Query("", max_length=4), stat
                     principal: Principal = Depends(_me), settings: Settings = Depends(get_settings)) -> dict:
     """개정 따라가기 감시 줄 — 최근에 바뀐 차례의 쪽 하나(portal-api §6). 그림자 줄은 「했을 것」 이다(mode · state)."""
     st = _store(request)
-    return {**_follow_state(settings, st), **st.follow_list(watch=watch or None, state=state or None, limit=limit, offset=offset)}
+    return {**_follow_state(settings, st, getattr(request.app.state, "autopipe_engine", None)), **st.follow_list(watch=watch or None, state=state or None, limit=limit, offset=offset)}
+
+
+class FollowRegisterIn(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+    sf_project: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/revision-follow/register")
+def revision_follow_register(request: Request, body: FollowRegisterIn, principal: Principal = Depends(_me),
+                             settings: Settings = Depends(get_settings), _csrf: None = Depends(require_csrf)) -> dict:
+    """감시 줄 하나의 덱 등록을 줄에 세운다(한 번 눌러) — 다음 박자가 등록한다. 실제로 넣어도 되는 세션인지는 게이트웨이가 넣기 바로 앞에 본다."""
+    _on(request, settings)
+    if RF.effective(RF.mode_of(settings)) not in ("click", "auto"):
+        raise AuthError("개정 따라가기가 그림자이거나 꺼져 있습니다(AUTO_PIPELINE_REVISION_FOLLOW=click 또는 auto)", status_code=409)
+    st = _store(request)
+    row = st.follow_get(watch="W1", session_id=body.session_id, sf_project=body.sf_project)
+    if row is None:
+        raise AuthError("그런 감시 줄이 없습니다", status_code=404)
+    if row["reason"] in RF.LOCAL_REASONS or not row["deck"] or row["state"] not in ("would_register", "blocked", "failed"):
+        raise AuthError("지금 등록할 수 있는 줄이 아닙니다(이미 등록했거나, 등록할 덱을 정하지 못했습니다)", status_code=409)
+    st.follow_set(watch="W1", session_id=body.session_id, sf_project=body.sf_project, state="queued", reason=None,
+                  now=_engine(request).now(), by=_who(principal))
+    return {"ok": True, "state": "queued"}
 
 
 # ── 규칙 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

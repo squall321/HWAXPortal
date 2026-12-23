@@ -47,6 +47,7 @@ _DDL = (
         watch TEXT NOT NULL, session_id TEXT NOT NULL, sf_project TEXT NOT NULL, state TEXT NOT NULL, mode TEXT NOT NULL,
         reason TEXT, deck TEXT, deck_ref TEXT, deck_sha256 TEXT, n_decks INTEGER, sf_deck_id TEXT, plan_key TEXT, derived_session TEXT,
         first_seen INTEGER NOT NULL, updated_at INTEGER NOT NULL, events_json TEXT NOT NULL DEFAULT '[]',
+        inputs_fp TEXT, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER,
         PRIMARY KEY (watch, session_id, sf_project))""",
     "CREATE INDEX IF NOT EXISTS ix_revision_follow_upd ON revision_follow (watch, updated_at)",
     "CREATE INDEX IF NOT EXISTS ix_auto_runs_rule ON auto_runs (rule_id, project, created_at)",
@@ -75,6 +76,11 @@ class AutoStore:
         with self._conn() as c:
             for stmt in _DDL:
                 c.execute(stmt)
+            # 12-23 에 더한 칸 — 그림자만 돌던 원장(12-12 ~)에는 없다
+            have = {r["name"] for r in c.execute("PRAGMA table_info(revision_follow)")}
+            for col, decl in (("inputs_fp", "TEXT"), ("attempts", "INTEGER NOT NULL DEFAULT 0"), ("next_at", "INTEGER")):
+                if col not in have:
+                    c.execute(f"ALTER TABLE revision_follow ADD COLUMN {col} {decl}")
 
     # ── 규칙 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
     def create_rule(self, *, spec: dict, by: str, now: int) -> dict:
@@ -402,35 +408,79 @@ class AutoStore:
     FOLLOW_EVENTS_MAX = 20
 
     def follow_put(self, *, watch: str, session_id: str, sf_project: str, state: str, reason: str | None, mode: str,
-                   deck: str | None, deck_ref: str | None, deck_sha256: str | None, n_decks: int | None, now: int) -> str | None:
-        """감시 줄 하나를 넣거나 고친다 — 같은 내용이면 건드리지 않는다(None). 바뀌면 사건(seen · deck_changed · state)을 줄에 덧붙이고 그 이름을 돌려준다."""
+                   deck: str | None, deck_ref: str | None, deck_sha256: str | None, n_decks: int | None, inputs_fp: str, now: int) -> str | None:
+        """원천에서 본 것으로 감시 줄 하나를 넣거나 고친다. 같은 입력이면 등록의 결과(registered · reused · queued)를 되돌리지 않는다 — 막힘 · 실패는
+        세션에서 무엇인가 바뀌어 다시 나온 것이므로(공개 범위 · 묶음 …) 처음부터 다시 본다. 바뀌면 사건(seen · deck_changed · state)을 줄에 덧붙이고
+        그 이름을 돌려준다(같으면 None)."""
         c = self._conn()
         with c:
             row = c.execute("SELECT * FROM revision_follow WHERE watch=? AND session_id=? AND sf_project=?",
                             (watch, session_id, sf_project)).fetchone()
             new = {"state": state, "reason": reason, "mode": mode, "deck": deck, "deck_ref": deck_ref, "deck_sha256": deck_sha256,
-                   "n_decks": n_decks}
+                   "n_decks": n_decks, "inputs_fp": inputs_fp}
             if row is None:
                 ev = "seen"
                 events = [{"at": now, "kind": ev, "state": state, **({"reason": reason} if reason else {})}]
                 c.execute("INSERT INTO revision_follow (watch, session_id, sf_project, state, mode, reason, deck, deck_ref, deck_sha256, n_decks,"
-                          " first_seen, updated_at, events_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                          (watch, session_id, sf_project, state, mode, reason, deck, deck_ref, deck_sha256, n_decks, now, now, _j(events)))
+                          " inputs_fp, first_seen, updated_at, events_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (watch, session_id, sf_project, state, mode, reason, deck, deck_ref, deck_sha256, n_decks, inputs_fp, now, now, _j(events)))
                 return ev
+            old_fp = row["inputs_fp"]
+            same_inputs = row["deck_sha256"] == deck_sha256 and row["deck"] == deck and (old_fp is None or old_fp == inputs_fp)
+            if same_inputs and state == "would_register" and row["state"] in ("registered", "reused", "queued"):
+                if old_fp is None:
+                    c.execute("UPDATE revision_follow SET inputs_fp=? WHERE watch=? AND session_id=? AND sf_project=?",
+                              (inputs_fp, watch, session_id, sf_project))
+                return None
             if all(row[k] == v for k, v in new.items()):
                 return None
-            ev = "deck_changed" if (row["state"], row["reason"]) == (state, reason) and row["deck_sha256"] != deck_sha256 else "state"
+            changed = not same_inputs
+            ev = "deck_changed" if changed and row["reason"] == reason else "state"
             events = (_l(row["events_json"], []) + [{"at": now, "kind": ev, "state": state, **({"reason": reason} if reason else {}),
                                                      **({"deck_sha256": deck_sha256} if ev == "deck_changed" else {})}])[-self.FOLLOW_EVENTS_MAX:]
-            c.execute("UPDATE revision_follow SET state=?, mode=?, reason=?, deck=?, deck_ref=?, deck_sha256=?, n_decks=?, updated_at=?,"
-                      " events_json=? WHERE watch=? AND session_id=? AND sf_project=?",
-                      (state, mode, reason, deck, deck_ref, deck_sha256, n_decks, now, _j(events), watch, session_id, sf_project))
+            c.execute("UPDATE revision_follow SET state=?, mode=?, reason=?, deck=?, deck_ref=?, deck_sha256=?, n_decks=?, inputs_fp=?,"
+                      " attempts=0, next_at=NULL, updated_at=?, events_json=? WHERE watch=? AND session_id=? AND sf_project=?",
+                      (state, mode, reason, deck, deck_ref, deck_sha256, n_decks, inputs_fp, now, _j(events), watch, session_id, sf_project))
             return ev
+
+    def follow_due(self, *, watch: str, auto: bool, now: int, limit: int) -> list[dict]:
+        """지금 할 줄 — 한 번 눌러면 사람이 누른 것(queued)만, 자동이면 볼 것(would_register)과 다시 볼 때가 된 막힘도. 오래 기다린 차례."""
+        states = ("queued", "would_register", "blocked") if auto else ("queued",)
+        rows = self._conn().execute(
+            f"SELECT * FROM revision_follow WHERE watch=? AND state IN ({','.join('?' * len(states))}) AND (next_at IS NULL OR next_at<=?)"
+            " AND (state<>'blocked' OR next_at IS NOT NULL) ORDER BY COALESCE(next_at, updated_at), session_id, sf_project LIMIT ?",
+            (watch, *states, now, limit)).fetchall()
+        return [self._follow_row(r) for r in rows]
+
+    def follow_get(self, *, watch: str, session_id: str, sf_project: str) -> dict | None:
+        row = self._conn().execute("SELECT * FROM revision_follow WHERE watch=? AND session_id=? AND sf_project=?",
+                                   (watch, session_id, sf_project)).fetchone()
+        return None if row is None else self._follow_row(row)
+
+    def follow_set(self, *, watch: str, session_id: str, sf_project: str, state: str, reason: str | None, now: int, attempts: int = 0,
+                   next_at: int | None = None, sf_deck_id: str | None = None, by: str | None = None, mode: str | None = None) -> None:
+        """한 일의 결과(또는 사람이 누름)를 줄에 적고 사건을 덧붙인다 — 막힘을 다시 봤는데 그대로면 다음 볼 때만 민다(사건이 쌓이지 않게)."""
+        c = self._conn()
+        with c:
+            row = c.execute("SELECT * FROM revision_follow WHERE watch=? AND session_id=? AND sf_project=?",
+                            (watch, session_id, sf_project)).fetchone()
+            if row is None:
+                return
+            if row["state"] == state == "blocked" and row["reason"] == reason:
+                c.execute("UPDATE revision_follow SET next_at=?, attempts=? WHERE watch=? AND session_id=? AND sf_project=?",
+                          (next_at, attempts, watch, session_id, sf_project))
+                return
+            events = (_l(row["events_json"], []) + [{"at": now, "kind": "state", "state": state, **({"reason": reason} if reason else {}),
+                                                     **({"by": by} if by else {})}])[-self.FOLLOW_EVENTS_MAX:]
+            c.execute("UPDATE revision_follow SET state=?, reason=?, attempts=?, next_at=?, sf_deck_id=COALESCE(?, sf_deck_id), mode=COALESCE(?, mode), updated_at=?,"
+                      " events_json=? WHERE watch=? AND session_id=? AND sf_project=?",
+                      (state, reason, attempts, next_at, sf_deck_id, mode, now, _j(events), watch, session_id, sf_project))
 
     @staticmethod
     def _follow_row(row) -> dict:
         d = dict(row)
         d["events"] = _l(d.pop("events_json"), [])
+        d.pop("inputs_fp", None)
         return d
 
     def follow_list(self, *, watch: str | None = None, state: str | None = None, limit: int = 20, offset: int = 0) -> dict:

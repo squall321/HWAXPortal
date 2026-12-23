@@ -99,7 +99,7 @@ def test_권한은_grant_only_라_전권_소속과_관리자에게도_닫혀_있
 def test_창구는_모두_권한을_본다(env):
     c, _ = env
     routes = _routes()
-    assert len(routes) == 19, routes   # 19번째 — 개정 따라가기 GET /revision-follow(HB-RL2 · docs/cad-revision-loop RL-D22)
+    assert len(routes) == 20, routes   # 19 · 20번째 — 개정 따라가기 GET /revision-follow · POST …/register(HB-RL2 · docs/cad-revision-loop RL-D22 · D37)
     for who in ("boss@example.com", "caeg@example.com"):
         h = _login(c, who)
         for method, path in routes:
@@ -288,9 +288,9 @@ def test_개정_따라가기_창구는_줄을_쪽으로_주고_적은_값과_돌
     st = app.state.autopipe_store
     for i in range(3):
         st.follow_put(watch="W1", session_id=f"s{i}", sf_project="sf-p1", state="would_register", reason=None, mode="shadow",
-                      deck="model.k", deck_ref=f"r{i}", deck_sha256="a" * 64, n_decks=1, now=T0 + i)
+                      deck="model.k", deck_ref=f"r{i}", deck_sha256="a" * 64, n_decks=1, inputs_fp="f", now=T0 + i)
     st.follow_put(watch="W1", session_id="s9", sf_project="sf-p1", state="blocked", reason="main_deck_ambiguous", mode="shadow",
-                  deck=None, deck_ref=None, deck_sha256=None, n_decks=2, now=T0 + 9)
+                  deck=None, deck_ref=None, deck_sha256=None, n_decks=2, inputs_fp="f", now=T0 + 9)
     h = _login(c, "op@example.com")
     r = c.get(f"{PREFIX}/revision-follow", params={"limit": 2}, headers=h).json()
     assert r["total"] == 4 and [x["session_id"] for x in r["rows"]] == ["s9", "s2"], "최근에 바뀐 차례 · 쪽 크기"
@@ -300,10 +300,32 @@ def test_개정_따라가기_창구는_줄을_쪽으로_주고_적은_값과_돌
     assert r["total"] == 3 and [x["session_id"] for x in r["rows"]] == ["s0"]
     box["s"] = box["s"].model_copy(update={"auto_pipeline_revision_follow": "auto"})
     r = c.get(f"{PREFIX}/revision-follow", headers=h).json()
-    assert (r["mode"], r["effective"]) == ("auto", "shadow") and "그림자로 돈다" in r["note"], "적은 값을 조용히 바꾸지 않는다"
+    assert (r["mode"], r["effective"]) == ("auto", "auto") and "AUTO_PIPELINE_ENABLED" in r["note"]
     box["s"] = box["s"].model_copy(update={"auto_pipeline_revision_follow": "shadow"})
     r = c.get(f"{PREFIX}/health", headers=h).json()["revision_follow"]
     assert r["effective"] == "shadow" and "AUTO_PIPELINE_ENABLED" in r["note"], "엔진이 꺼져 있으면 따라가기도 안 돈다고 말한다"
     box["s"] = box["s"].model_copy(update={"auto_pipeline_revision_follow": "maybe"})
     r = c.get(f"{PREFIX}/health", headers=h).json()["revision_follow"]
     assert r["effective"] == "off" and "모르는 값" in r["note"]
+
+
+def test_한_번_눌러_등록은_켠_박스의_등록할_수_있는_줄만_줄에_세운다(env):
+    c, box = env
+    st = app.state.autopipe_store
+    for sid, state, reason, deck in (("s1", "would_register", None, "m.k"), ("s2", "blocked", "main_deck_ambiguous", None)):
+        st.follow_put(watch="W1", session_id=sid, sf_project="p", state=state, reason=reason, mode="click", deck=deck, deck_ref=None,
+                      deck_sha256=None, n_decks=1, inputs_fp="f", now=T0)
+    url = f"{PREFIX}/revision-follow/register"
+    h = _login(c, "op@example.com")
+    press = lambda sid, hd=h: c.post(url, json={"session_id": sid, "sf_project": "p"}, headers=hd).status_code
+    assert press("s1") == 409, "엔진이 꺼진 박스"
+    box["s"] = box["s"].model_copy(update={"auto_pipeline_enabled": True, "auto_pipeline_revision_follow": "shadow"})
+    assert press("s1") == 409 and st.follow_get(watch="W1", session_id="s1", sf_project="p")["state"] == "would_register", "그림자는 쓰기 0"
+    box["s"] = box["s"].model_copy(update={"auto_pipeline_revision_follow": "click"})
+    assert press("s1", {}) == 403, "CSRF 없이는 못 누른다"
+    assert (press("s1"), press("s2"), press("none")) == (200, 409, 404)
+    row = st.follow_get(watch="W1", session_id="s1", sf_project="p")
+    assert row["state"] == "queued" and row["events"][-1]["by"] == "op@example.com"
+    assert press("s1") == 409, "이미 줄에 선 것은 다시 세우지 않는다"
+    _login(c, "caeg@example.com")
+    assert c.post(url, json={"session_id": "s1", "sf_project": "p"}, headers=h).status_code in (401, 403)

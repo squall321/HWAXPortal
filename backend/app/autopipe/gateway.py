@@ -128,7 +128,7 @@ class AutoGateway:
         self._map, self._map_at = data, time.monotonic()
         return data
 
-    async def call(self, backend: str, orig: str, args: dict, *, run: str, step: str, corr: str) -> Reply:
+    async def call(self, backend: str, orig: str, args: dict, *, run: str, step: str, corr: str, timeout: float = CALL_TIMEOUT) -> Reply:
         tmap = await self.tools_map()
         if tmap is None:
             return Reply(False, error="unreachable", detail="게이트웨이 /tools-map 을 읽지 못했다", transient=True)
@@ -145,7 +145,7 @@ class AutoGateway:
         sess = GatewaySession(self.url, self._c, corr=corr)
         try:
             await asyncio.wait_for(sess.open(token), timeout=30.0)
-            is_err, content = await asyncio.wait_for(sess.call(name, args, token, CALL_TIMEOUT), timeout=CALL_TIMEOUT)
+            is_err, content = await asyncio.wait_for(sess.call(name, args, token, timeout), timeout=timeout)
         except RunnerError as exc:
             msg = str(exc)
             if "(403)" in msg:

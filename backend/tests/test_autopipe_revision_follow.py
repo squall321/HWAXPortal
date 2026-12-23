@@ -113,15 +113,175 @@ def test_따라가기_커서는_규칙의_원천_커서와_따로라_나중에_�
     assert [a.get("since") for _bk, o, a in h.gw.calls[calls:] if o == "auto_changes"] == ["2"], "다음 박자는 따라가기 커서에서"
 
 
-@pytest.mark.parametrize("raw, want", [("click", "shadow"), ("auto", "shadow"), ("AUTO ", "shadow"), ("yes", "off"), ("", "off")])
-def test_짓지_않은_모드는_그림자로_모르는_값은_꺼짐(tmp_path, raw, want):
-    s = Settings(_env_file=None, auto_pipeline_revision_follow=raw)
-    assert RF.effective(RF.mode_of(s)) == want
-    if want == "shadow":
-        h, df = harness(tmp_path, mode=raw)
-        df.items.append(df_item("s1"))
+@pytest.mark.parametrize("raw, want", [("click", "click"), ("AUTO ", "auto"), ("shadow", "shadow"), ("yes", "off"), ("", "off")])
+def test_모드는_적은_대로_모르는_값은_꺼짐(raw, want):
+    assert RF.effective(RF.mode_of(Settings(_env_file=None, auto_pipeline_revision_follow=raw))) == want
+
+
+# ── 실제 등록(RL-D37). 답 꼴은 게이트웨이 dynaforge_deck_to_step_forge 의 done() 그대로다 — 성공 {ok, deck_id, reused, …} · 실패 isError + {ok: false,
+# code, error, retry?}.
+class FakeReg:
+    backend = "_gateway"
+    tools = ["dynaforge_deck_to_step_forge"]
+
+    def __init__(self):
+        self.calls = []
+        self.ans = {}                 # 세션 → [(isError, 답), …](마지막 것은 되풀이)
+
+    def handle(self, tool, args):
+        self.calls.append(args)
+        q = self.ans.get(args["session_id"])
+        if not q:
+            return False, {"ok": True, "deck_id": f"d-{args['session_id']}", "reused": False}
+        return q.pop(0) if len(q) > 1 else q[0]
+
+
+def refuse(code, retry=False):
+    return True, {"ok": False, "code": code, "error": "사람이 읽는 글", **({"retry": True} if retry else {})}
+
+
+def reg_harness(tmp_path, mode):
+    df, reg = FakeSource(DROP), FakeReg()
+    return Harness(tmp_path, df, reg, settings_over={"auto_pipeline_revision_follow": mode}), df, reg
+
+
+def test_자동은_등록하고_같은_입력이_다시_와도_한_번뿐이며_인클루드만_바뀌어도_다시_넣는다(tmp_path):
+    h, df, reg = reg_harness(tmp_path, "auto")
+    df.items.append(df_item("s1", files=("part.inc",)))
+    out = tick(h)
+    assert out["follow_register"] == {"registered": 1} and reg.calls == [{"session_id": "s1", "deck": "model.k", "project_id": "sf-p1"}]
+    r = rows(h)["s1"]
+    assert (r["state"], r["sf_deck_id"], r["mode"], r["reason"]) == ("registered", "d-s1", "auto", None)
+    assert any(t == "tok-follow-w1" for t in h.gw.tokens)
+    df.items.append(df_item("s1", files=("part.inc",)))
+    tick(h)
+    assert len(reg.calls) == 1 and rows(h)["s1"]["state"] == "registered", "같은 입력이면 등록을 되돌리지 않는다"
+    it = df_item("s1", files=("part.inc",))
+    it["inputs"][1]["sha256"] = "9" * 64                 # 주 덱은 그대로 · 인클루드만 바뀜
+    df.items.append(it)
+    tick(h)
+    assert len(reg.calls) == 2, "주 덱 지문만 보면 놓친다"
+
+
+def test_그림자는_등록_도구를_부르지_않고_한_번_눌러는_누른_줄만(tmp_path):
+    (tmp_path / "a").mkdir()
+    h, df, reg = reg_harness(tmp_path / "a", "shadow")
+    df.items.append(df_item("s1"))
+    out = tick(h)
+    assert "follow_register" not in out and reg.calls == []
+    h, df, reg = reg_harness(tmp_path, "click")
+    df.items += [df_item("s1"), df_item("s2")]
+    assert tick(h)["follow_register"] == {} and reg.calls == []
+    h.store.follow_set(watch="W1", session_id="s2", sf_project="sf-p1", state="queued", reason=None, now=h.t, by="op@example.com")
+    df.items.append(df_item("s2"))                       # 누른 뒤 원천이 같은 것을 다시 내도 줄에서 빠지지 않는다
+    tick(h)
+    assert [c["session_id"] for c in reg.calls] == ["s2"] and rows(h)["s1"]["state"] == "would_register"
+
+
+def test_파생_초안은_넣지_않고_확정되면_넣는다(tmp_path):
+    h, df, reg = reg_harness(tmp_path, "auto")
+    it = df_item("s1")
+    it["ready"]["final"] = False
+    df.items.append(it)
+    tick(h)
+    assert (rows(h)["s1"]["state"], rows(h)["s1"]["reason"]) == ("blocked", "draft_session") and reg.calls == []
+    it = df_item("s1")
+    it["ready"]["final"] = True
+    df.items.append(it)
+    tick(h)
+    assert rows(h)["s1"]["state"] == "registered"
+
+
+def test_비공개로_막힌_줄은_세션이_바뀌어_다시_나올_때만_다시_본다(tmp_path):
+    h, df, reg = reg_harness(tmp_path, "auto")
+    reg.ans["s1"] = [refuse("private_session"), (False, {"ok": True, "deck_id": "d9", "reused": True})]
+    df.items.append(df_item("s1"))
+    tick(h)
+    assert (rows(h)["s1"]["state"], rows(h)["s1"]["reason"]) == ("blocked", "private_session")
+    h.t += RF.RECHECK_S * 4
+    tick(h)
+    assert len(reg.calls) == 1, "공개 범위는 DynaForge 가 다시 알려 준다 — 시간으로 되묻지 않는다"
+    df.items.append(df_item("s1"))                       # 공개로 바꾸면 세션의 바뀐 때가 움직여 같은 입력으로 다시 나온다
+    tick(h)
+    assert rows(h)["s1"]["state"] == "reused" and rows(h)["s1"]["sf_deck_id"] == "d9"
+
+
+def test_주인_권한으로_막힌_줄은_간격을_두고_다시_보되_사건을_쌓지_않는다(tmp_path):
+    h, df, reg = reg_harness(tmp_path, "auto")
+    reg.ans["s1"] = [refuse("owner_no_step_forge")]
+    df.items.append(df_item("s1"))
+    tick(h)
+    n = len(rows(h)["s1"]["events"])
+    tick(h)
+    assert len(reg.calls) == 1
+    h.t += RF.RECHECK_S
+    tick(h)
+    assert len(reg.calls) == 2 and len(rows(h)["s1"]["events"]) == n
+    h.t += RF.RECHECK_S
+    reg.ans["s1"] = []
+    tick(h)
+    assert rows(h)["s1"]["state"] == "registered"
+
+
+def test_결과를_모르면_간격을_늘려_다섯_번까지_다시_하고_거절은_다시_하지_않는다(tmp_path):
+    h, df, reg = reg_harness(tmp_path, "auto")
+    reg.ans["s1"], reg.ans["s2"] = [refuse("upstream", retry=True)], [refuse("refused")]
+    df.items += [df_item("s1"), df_item("s2")]
+    tick(h)
+    assert (rows(h)["s1"]["state"], rows(h)["s2"]["state"]) == ("queued", "failed")
+    tick(h)
+    assert len(reg.calls) == 2, "간격 전에는 되묻지 않는다"
+    for gap in RF.RETRY_S:
+        h.t += gap
         tick(h)
-        assert rows(h)["s1"]["mode"] == "shadow" and rows(h)["s1"]["state"] == "would_register", "적은 값이 auto 여도 쓰지 않는다"
+    s1 = [c for c in reg.calls if c["session_id"] == "s1"]
+    assert len(s1) == 1 + len(RF.RETRY_S) and rows(h)["s1"]["state"] == "failed", "처음 + 다시 다섯"
+    h.t += 10 ** 6
+    tick(h)
+    assert len(reg.calls) == len(s1) + 1
+
+
+def test_박스_설정에서_막히면_줄은_그대로_두고_까닭을_상태에(tmp_path):
+    df, reg = FakeSource(DROP), FakeReg()
+    h = Harness(tmp_path, df, reg, settings_over={"auto_pipeline_revision_follow": "auto"}, allowed={f"{DROP}:auto_changes"})
+    df.items += [df_item("s1"), df_item("s2")]
+    out = tick(h)
+    assert out["follow_register"] == {"error": "permission"} and reg.calls == [] and h.engine.follow_error.startswith("permission")
+    assert {r["state"] for r in rows(h).values()} == {"would_register"}, "허용 목록이 빠진 것은 줄의 잘못이 아니다"
+    h.gw.allowed = None
+    tick(h)
+    assert {r["state"] for r in rows(h).values()} == {"registered"} and h.engine.follow_error is None
+
+
+def test_한_박자에_몇_개만_하고_멈춤이_오면_접는다(tmp_path):
+    h, df, reg = reg_harness(tmp_path, "auto")
+    df.items += [df_item(f"s{i}") for i in range(RF.W1_PER_TICK + 2)]
+    tick(h)
+    assert len(reg.calls) == RF.W1_PER_TICK
+    orig = reg.handle
+
+    def pausing(tool, args):
+        h.engine.paused_until = h.t + 900
+        return orig(tool, args)
+    reg.handle = pausing
+    assert tick(h)["follow_register"] == {"registered": 1, "paused": True} and len(reg.calls) == RF.W1_PER_TICK + 1
+
+
+def test_12월_12일_판_원장에_더한_칸을_붙이고_옛_줄도_등록한다(tmp_path):
+    import sqlite3
+    db = tmp_path / "wb.sqlite"
+    c = sqlite3.connect(db)
+    c.execute("""CREATE TABLE revision_follow (watch TEXT NOT NULL, session_id TEXT NOT NULL, sf_project TEXT NOT NULL, state TEXT NOT NULL,
+        mode TEXT NOT NULL, reason TEXT, deck TEXT, deck_ref TEXT, deck_sha256 TEXT, n_decks INTEGER, sf_deck_id TEXT, plan_key TEXT,
+        derived_session TEXT, first_seen INTEGER NOT NULL, updated_at INTEGER NOT NULL, events_json TEXT NOT NULL DEFAULT '[]',
+        PRIMARY KEY (watch, session_id, sf_project))""")
+    c.execute("INSERT INTO revision_follow (watch, session_id, sf_project, state, mode, deck, deck_sha256, n_decks, first_seen, updated_at)"
+              " VALUES ('W1','old','p','would_register','shadow','m.k','a',1,1,1)")
+    c.commit()
+    c.close()
+    h, _df, reg = reg_harness(tmp_path, "auto")
+    tick(h)
+    assert rows(h)["old"]["state"] == "registered" and reg.calls[0]["session_id"] == "old"
 
 
 def test_원천_앱이_없거나_답이_틀리면_따라가기만_멈추고_해석_박자는_돈다(tmp_path):
