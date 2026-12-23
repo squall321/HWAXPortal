@@ -115,7 +115,10 @@
   - [x] 확인 길 — 다시 지은 덱이 연구가 푼 덱과 같은지 견주고, 같으면 해석을 다시 권하지 않음(12-24 · RL-D44)
   - [x] 새 파트를 빼는 결정 `suggestion.decided` — 허브 쪽 셈과 표(12-24 · 게이트웨이 `28d7f94`)
     - [ ] StepForge 가 지은 판으로 한 번 이어 보기 · 「개정 이월」 목적 묶음에 `leave_out` 걸음
-  - [ ] 밖에서 지은 덱을 받는 연구 `ready_deck_kcr` 잇기(pyKooCAE v146 · SmartTwinMCP `study_deck` · 클러스터 입력 길이 선 뒤)
+  - [x] 클러스터 입력 길 — 게이트웨이 `artifact_to_cluster_input`(DynaForge 덱 · StepForge 모프 기저 → 클러스터 경로 · 사람 명의)(12-24 · `fc15c2d` · RL-D46)
+    - [ ] 여러 파일을 한 폴더로 — SmartTwinMCP `folder` 칸(청함 12-24)이 서면 진짜 창구로 다시 이어 보기
+    - [ ] cae00 — SmartTwin 사람별 위임 켜기(받은 편지함 2026-12-24-cluster-input)
+  - [ ] 밖에서 지은 덱을 받는 연구 `ready_deck_kcr` 잇기(pyKooCAE v146 · SmartTwinMCP `study_deck` 이 선 뒤 — 입력 길은 섰다)
   - [ ] StepForge D-736(`fault` · 새 편집 종류와 인자)이 main 에 오르면 계약 §7 에 옮기기
   - [x] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기 — 게이트웨이 `dynaforge_hotspots_to_step_forge`(12-23 · `884d4e4` · RL-D39)
     - [ ] 실물 확인 — 등록된 덱과 그 deep 리포트로 한 번(받은 편지함 2026-12-23-postprocessor Q2)
@@ -131,6 +134,6 @@ dev 에서는 앱 사본과 합성 CAD · 가짜 해석으로 넷 다 통과했�
 - [x] E2E-2 판정 기억 — 한 번 정한 줄은 다시 묻지 않음 · 작게 움직인 개정은 사람 손 없이 확정
   - [ ] cae00 실물
 - [x] E2E-3 빠른 반복(연구 다섯 바퀴 LLM 없이) — 21초 · 후보 열 · 요약 1,061자 · 고른 해의 CAD 덱이 모프 덱과 바이트까지 같음
-  - [ ] cae00 실물 — 전처리 이미지 v146(로그인 노드에서 덱 짓기)과 클러스터 입력 길이 먼저다(RL-D44)
+  - [ ] cae00 실물 — 전처리 이미지 v146(로그인 노드에서 덱 짓기)과 SmartTwin 사람별 위임이 먼저다(RL-D44 · RL-D46)
 - [x] E2E-4 결과 → 수정안 → 설계안 → 덱 — 필릿 후보 둘 47초(리포트만 흉내)
   - [ ] cae00 실물 — 진짜 deep 리포트로

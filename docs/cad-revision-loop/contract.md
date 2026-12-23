@@ -456,6 +456,9 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   쓴다. 인클루드가 든 덱은 받지 않고, 먹인 덱은 평가가 원장에 들 때까지 그대로 두며, 경로는 로그인 · 계산 노드가 함께 보는 폴더여야 한다. 기다리는 후보 수는 `settings.max_inflight`(기본 1)다. 원장 `repro.deck.builder` 는 `ready_deck` 이고
   `fingerprint` · `batch_key` · `base_sha256` · `binary_sha256` · `report` 는 없다. KPI 이름은 KCR 의 것이다 — 질량은 `mass_g`(허브의 `mass_delta_g` 는 거절). 후보 id 셈은 그대로다. 예는 그 리포 `docs/design_study_20261212/ready_deck_example.md`.
   MCP 에는 아직 없다(`study_deck` · 평가기 종류 — SmartTwinMCP 에 청함)
+- **연구가 읽을 파일을 클러스터에 넣기**(12-24 · RL-D46) — 허브 `artifact_to_cluster_input`. DynaForge 세션의 덱(`session_id` · `files`)이나 StepForge 산출물(`project_id` · `items[{kind, ref, filename}]`)을 SmartTwinMCP
+  `POST /api/v1/inputs?name&sha256[&folder]` 로 부르는 사람 명의로 넣고 절대 경로를 돌려준다. 평가기의 `deck` · `bases` 에 그 경로를 적는다. 모프 기저의 머리와 변위장은 **같은 폴더에 머리에 적힌 이름 그대로** 둔다 —
+  KooRemapper 가 그 이름으로 연다. 그래서 여러 파일은 창구의 `folder` 칸이 있어야 넣을 수 있다(SmartTwinMCP 에 청함 · 12-24).
   300 자 · 상태 넷 · 다음 낱말은 **정상 답**의 꼴이다(`busy` 도 정상 — 끝 코드 0). 오류 답은 `{error, why, next}` + 끝 코드 1 이고 `next` 는 낱말이 아니라 폴더 경로가 든 명령 글이라
   300 자를 넘을 수 있다 — 부르는 쪽은 `error` 칸과 끝 코드를 먼저 본다. tick 으로 도는 연구에 `study_ask` · `study_tell` 을 섞지 않는다 —
   ask 는 도는 후보를 빼고 내지만(pyKooCAE `32e9558c` · 12-23 · Pre v145 부터 — v144 까지는 빼지 않는다) 후보를 맡아 두지는 않아, ask 가 낸 후보를 다음 tick 이 낼 수 있다. 남은 예산이 모두 도는 후보
@@ -535,3 +538,4 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   DynaForge 에 물은 것 하나 — 넣지 않은 새 파트가 있는 파생을 `draft` 로 볼지.
 - v1.8 덧붙임(2026-12-24 두 번째) — 받아들이기 시험 넷(RL-D44): §6 넣지 않은 새 파트는 DynaForge 다음 판부터 `draft`(위 물음의 답) · 빼기로 정한 새 파트 `added[].suggestion.decided`(StepForge 확정 · 짓는 중) · `auto_changes`
   의 `lineage.kind`(`carryover` · `variant`) · §10 평가기 `ready_deck_kcr` 와 `study deck`(v146 부터) · 덱을 짓는 로그인 노드의 KooRemapper(v146 이 푼다).
+- v1.8 덧붙임(2026-12-24 세 번째) — 연구가 읽을 덱 · 모프 기저를 클러스터에 넣는 허브 도구(RL-D46): §10. 청한 것 — SmartTwinMCP 의 `folder` 칸과 도구 `study_deck`.
