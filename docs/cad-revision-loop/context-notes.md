@@ -410,3 +410,12 @@
 - HB-RL4 에 남은 것 — 설계안 → 이월 → 적용 → 덱 ref 사슬, 후보 id → 설계안 id 표, 최선 다시 지어 확인. 셋 다 연구 원장을 허브에서 읽어야 하는데 그 길(pyKooCAE 연구의 MCP — PK-RL5)이 아직 없다. 표만 먼저
   지으면 넣을 줄이 없어 짓지 않았다.
 - dev 에서 못 본 것 — 살아 있는 두 앱으로 끝까지 부르기(dev 에 등록된 DynaForge 덱과 그 리포트의 짝이 없다). 받은 편지함 2026-12-23-postprocessor Q2 로 묻는다.
+
+## RL-D40 (12-23) 연구 도구는 여섯 — `study_run` 은 MCP 로 내지 않는다
+- pyKooCAE 의 권고를 받아들였다. `study_run` 은 잡이 다 끝날 때까지 돌아오지 않고 위끝이 72시간이다. 게이트웨이의 호출 제한(1,800초)에 먼저 걸려, 부른 쪽은 실패로 보는데 잡은 계속 돈다. `study_tick` 은 기다리지 않고
+  돌아오고 끊겨도 다음 부름이 잇는다. CLI 의 `study run` 은 그대로다.
+- 바꾸는 셋(create · tell · tick)은 파괴 표지까지 참이다. `tick` 은 Slurm 잡을 내므로 게이트웨이의 읽기 목록에 넣지 않는다. 판정 줄은 도구가 `tools/list` 에 뜬 뒤 그 표지와 맞대며 단다.
+- **어림으로 센 코어 시간은 잰 값과 섞어 말하지 않는다** — 예산은 어림으로도 줄지만 낱말(`est:wall` · `est:median`)과 어림 몫(`core_h_est`)이 따로 온다. 연구 묶음(HB-RL3)의 요약은 이 둘을 합친 수만 보이지 않는다.
+- 계약의 문장은 옮기기 전에 pyKooCAE 코드와 하나씩 맞댔다(`StudyEvaluator.py` · `StudyKmmRecipe.py` · `StudyKcr.py` · `StudyLedger.py`). 어긋난 것은 없었다. 실제 해석으로는 아직 돌리지 않았다 — 가짜 Slurm 시험뿐이다
+  (LS-DYNA 라이선스 만료).
+- HB-RL4 의 남은 셋은 그대로 PK-RL5(SmartTwinMCP) 뒤다. 섞은 연구의 앞 단계 지문(`repro.deck.dynaforge.fingerprint`)이 후보 id → 설계안 id 표에서 덱을 되짚을 열쇠가 된다.

@@ -239,6 +239,10 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 
 - **`owner` 낱말**(v1.8) — 그 값을 실제로 적용하는 앱이다. `step_forge`(`cad_op`) · `dynaforge`(`morph_basis` · DynaForge 가 고치는 `deck_param` — 비우면 이것) ·
   `pykoocae`(KMM 레시피 매개변수인 `deck_param` — PK-RL4). 한 덱 칸을 두 owner 가 고치는 정의는 만들지 않는다.
+  - **`pykoocae` 변수의 평가기 `kmm_recipe_kcr`**(12-23 착지 · pyKooCAE `d80bd386` · Pre v145 부터) — 변수 하나가 등록된 KMM 레시피의 매개변수 하나다. 정의에 레시피 이름과 **판 번호를 꼭 적는다**
+    (판 파일의 저장 해시가 다르면 거절). 변수로 쓸 수 있는 자리는 `PART_TRANSLATE` · `TRANSFORM` · `PART_EXCHANGE` · `MATERIAL_EXCHANGE` 이고, 다른 모드의 매개변수는 고정 값으로만 쓴다.
+  - `dynaforge` 변수와 한 연구에 섞을 수 있다. 거는 차례는 기준 덱 → DynaForge `deck_variants` → KMM 레시피 → KCR 이다. 섞을 때 `friction` · `op` 는 연구를 만들 때 거절한다(KMM 이 덱을 다시 쓴 뒤
+    값이 남았는지 확인할 자리가 없다). 두 쪽이 같은 PID 의 절점 자리 · 단면 · 재질을 고치는 정의도 그때 거절한다.
 
 - 대상 지목 `target` 의 꼴 — 피처 주소(StepForge — `F12` · `hole#2` · `rib#1`) · `pid:<n>` · `pids:<n,…>` · `contact:id:<n>` · `contact:title:<글>` · `section:id:<n>`
   (접촉은 순번이 아니라 ID · 제목으로 — DynaForge 바로잡음).
@@ -289,9 +293,19 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 - **평가의 재현 칸**(v1.8 — pyKooCAE PK-RL2 이름 그대로 받음) — `repro.deck{builder, fingerprint, candidate_id, fingerprint_is_id, batch_key, sha256, bytes, state, base_sha256,
   binary_sha256}` · `repro.kcr{campaign, scenario_sha256, runner_config_sha256, jobs}` · `repro.core_h_from`. `cost.core_h` 는 sacct CPUTimeRAW 다. 연구 원장의 `deck` 은 후보 덱의
   **절대 경로**라 클러스터 안에서만 뜻이 있다 — 원장에는 그대로 두고, 허브 · MCP 요약에는 경로 대신 `repro.deck.sha256` 과 `candidate` 를 싣는다. `runs[].ref` 도 폴더면 같다.
-  경로가 드는 칸이 둘 더 있다 — `repro.deck.report`(`deck_variants` 보고 파일)와 `repro.kcr.campaign`(캠페인 폴더). 요약에서는 이 둘도 뺀다.
-- **못 읽은 값과 빈 칸**(12-22 pyKooCAE 대조) — `core_h_from` 은 `sacct` · `sacct(n/m 잡)`(일부만 읽음) · `unknown` 이다. `unknown` 이면 `cost.core_h` 가 0 인데 「안 썼다」 가 아니라
-  「못 읽었다」 이고 코어 시간 예산도 줄지 않는다 — 요약은 0 대신 모름으로 적는다. 덱이 거절된 평가는 `deck` null · `runs` 빈 목록 · `core_h_from` 없음이고, 잡을 내지 못한 런은 `job` 이 null 일 수 있다.
+  경로가 드는 칸이 셋 더 있다 — `repro.deck.report`(덱 보고 파일) · `repro.deck.dynaforge.report`(섞은 연구의 앞 단계 보고 파일) · `repro.kcr.campaign`(캠페인 폴더). 요약에서는 이 셋도 뺀다.
+  `study_status(view=full)` 은 평가기 설정의 덱 경로를 싣는다.
+- **레시피로 지은 덱의 재현 칸**(12-23 — PK-RL4) — `repro.deck.builder` 는 `deck_variants` · `kmm_recipe` · `deck_variants+kmm_recipe` 다. 레시피가 들면 `repro.deck.recipe{name, version, sha256, rc}`
+  가 있고, 섞은 연구면 앞 단계 값이 `repro.deck.dynaforge{fingerprint, batch_key, sha256, binary_sha256, report}` 에 있다. `repro.deck.state` 는 `built` · `existing` · `refused`(값이 맞지 않음) ·
+  `failed`(KMM 이 실패했거나 값이 덱에 실리지 않음)다. 섞은 연구에서 앞 단계가 거절하면 `refused` 이고 `fingerprint` 는 null, `recipe` · `batch_key` 는 없다. 실행 파일이 아니라 명령
+  목록(SIF 감싸개)으로 부르면 `binary_sha256` 은 null 이다.
+- **런의 출처**(12-23 — PK-RL6) — `runs[].provenance_sha256` 은 KCR 런 기록의 해시다. 칸은 늘 있고 기록이 없으면 null 이다.
+- **못 읽은 값과 빈 칸**(12-22 pyKooCAE 대조 · 12-23 PK-RL6 으로 바뀜) — sacct 를 못 읽은 잡은 어림으로 센다. `core_h_from` 의 낱말은 믿을 차례대로 `sacct`(잰 값) · `est:wall`(그 런의 벽시계 ×
+  코어) · `est:median`(같은 연구에서 끝난 런의 중앙값) · `unknown` 이다. 섞이면 `sacct(1/2 잡)+est:wall(1/2 잡)` 처럼 이어 적는다. 어림이 섞인 평가에만 `repro.core_h_est`(어림 몫)가 있다.
+  - 어림도 코어 시간 예산을 줄인다. 요약은 어림이 섞였다고 말한다.
+  - `unknown` 만이면 `cost.core_h` 가 0 인데 「안 썼다」 가 아니라 「못 읽었다」 이고 그 몫은 예산에서 빠진다. 요약은 0 대신 모름으로 적는다.
+  - 덱이 거절된 평가는 `deck` null · `runs` 빈 목록 · `core_h_from` 없음이다. 잡을 내지 못한 런은 `job` 이 null 일 수 있다.
+  - **실패한 평가도 `runs` 가 비지 않을 수 있다** — 잡을 낸 뒤 시간 초과로 접은 평가는 쓴 만큼 예산에서 빼려고 런을 남긴다. 그 런의 `state` 는 아직 `running` 일 수 있다.
 - 이름은 `[a-z0-9_]{1,40}` 이다. 단위는 덱 단위계 그대로 적는다 — mm-t-s 는 mm · t · **s** · N · MPa(ms 는 g-mm-ms 의 시간이다 — DynaForge 바로잡음). 후보 id 는 값의
   지문 12 자라 같은 값이면 같은 후보다.
 - **후보 id 와 설계안 id 는 같은 셈이다**(v1.6) — sha256(JSON `[[이름, 값], …]` — 이름 차례 · 구분자 `,` `:` 빈칸 없음 · 한글 그대로) 앞 12 자. 값은 먼저 정규화한다
@@ -411,7 +425,9 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   "budget": {"evals": 40, "core_h": 200}, "sampler": "lhs", "optimizer": "bo"}}
 ```
 
-- 도구 — `study_create` · `study_ask(n)` · `study_tell(evaluations)` · `study_run(iterations)` · `study_status(view)` · `study_result`(PK-RL1 · PK-RL2).
+- 도구 — MCP 는 여섯이다. `study_create` · `study_ask(n)` · `study_tell(evaluations)` · `study_tick(n)` · `study_status(view)` · `study_result`. 읽기는 ask · status · result, 바꿈은 create · tell · tick 이다.
+  **`study_run` 은 MCP 로 내지 않는다**(12-23 · RL-D40) — 잡이 다 끝날 때까지 돌아오지 않아(위끝 기본 72시간) 게이트웨이의 호출 제한에 걸린다. CLI 에만 남는다. 인자 · 답 꼴 · 도구 쪽에서 막을 칸은
+  pyKooCAE `docs/design_study_20261212/pk_rl5_mcp.md` 가 정본이다.
 - `study_ask` 가 내는 후보는 §7 꼴이고 `study_tell` 은 평가 꼴이다. LLM 은 `study_tell(source="llm")` 로 후보를 직접 넣을 수 있다.
 - 평가 사슬 — `morph_basis` · `deck_param` 후보는 DynaForge op(KooRemapperStep)와 KMM 레시피 → KCR 시나리오 → KPI. `cad_op` 후보는 허브 사슬(§5 와 같은 길 —
   설계안 → 이월 → 적용 — HB-RL4)을 거친다.
@@ -425,12 +441,15 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - **걸음 꼴 `study_tick`**(v1.8 — 위 「잡 시작 꼴」 의 답 · pyKooCAE 사용자 결정 12-20) — `KooChainRun study tick <폴더> [--n N]` (MCP 는 PK-RL5 에서 같은 이름 `study_tick`). 부를 때마다 끝난 런을
   거두고 다음 묶음을 낸 뒤 **기다리지 않고** 돌아온다. 답 300 자 안 — 상태 `running` · `done` · `stopped` · `busy`(다른 걸음이 잠금을 쥠), 다음에 부를 것 `tick` · `result` ·
   `status`, `wait_s`. 동시 한도는 `settings.max_inflight` 다. LLM 이 아니라 박자(크론 · 자동 파이프라인)가 부른다. 로그인 노드에서 돈다(계산 노드의 glibc 로는 KCR 이 안 돈다).
-  체계 오류(`deck_build` · `kcr_unavailable` · `submit_failed`)는 원장에 쓰지 않고 멈추며, 고친 뒤 다시 부르면 멈춘 후보부터 잇는다. 평가기는 `morph_basis` · `deck_param` 만 받는다.
+  체계 오류(`deck_build` · `kcr_unavailable` · `submit_failed`)는 원장에 쓰지 않고 멈추며, 고친 뒤 다시 부르면 멈춘 후보부터 잇는다. 평가기는 `morph_basis` · `deck_param` 만 받는다
+  (`dynaforge_kcr` · 레시피가 들면 `kmm_recipe_kcr`).
   300 자 · 상태 넷 · 다음 낱말은 **정상 답**의 꼴이다(`busy` 도 정상 — 끝 코드 0). 오류 답은 `{error, why, next}` + 끝 코드 1 이고 `next` 는 낱말이 아니라 폴더 경로가 든 명령 글이라
   300 자를 넘을 수 있다 — 부르는 쪽은 `error` 칸과 끝 코드를 먼저 본다. tick 으로 도는 연구에 `study_ask` · `study_tell` 을 섞지 않는다 —
   ask 는 도는 후보를 빼고 내지만(pyKooCAE `32e9558c` · 12-23 · Pre v145 부터 — v144 까지는 빼지 않는다) 후보를 맡아 두지는 않아, ask 가 낸 후보를 다음 tick 이 낼 수 있다. 남은 예산이 모두 도는 후보
   몫이면 빈 목록과 `why` 를 답한다.
-  PK-RL2 와 tick 은 pyKooCAE main 에만 있다(배포판 Pre v144 에는 없고 v145 부터) — 가짜 Slurm 으로 배선만 봤고 실제 해석으로는 아직 돌리지 않았다.
+- **요약의 새 칸**(12-23 — PK-RL6) — `study_status` 의 `core_h` 에 `est`(어림 몫) · `unknown`(코어 시간을 다 세지 못한 평가 수)이 붙는다. 0 이면 칸이 없다. `study_result` 의 줄과 `study_status` 의
+  최선에는 덱을 지은 후보만 `deck_sha256` 이 있다.
+- PK-RL2 · PK-RL4 · PK-RL6 과 tick 은 pyKooCAE main 에만 있다(배포판 Pre v144 에는 없고 v145 부터) — 가짜 Slurm 으로 배선만 봤고 실제 해석으로는 아직 돌리지 않았다.
 - 시험 수치(K1 — 변수 둘 · 가짜 평가 · 예산 30 · 씨앗 1 ~ 5 의 중앙값) — Branin(최솟값 0.3979) `lhs` 1.168 · `bo` 0.398 · `cmaes` 0.713 · Rosenbrock(0) `lhs` 1.281 · `bo` 0.067 ·
   `cmaes` 0.629 · 제약이 있으면 제약을 지킨 최선 `lhs` 30 ~ 57 대 `bo` 2.39 · 다목적 초부피 `lhs` 0.38 대 `bo` 0.41. 끊고 다시 띄우기(K3) — SIGKILL 두 번에도 이어짐(같은 평가
   두 번 없음). 요약(K4) — 변수 8 · 목적 3 · 제약 2 · 평가 30 에서 1,020 자 · 변수 30 개도 890 자 + `truncated`.
@@ -495,3 +514,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   - 12-23(네 번째) — §5 단계 4 · 5 를 허브가 지었다(RL-D38). 앱이 고칠 것은 없다. 허브는 지금 판(StepForge `ready.current`)인 개정의 계획만 저절로 넘기고, 파생에 `linked_cad` · `dev_rev` · `rebind=geometric` 을
     준다. 앞 세션은 덱 등록의 출처 `source.session_id` 다.
 - v1.8 덧붙임(2026-12-23 다섯 번째) — §9 `deck` 을 채우는 허브 도구가 섰다(RL-D39). 꼴은 그대로다.
+- v1.8 덧붙임(2026-12-23 여섯 번째) — pyKooCAE PK-RL4 · PK-RL6 착지(main `d0aac490` · 코드 `d80bd386` · `732ccbea` · 배포는 Pre v145 부터): §7 평가기 `kmm_recipe_kcr` 와 섞는 차례 · 거절 ·
+  레시피로 지은 덱의 재현 칸 · 런의 출처 · 코어 시간의 어림 낱말 · 실패한 평가의 `runs` · 요약에서 뺄 경로 셋 · §10 MCP 도구 여섯(`study_run` 은 CLI 에만) · 요약의 `est` · `unknown` · `deck_sha256`(RL-D40).

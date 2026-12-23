@@ -61,7 +61,7 @@ DynaForge 파생 세션(DF-RL1) ── 자리로 다시 잇기(DF-RL2) · 레시
 - **E2E-1 개정 따라가기** — CAD v1 + DynaForge 세션(덱) → v2 업로드 · `supersedes` → 사람 · LLM 호출 없이 새 세션(`derived_from` · `linked_cad` = v2)이 서고 해석
   규칙이 돈다. LLM 이 보는 것은 도구 3번 · 4,000자 안(요약 하나 · 상태).
 - **E2E-2 기억** — v3(같은 꼴의 바뀜)에서 v2 때 사람이 답한 review 가 `remembered` 로 정해진다 · review 0.
-- **E2E-3 빠른 반복** — 변수 둘(리브 두께 기저 · 셸 두께 덱 변수)로 연구 — `study_run` 이 LLM 없이 다섯 바퀴 · `study_status` 1,500자 안.
+- **E2E-3 빠른 반복** — 변수 둘(리브 두께 기저 · 셸 두께 덱 변수)로 연구 — `study_tick`(처음 안의 `study_run` 을 갈음 — RL-D40)이 LLM 없이 다섯 바퀴 · `study_status` 1,500자 안.
 - **E2E-4 수정안** — 핫스폿 목록 → 피처 · 수정안 → 설계 변수 → 설계안 → 이월 → 덱.
 
 ## 6. 하지 않는 것 · 위험
