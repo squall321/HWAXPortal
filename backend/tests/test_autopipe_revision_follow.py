@@ -382,6 +382,9 @@ def test_W2_덱에_넣지_않은_새_파트를_이름까지_적는다(tmp_path):
     base = {"ok": True, "session_id": "n1", "prior_session_id": "s-old", "created": True, "state": "final", "job_state": "queued"}
     rows = [{"name": f"보스 {i}", "why": "닮은 옛 파트가 덱에서 지워졌다"} for i in range(5)]
     for i, (body, want) in enumerate([({"new_parts": 1, "left_out": 5, "left_out_parts": rows}, {"left_out": 5, "left_out_names": ["보스 0", "보스 1", "보스 2"]}),
+                                      ({"new_parts": 0, "left_out": 3, "left_out_open": 2, "left_out_proposed": 1, "left_out_parts": rows[:1]},
+                                       {"left_out": 3, "left_out_open": 2, "left_out_proposed": 1, "left_out_names": ["보스 0"]}),
+                                      ({"new_parts": 0, "left_out": 1, "left_out_open": "x", "left_out_parts": rows[:1]}, {"left_out": 1, "left_out_open": 0, "left_out_names": ["보스 0"]}),
                                       ({"new_parts": 0, "left_out": 1, "left_out_parts": "x"}, {"left_out": 1, "left_out_names": []}),
                                       ({"new_parts": 1, "left_out": True, "left_out_parts": rows}, {}), ({"new_parts": 1}, {})]):
         h, _df, reg = plan_harness(tmp_path / str(i), "auto")
@@ -390,6 +393,62 @@ def test_W2_덱에_넣지_않은_새_파트를_이름까지_적는다(tmp_path):
         tick(h)
         extra = plan(h)["extra"]
         assert {k: v for k, v in extra.items() if k.startswith("left_out")} == want and extra["new_parts"] == body["new_parts"], body
+
+
+def test_더_새_세션이_이은_초안은_사람을_부르지_않는다(tmp_path):
+    """실물 시험의 두 길(12-24) — 사람이 판정을 정해 같은 덱의 계획이 바뀌거나, 앞 덱을 고쳐 올려 다른 덱으로 다시 서거나. 앞 초안의 줄은 어느 쪽도 저절로
+    지워지지 않는다."""
+    h, df, reg = plan_harness(tmp_path, "auto")
+
+    def draft_line(sid, pid):
+        df.items.append({"subject": {"project": "TASK-A", "revision": "DV2", "refs": {"dynaforge": sid}}, "updated_at": iso(h.t), "links": {"step_forge": pid},
+                         "inputs": [{"kind": "deck", "ref": sid, "name": "m.k", "sha256": "d" * 64, "at": iso(h.t)}], "ready": {"deck_ready": True, "final": False}})
+
+    def heirs():
+        return {(r["watch"], r["session_id"], r["sf_project"]): r.get("superseded_by") for r in h.store.follow_list(limit=50)["rows"]}
+
+    df.job.update({"n-a1a1": ("done", "draft"), "n-b2b2": ("done", "draft"), "n-c3c3": ("done", "final")})
+    h.src.items.append(sf_item("p2", ("d1", "done", K1, 1)))
+    draft_line("n-a1a1", "p2")
+    draft_line("n-zz", "p2")                                             # 이 감시가 짓지 않은 초안 — 누가 이었는지 모른다
+    tick(h)
+    assert plan(h)["state"] == "derived_draft" and set(heirs().values()) == {None}
+    h.t += 60
+    h.src.items.append(sf_item("p2", ("d1", "done", K2, 1)))              # 판정 하나를 정했지만 볼 것이 또 있다
+    draft_line("n-b2b2", "p2")
+    tick(h)
+    assert heirs() == {("W2", "deck:d1", "p2"): None, ("W1", "n-a1a1", "p2"): "n-b2b2", ("W1", "n-b2b2", "p2"): None, ("W1", "n-zz", "p2"): None}
+    h.t += 60
+    h.src.items.append(sf_item("p2", ("d1", "done", K2, 1), ("d9", "done", "c3" * 6, 0)))       # 앞 덱을 고쳐 올려 다른 등록으로 섰다
+    tick(h)
+    assert plan(h, "d9")["state"] == "derived"
+    assert heirs() == {("W2", "deck:d1", "p2"): "n-c3c3", ("W2", "deck:d9", "p2"): None, ("W1", "n-a1a1", "p2"): "n-c3c3", ("W1", "n-b2b2", "p2"): "n-c3c3",
+                       ("W1", "n-zz", "p2"): None}
+    assert [r["superseded_by"] for r in h.store.follow_list(watch="W2", state="derived_draft")["rows"]] == ["n-c3c3"], "거른 쪽에서도 같다"
+    h.t += 60
+    df.job["n-d4d4"] = ("done", "draft")
+    h.src.items.append(sf_item("p2", ("d1", "done", "d4" * 6, 1)))         # 확정 뒤에 선 새 초안은 사람이 볼 것이다
+    tick(h)
+    assert plan(h)["state"] == "derived_draft" and heirs()[("W2", "deck:d1", "p2")] is None
+
+
+def test_다른_앞_세션이나_다른_개정의_확정은_초안을_잇지_않는다(tmp_path):
+    h, df, reg = plan_harness(tmp_path, "auto")
+    df.job.update({"n-a1a1": ("done", "draft"), "n-b2b2": ("done", "final"), "n-c3c3": ("done", "final")})
+    base = {"ok": True, "created": True, "state": "final", "job_state": "queued", "new_parts": 0}
+    reg.derive_ans = [(False, {**base, "session_id": "n-a1a1", "prior_session_id": "s-1"}), (False, {**base, "session_id": "n-b2b2", "prior_session_id": "s-2"}),
+                      (False, {**base, "session_id": "n-c3c3", "prior_session_id": "s-1"})]
+    h.src.items += [sf_item("p2", ("d1", "done", K1, 1))]
+    tick(h)
+    h.t += 60
+    h.src.items += [sf_item("p2", ("d1", "done", K1, 1), ("d2", "done", K2, 0))]
+    tick(h)
+    h.t += 60
+    h.src.items += [sf_item("p3", ("d1", "done", "c3" * 6, 0))]
+    tick(h)
+    assert [plan(h, "d2")["state"], plan(h, "d1", "p3")["state"], plan(h, "d1", "p3")["extra"]["prior_session"]] == ["derived", "derived", "s-1"]
+    row = next(r for r in h.store.follow_list(watch="W2", state="derived_draft")["rows"])
+    assert (row["session_id"], row["sf_project"]) == ("deck:d1", "p2") and "superseded_by" not in row
 
 
 def test_W2_이월이_서면_넘기고_적용이_끝날_때까지_보고_새_세션을_적는다(tmp_path):

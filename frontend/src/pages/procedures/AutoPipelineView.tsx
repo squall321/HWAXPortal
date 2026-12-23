@@ -89,6 +89,8 @@ const FOLLOW_STATE: Record<string, [string, Tone]> = {
   blocked: ['막힘', 'warn'],
   failed: ['실패', 'danger'],
 };
+/** 줄의 상태 칸에만 쓴다 — 거르기 목록에는 없다(원장의 상태가 아니라 읽을 때 셈한 것). */
+const FOLLOW_CHIP: Record<string, [string, Tone]> = { ...FOLLOW_STATE, superseded: ['새 세션이 이음', 'muted'] };
 const FOLLOW_REASON: Record<string, string> = {
   no_deck: '덱 꼴 입력이 없다',
   main_deck_ambiguous: '덱 꼴 입력이 여럿이라 주 덱을 정하지 못했다(인클루드가 .k 인 세션)',
@@ -132,13 +134,16 @@ const FOLLOW_PAGE = 20;
 /** W2 줄에 덧붙이는 말 — 새 세션 id 와, 사람이 볼 것(계획의 볼 것 · 물려받지 않은 새 파트의 접촉). */
 function followNotes(r: FollowRow): string[] {
   const out: string[] = [];
+  if (r.superseded_by) return [`이 초안 대신 새 세션 ${r.superseded_by} 가 섰다`];
   if (r.reason) out.push(FOLLOW_REASON[r.reason] ?? r.reason);
   if (r.derived_session) out.push(`새 세션 ${r.derived_session}`);
   if (r.derived_session && r.extra?.new_parts) out.push(`새 파트 ${r.extra.new_parts}개 — 접촉은 사람이 확인한다`);
   if (r.derived_session && r.extra?.left_out) {
-    const names = r.extra.left_out_names ?? [];
-    const rest = r.extra.left_out - names.length;
-    out.push(`덱에 넣지 않은 새 파트 ${r.extra.left_out}개${names.length ? `(${names.join(' · ')}${rest > 0 ? ` 외 ${rest}` : ''})` : ''} — 이대로면 그 파트 없이 해석된다`);
+    const n = r.extra.left_out;
+    const { left_out_names: names = [], left_out_open: undecided = n, left_out_proposed: proposed = 0 } = r.extra;
+    const who = names.length ? `(${names.join(' · ')}${n > names.length ? ` 외 ${n - names.length}` : ''})` : '';
+    const ask = `${undecided < n ? `그 가운데 ${undecided}개를 ` : ''}덱에 넣을지 사람이 정해야 한다${proposed ? `(빼자는 제안 ${proposed}개 — 사람 확인 대기)` : ''}`;
+    out.push(`덱에 넣지 않은 새 파트 ${n}개${who} — ${r.state === 'derived_draft' && undecided ? ask : '이대로면 그 파트 없이 해석된다'}`);
   }
   if (r.derived_session && r.extra?.refused) out.push(`적용에서 거절된 줄 ${r.extra.refused}건`);
   if (r.derived_session && r.extra?.rebound)
@@ -716,7 +721,7 @@ function FollowSection() {
                   <td className="ap-wrap">{r.sf_project}</td>
                   <td className="ap-wrap">{r.deck ?? (r.plan_key ? `계획 ${r.plan_key}` : r.n_decks ? `덱 꼴 ${r.n_decks}개` : '—')}</td>
                   <td>
-                    <Chip map={FOLLOW_STATE} state={r.state} />
+                    <Chip map={FOLLOW_CHIP} state={r.superseded_by ? 'superseded' : r.state} />
                   </td>
                   <td className="ap-wrap">{followNotes(r).join(' · ') || '—'}</td>
                   <td>{when(r.updated_at)}</td>

@@ -539,7 +539,36 @@ class AutoStore:
         total = int(c.execute("SELECT COUNT(*) FROM revision_follow" + where, args).fetchone()[0])
         rows = c.execute("SELECT * FROM revision_follow" + where + " ORDER BY updated_at DESC, session_id, sf_project LIMIT ? OFFSET ?",
                          (*args, max(1, int(limit)), max(0, int(offset)))).fetchall()
-        return {"rows": [self._follow_row(r) for r in rows], "total": total}
+        return {"rows": self._superseded([self._follow_row(r) for r in rows]), "total": total}
+
+    def _superseded(self, rows: list[dict]) -> list[dict]:
+        """사람이 볼 줄로 남은 초안 가운데 더 새 세션이 자리를 이은 것에 superseded_by(그 세션) — 저장하지 않고 읽을 때 셈한다.
+
+        사람이 판정을 정하면 같은 (개정, 덱)의 계획이 바뀌어 새 세션이 서고(W2 줄은 새 세션으로 바뀐다), 앞 덱을 고쳐 올리면 다른 덱의 줄에서 선다 —
+        앞 초안의 W1 줄과 앞 덱의 W2 줄은 그대로 남아 할 일이 끝났는데도 사람을 부른다. 같은 개정 · 같은 앞 세션에서 나중에 선 확정이 앞 초안을 잇는다."""
+        drafts = [r for r in rows if r["state"] == "derived_draft" or r["reason"] == "draft_session"]
+        if not drafts:
+            return rows
+        projects = sorted({r["sf_project"] for r in drafts})
+        w2 = [self._follow_row(r) for r in self._conn().execute(
+            f"SELECT * FROM revision_follow WHERE watch='W2' AND derived_session IS NOT NULL AND sf_project IN ({','.join('?' * len(projects))})"
+            " ORDER BY updated_at, session_id", projects).fetchall()]
+        final = {(r["sf_project"], r["extra"].get("prior_session")): r for r in w2 if r["state"] == "derived" and r["extra"].get("prior_session")}
+
+        def heir(r: dict) -> str | None:
+            f = final.get((r["sf_project"], r["extra"].get("prior_session")))
+            return f["derived_session"] if r["state"] == "derived_draft" and f and f["updated_at"] >= r["updated_at"] else None
+
+        born = {(r["sf_project"], e["session"]): r for r in w2 for e in r["events"] if e.get("session")}      # 초안 세션 → 그것을 지은 W2 줄
+        for r in drafts:
+            if r["watch"] == "W2":
+                by = heir(r)
+            else:
+                src = born.get((r["sf_project"], r["session_id"]))
+                by = src and (heir(src) or (src["derived_session"] if src["derived_session"] != r["session_id"] else None))
+            if by:
+                r["superseded_by"] = by
+        return rows
 
     def follow_counts(self) -> dict:
         """감시마다 상태별 줄 수 — {"W1": {"would_register": n, …}}."""

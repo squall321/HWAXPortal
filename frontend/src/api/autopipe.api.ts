@@ -57,7 +57,9 @@ export interface FollowRow {
   plan_key?: string | null;
   derived_session?: string | null;
   /** W2 — 넘길 때 안 것(앞 세션 · 새 파트 수) · 계획의 볼 것 수 · 적용이 끝난 뒤의 거절 줄과 자리로 다시 이은 수 */
-  extra?: { prior_session?: string; new_parts?: number; left_out?: number; left_out_names?: string[]; review?: number; dev_rev?: string; refused?: number; rebound?: number; rebind_refused?: number };
+  extra?: { prior_session?: string; new_parts?: number; left_out?: number; left_out_open?: number; left_out_proposed?: number; left_out_names?: string[]; review?: number; dev_rev?: string; refused?: number; rebound?: number; rebind_refused?: number };
+  /** 이 초안의 자리를 이은 더 새 세션 — 있으면 사람이 할 일이 끝난 줄이다 */
+  superseded_by?: string | null;
   first_seen?: Time | null;
   updated_at?: Time | null;
   /** 다시 해 볼 때 — 결과를 모르는 실패 · 앱 밖에서 풀리는 막힘에만 있다 */
