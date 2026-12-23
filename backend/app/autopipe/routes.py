@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -113,9 +114,9 @@ def _follow_state(settings: Settings, st, eng=None) -> dict:
         note = f"모르는 값 「{raw[:20]}」 — 꺼짐으로 본다(off · shadow · click · auto)"
     elif eff != "off" and not settings.auto_pipeline_enabled:
         note = "엔진이 꺼져 있어(AUTO_PIPELINE_ENABLED) 따라가기도 돌지 않는다"
-    elif eff in ("click", "auto") and getattr(eng, "follow_error", None):
-        note = ("덱 등록이 이 박스의 설정에서 막혔다 — 게이트웨이 service_tools.local.json 의 jobs.auto-pipeline.tools 에 "
-                f"「{':'.join(RF.W1_TOOL)}」 가 있는지 본다({eng.follow_error})")
+    elif eff in ("click", "auto") and getattr(eng, "follow_errors", None):
+        note = ("이 박스의 설정에서 막혔다 — 게이트웨이 service_tools.local.json 의 jobs.auto-pipeline.tools 에 그 도구가 있는지 본다("
+                + " · ".join(f"{w} {eng.follow_errors[w]}" for w in sorted(eng.follow_errors)) + ")")
     else:
         note = None
     return {"configured": raw, "mode": mode, "effective": eff, "built": list(RF.BUILT), "note": note, "counts": st.follow_counts()}
@@ -131,24 +132,26 @@ def revision_follow(request: Request, watch: str = Query("", max_length=4), stat
 
 
 class FollowRegisterIn(BaseModel):
-    session_id: str = Field(min_length=1, max_length=64)
+    session_id: str = Field(min_length=1, max_length=100)
     sf_project: str = Field(min_length=1, max_length=80)
+    watch: Literal["W1", "W2"] = "W1"
 
 
 @router.post("/revision-follow/register")
 def revision_follow_register(request: Request, body: FollowRegisterIn, principal: Principal = Depends(_me),
                              settings: Settings = Depends(get_settings), _csrf: None = Depends(require_csrf)) -> dict:
-    """감시 줄 하나의 덱 등록을 줄에 세운다(한 번 눌러) — 다음 박자가 등록한다. 실제로 넣어도 되는 세션인지는 게이트웨이가 넣기 바로 앞에 본다."""
+    """감시 줄 하나의 일(W1 덱 등록 · W2 이월 계획 넘기기)을 줄에 세운다(한 번 눌러) — 다음 박자가 한다. 해도 되는 세션인지는 게이트웨이가 그 바로 앞에 본다."""
     _on(request, settings)
     if RF.effective(RF.mode_of(settings)) not in ("click", "auto"):
         raise AuthError("개정 따라가기가 그림자이거나 꺼져 있습니다(AUTO_PIPELINE_REVISION_FOLLOW=click 또는 auto)", status_code=409)
     st = _store(request)
-    row = st.follow_get(watch="W1", session_id=body.session_id, sf_project=body.sf_project)
+    row = st.follow_get(watch=body.watch, session_id=body.session_id, sf_project=body.sf_project)
     if row is None:
         raise AuthError("그런 감시 줄이 없습니다", status_code=404)
-    if row["reason"] in RF.LOCAL_REASONS or not row["deck"] or row["state"] not in ("would_register", "blocked", "failed"):
-        raise AuthError("지금 등록할 수 있는 줄이 아닙니다(이미 등록했거나, 등록할 덱을 정하지 못했습니다)", status_code=409)
-    st.follow_set(watch="W1", session_id=body.session_id, sf_project=body.sf_project, state="queued", reason=None,
+    local = RF.LOCAL_REASONS if body.watch == "W1" else RF.PLAN_LOCAL_REASONS - RF.PLAN_PRESSABLE
+    if row["reason"] in local or not row["deck" if body.watch == "W1" else "plan_key"] or row["state"] not in (RF.FRESH[body.watch], "blocked", "failed"):
+        raise AuthError("지금 할 수 있는 줄이 아닙니다(이미 했거나, 등록할 덱 · 넘길 계획이 없습니다)", status_code=409)
+    st.follow_set(watch=body.watch, session_id=body.session_id, sf_project=body.sf_project, state="queued", reason=None,
                   now=_engine(request).now(), by=_who(principal))
     return {"ok": True, "state": "queued"}
 

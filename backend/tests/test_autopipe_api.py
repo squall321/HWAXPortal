@@ -329,3 +329,20 @@ def test_한_번_눌러_등록은_켠_박스의_등록할_수_있는_줄만_줄�
     assert press("s1") == 409, "이미 줄에 선 것은 다시 세우지 않는다"
     _login(c, "caeg@example.com")
     assert c.post(url, json={"session_id": "s1", "sf_project": "p"}, headers=h).status_code in (401, 403)
+
+
+def test_W2_한_번_눌러는_계획이_선_줄만_줄에_세운다(env):
+    c, box = env
+    st = app.state.autopipe_store
+    from app.autopipe import revision as RF
+    for d, state, reason, key in (("d1", "would_derive", None, "a" * 12), ("d2", "blocked", "carryover_failed", None),
+                                  ("d3", "blocked", "not_current", "b" * 12), ("d4", "waiting", None, None)):
+        st.follow_plan_put(session_id=f"deck:{d}", sf_project="p", state=state, reason=reason, mode="click", deck_id=d, plan_key=key,
+                           extra={"review": 1}, now=T0, local=RF.PLAN_LOCAL_REASONS)
+    box["s"] = box["s"].model_copy(update={"auto_pipeline_enabled": True, "auto_pipeline_revision_follow": "click"})
+    h = _login(c, "op@example.com")
+    press = lambda d, w="W2": c.post(f"{PREFIX}/revision-follow/register", json={"session_id": f"deck:{d}", "sf_project": "p", "watch": w}, headers=h).status_code
+    assert [press(d) for d in ("d1", "d2", "d3", "d4", "d9")] == [200, 409, 200, 409, 404], "지금 판이 아닌 개정도 사람은 누를 수 있다"
+    assert press("d1", "W1") == 404 and press("d1", "W3") == 422
+    r = c.get(f"{PREFIX}/revision-follow", params={"watch": "W2", "state": "queued"}, headers=h).json()
+    assert r["total"] == 2 and r["rows"][0]["extra"] == {"review": 1} and r["rows"][0]["plan_key"] and "extra_json" not in r["rows"][0]

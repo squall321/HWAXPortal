@@ -51,8 +51,9 @@ def resolve_backend(name: str, tmap: dict) -> str | None:
 
 
 def exposed(backend: str, orig: str, tmap: dict) -> str | None:
-    """(백엔드, 원래 이름) → 노출 이름. 원래 이름은 게이트웨이 orig 칸만 믿는다 — 접두를 떼어 짐작하지 않는다."""
-    names = tmap.get("map") or {}
+    """(백엔드, 원래 이름) → 노출 이름. 원래 이름은 게이트웨이 orig 칸만 믿는다 — 접두를 떼어 짐작하지 않는다. 서비스 작업만 부르는 게이트웨이
+    자체 도구는 사람 목록(map)에 없고 service_only 칸에 있다(docs/cad-revision-loop RL-D38)."""
+    names = {**(tmap.get("service_only") or {}), **(tmap.get("map") or {})}
     origs = tmap.get("orig") or {}
     hits = sorted(n for n, bk in names.items() if bk == backend and origs.get(n, n) == orig)
     return hits[0] if hits else None

@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 
 STATES = ("queued", "running", "done", "failed", "cancelled")
 VERDICTS = ("pass", "fail", "marginal", "unknown")
@@ -58,6 +59,25 @@ def links_ok(v) -> dict:
     if not isinstance(v, dict):
         return {}
     return {k: str(x) for k, x in v.items() if _s(k, 80) and isinstance(x, (str, int)) and not isinstance(x, bool) and 0 < len(str(x)) <= 200}
+
+
+CARRY_STATES = ("queued", "running", "done", "failed", "blocked")
+_PLAN_KEY = re.compile(r"[0-9a-f]{12}")
+
+
+def carryover_ok(v) -> list[dict]:
+    """항목의 carryover [{deck_id, plan_key, state, review}] — StepForge 새 개정에 선 이월 계획의 상태(개정 따라가기 HB-RL2 W2 가 읽는다 ·
+    `docs/cad-revision-loop` 계약 §5). 꼴이 맞는 줄만 남긴다(답 전체를 버리지 않는다). plan_key 는 다 선(done) 계획의 지문 앞 12 만 남긴다."""
+    if not isinstance(v, list):
+        return []
+    out = []
+    for x in v:
+        if not isinstance(x, dict) or not _s(x.get("deck_id"), 80) or x.get("state") not in CARRY_STATES:
+            continue
+        key, rev = x.get("plan_key"), x.get("review")
+        out.append({"deck_id": x["deck_id"], "state": x["state"], "plan_key": key if isinstance(key, str) and _PLAN_KEY.fullmatch(key) else None,
+                    "review": rev if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 0 else None})
+    return out
 
 
 def _input_key(x: dict) -> list:
@@ -119,8 +139,9 @@ def changes_ok(v) -> dict | None:
         if upd is not None and not _s(upd, 40):
             return None
         lk = links_ok(it.get("links"))
+        co = carryover_ok(it.get("carryover"))
         items.append({"subject": subj, "inputs": inputs, "ready": {k: bool(x) for k, x in ready.items()}, "updated_at": upd,
-                      **({"links": lk} if lk else {})})
+                      **({"links": lk} if lk else {}), **({"carryover": co} if co else {})})
     return {"items": items, "next_since": nxt, "complete": v["complete"]}
 
 

@@ -42,12 +42,12 @@ _DDL = (
         id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, at INTEGER NOT NULL, kind TEXT NOT NULL, detail_json TEXT NOT NULL DEFAULT '{}')""",
     """CREATE TABLE IF NOT EXISTS auto_lock (name TEXT PRIMARY KEY, holder TEXT, until INTEGER NOT NULL DEFAULT 0)""",
     # 개정 따라가기(HB-RL2 — docs/cad-revision-loop hb-rl2-design §2) — 감시 W1(덱 미리 등록) · W2(계획 넘기기)의 줄. 열쇠는 (감시, 세션, StepForge 과제):
-    # W1 은 (덱이 있는 세션, 그 세션이 묶인 개정) · W2 는 (앞 세션, 새 판 과제). 사건은 줄 안에 최근 것만(events_json — 감사 원장은 auto_events).
+    # W1 은 (덱이 있는 세션, 그 세션이 묶인 개정) · W2 는 (deck:<앞 판의 덱 등록 id>, 새 판 과제) — 앞 세션은 넘길 때 게이트웨이가 알려 준다(extra). 사건은 줄 안에 최근 것만(events_json — 감사 원장은 auto_events).
     """CREATE TABLE IF NOT EXISTS revision_follow (
         watch TEXT NOT NULL, session_id TEXT NOT NULL, sf_project TEXT NOT NULL, state TEXT NOT NULL, mode TEXT NOT NULL,
         reason TEXT, deck TEXT, deck_ref TEXT, deck_sha256 TEXT, n_decks INTEGER, sf_deck_id TEXT, plan_key TEXT, derived_session TEXT,
         first_seen INTEGER NOT NULL, updated_at INTEGER NOT NULL, events_json TEXT NOT NULL DEFAULT '[]',
-        inputs_fp TEXT, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER,
+        inputs_fp TEXT, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER, extra_json TEXT,
         PRIMARY KEY (watch, session_id, sf_project))""",
     "CREATE INDEX IF NOT EXISTS ix_revision_follow_upd ON revision_follow (watch, updated_at)",
     "CREATE INDEX IF NOT EXISTS ix_auto_runs_rule ON auto_runs (rule_id, project, created_at)",
@@ -78,7 +78,8 @@ class AutoStore:
                 c.execute(stmt)
             # 12-23 에 더한 칸 — 그림자만 돌던 원장(12-12 ~)에는 없다
             have = {r["name"] for r in c.execute("PRAGMA table_info(revision_follow)")}
-            for col, decl in (("inputs_fp", "TEXT"), ("attempts", "INTEGER NOT NULL DEFAULT 0"), ("next_at", "INTEGER")):
+            for col, decl in (("inputs_fp", "TEXT"), ("attempts", "INTEGER NOT NULL DEFAULT 0"), ("next_at", "INTEGER"),
+                              ("extra_json", "TEXT")):
                 if col not in have:
                     c.execute(f"ALTER TABLE revision_follow ADD COLUMN {col} {decl}")
 
@@ -443,9 +444,45 @@ class AutoStore:
                       (state, mode, reason, deck, deck_ref, deck_sha256, n_decks, inputs_fp, now, _j(events), watch, session_id, sf_project))
             return ev
 
-    def follow_due(self, *, watch: str, auto: bool, now: int, limit: int) -> list[dict]:
-        """지금 할 줄 — 한 번 눌러면 사람이 누른 것(queued)만, 자동이면 볼 것(would_register)과 다시 볼 때가 된 막힘도. 오래 기다린 차례."""
-        states = ("queued", "would_register", "blocked") if auto else ("queued",)
+    # 계획을 넘긴 뒤의 상태 — 원천이 같은 계획을 다시 내도 되돌리지 않는다(다시 넘기면 세션이 느는 것은 아니지만 줄이 처음으로 돌아가 보인다)
+    PLAN_KEPT = ("queued", "applying", "derived", "derived_draft", "failed", "blocked")
+    PLAN_LAST = ("applying", "derived", "derived_draft")
+
+    def follow_plan_put(self, *, session_id: str, sf_project: str, state: str, reason: str | None, mode: str, deck_id: str, plan_key: str | None,
+                        extra: dict, now: int, local: frozenset) -> str | None:
+        """W2 줄 하나 — StepForge 이월 계획의 지금 상태로 넣거나 고친다. 같은 계획(plan_key)이면 넘긴 뒤의 결과를 되돌리지 않고, 새 계획이면 처음부터다.
+        이월이 다시 돌다가 같은 계획으로 돌아오면 앞서 넘긴 결과(extra.last)를 되찾는다. local 은 넘기기 전에 정한 막힘 낱말 — 그 막힘은 되돌린다."""
+        c = self._conn()
+        with c:
+            row = c.execute("SELECT * FROM revision_follow WHERE watch='W2' AND session_id=? AND sf_project=?", (session_id, sf_project)).fetchone()
+            if row is None:
+                events = [{"at": now, "kind": "seen", "state": state, **({"reason": reason} if reason else {})}]
+                c.execute("INSERT INTO revision_follow (watch, session_id, sf_project, state, mode, reason, sf_deck_id, plan_key, extra_json, first_seen,"
+                          " updated_at, events_json) VALUES ('W2',?,?,?,?,?,?,?,?,?,?,?)",
+                          (session_id, sf_project, state, mode, reason, deck_id, plan_key, _j(extra), now, now, _j(events)))
+                return "seen"
+            old = _l(row["extra_json"], {})
+            keep = plan_key is not None and row["plan_key"] == plan_key and row["state"] in self.PLAN_KEPT and row["reason"] not in local
+            last = old.get("last") or {}
+            derived = None
+            if not keep and plan_key is not None and last.get("plan_key") == plan_key:      # 다시 돌다 같은 계획으로 돌아왔다
+                state, reason, derived = last["state"], None, last.get("session")
+            fresh = plan_key is not None and not keep and not derived        # 새 계획 — 앞 계획의 넘긴 기록(앞 세션 · 새 파트 수 …)은 last 만 남긴다
+            merged = {**({"last": last} if last else {}), **extra} if fresh else {**old, **extra}
+            if keep or (row["state"], row["reason"], row["plan_key"], row["mode"]) == (state, reason, plan_key, mode):
+                if merged != old:
+                    c.execute("UPDATE revision_follow SET extra_json=? WHERE watch='W2' AND session_id=? AND sf_project=?", (_j(merged), session_id, sf_project))
+                return None
+            ev = "plan_changed" if plan_key is not None and row["plan_key"] not in (None, plan_key) else "state"
+            events = (_l(row["events_json"], []) + [{"at": now, "kind": ev, "state": state, **({"reason": reason} if reason else {}),
+                                                     **({"plan_key": plan_key} if plan_key else {})}])[-self.FOLLOW_EVENTS_MAX:]
+            c.execute("UPDATE revision_follow SET state=?, mode=?, reason=?, plan_key=?, derived_session=?, extra_json=?, attempts=0, next_at=NULL,"
+                      " updated_at=?, events_json=? WHERE watch='W2' AND session_id=? AND sf_project=?",
+                      (state, mode, reason, plan_key, derived, _j(merged), now, _j(events), session_id, sf_project))
+            return ev
+
+    def follow_due(self, *, watch: str, states: tuple, now: int, limit: int) -> list[dict]:
+        """지금 할 줄 — 준 상태 가운데 때가 된 것을 오래 기다린 차례로. 막힘은 다시 볼 때(next_at)를 적은 것만."""
         rows = self._conn().execute(
             f"SELECT * FROM revision_follow WHERE watch=? AND state IN ({','.join('?' * len(states))}) AND (next_at IS NULL OR next_at<=?)"
             " AND (state<>'blocked' OR next_at IS NOT NULL) ORDER BY COALESCE(next_at, updated_at), session_id, sf_project LIMIT ?",
@@ -458,7 +495,8 @@ class AutoStore:
         return None if row is None else self._follow_row(row)
 
     def follow_set(self, *, watch: str, session_id: str, sf_project: str, state: str, reason: str | None, now: int, attempts: int = 0,
-                   next_at: int | None = None, sf_deck_id: str | None = None, by: str | None = None, mode: str | None = None) -> None:
+                   next_at: int | None = None, sf_deck_id: str | None = None, by: str | None = None, mode: str | None = None,
+                   derived_session: str | None = None, extra: dict | None = None) -> None:
         """한 일의 결과(또는 사람이 누름)를 줄에 적고 사건을 덧붙인다 — 막힘을 다시 봤는데 그대로면 다음 볼 때만 민다(사건이 쌓이지 않게)."""
         c = self._conn()
         with c:
@@ -466,21 +504,26 @@ class AutoStore:
                             (watch, session_id, sf_project)).fetchone()
             if row is None:
                 return
-            if row["state"] == state == "blocked" and row["reason"] == reason:
+            ex = {**_l(row["extra_json"], {}), **(extra or {})}
+            if state in self.PLAN_LAST and row["watch"] == "W2":
+                ex["last"] = {"plan_key": row["plan_key"], "state": state, "session": derived_session or row["derived_session"]}
+            if row["state"] == state in ("blocked", "applying") and row["reason"] == reason:
                 c.execute("UPDATE revision_follow SET next_at=?, attempts=? WHERE watch=? AND session_id=? AND sf_project=?",
                           (next_at, attempts, watch, session_id, sf_project))
                 return
             events = (_l(row["events_json"], []) + [{"at": now, "kind": "state", "state": state, **({"reason": reason} if reason else {}),
-                                                     **({"by": by} if by else {})}])[-self.FOLLOW_EVENTS_MAX:]
+                                                     **({"by": by} if by else {}), **({"session": derived_session} if derived_session else {})}])[-self.FOLLOW_EVENTS_MAX:]
             c.execute("UPDATE revision_follow SET state=?, reason=?, attempts=?, next_at=?, sf_deck_id=COALESCE(?, sf_deck_id), mode=COALESCE(?, mode), updated_at=?,"
-                      " events_json=? WHERE watch=? AND session_id=? AND sf_project=?",
-                      (state, reason, attempts, next_at, sf_deck_id, mode, now, _j(events), watch, session_id, sf_project))
+                      " derived_session=COALESCE(?, derived_session), extra_json=?, events_json=? WHERE watch=? AND session_id=? AND sf_project=?",
+                      (state, reason, attempts, next_at, sf_deck_id, mode, now, derived_session, _j(ex) if ex else None, _j(events), watch, session_id, sf_project))
 
     @staticmethod
     def _follow_row(row) -> dict:
         d = dict(row)
         d["events"] = _l(d.pop("events_json"), [])
         d.pop("inputs_fp", None)
+        ex = _l(d.pop("extra_json"), {})
+        d["extra"] = {k: v for k, v in ex.items() if k != "last"}
         return d
 
     def follow_list(self, *, watch: str | None = None, state: str | None = None, limit: int = 20, offset: int = 0) -> dict:

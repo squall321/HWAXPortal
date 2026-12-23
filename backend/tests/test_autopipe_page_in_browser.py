@@ -110,7 +110,7 @@ _STUB = r"""
     { project: 'P-700', revision: 'EVT1', state: 'waiting_quiet', block_reason: null, last_change: 1764200000 }] };
   // 개정 따라가기(HB-RL2) — 한 번 눌러: 누를 수 있는 줄 · 주 덱을 못 정한 막힘 · 공개 범위 막힘 · 등록한 줄
   const FOLLOW = { configured: 'click', mode: 'click', effective: 'click', built: ['shadow', 'click', 'auto'], note: '덱 등록이 이 박스의 설정에서 막혔다',
-    counts: { W1: { would_register: 1, blocked: 2, registered: 1 } }, total: 4, rows: [
+    counts: { W1: { would_register: 1, blocked: 2, registered: 1 }, W2: { would_derive: 1, derived_draft: 1, blocked: 1 } }, total: 7, rows: [
       { watch: 'W1', session_id: 'S-13', sf_project: 'sf-p3', state: 'blocked', mode: 'click', reason: 'not_company_wide', deck: 'a.k',
         deck_sha256: 'b'.repeat(64), n_decks: 1, updated_at: 1764200000, events: [] },
       { watch: 'W1', session_id: 'S-14', sf_project: 'sf-p4', state: 'registered', mode: 'click', reason: null, deck: 'b.k',
@@ -118,7 +118,13 @@ _STUB = r"""
       { watch: 'W1', session_id: 'S-11', sf_project: 'sf-p1', state: 'would_register', mode: 'shadow', reason: null, deck: 'model.k',
         deck_sha256: 'a'.repeat(64), n_decks: 1, updated_at: 1764200000, events: [] },
       { watch: 'W1', session_id: 'S-12', sf_project: 'sf-p2', state: 'blocked', mode: 'shadow', reason: 'main_deck_ambiguous', deck: null,
-        deck_sha256: null, n_decks: 2, updated_at: 1764200000, events: [] }] };
+        deck_sha256: null, n_decks: 2, updated_at: 1764200000, events: [] },
+      { watch: 'W2', session_id: 'deck:d-7', sf_project: 'sf-n1', state: 'would_derive', mode: 'click', reason: null, deck: null, sf_deck_id: 'd-7',
+        plan_key: 'a1a1a1a1a1a1', extra: { review: 2 }, updated_at: 1764200000, events: [] },
+      { watch: 'W2', session_id: 'deck:d-8', sf_project: 'sf-n2', state: 'derived_draft', mode: 'click', reason: null, deck: null, sf_deck_id: 'd-8',
+        plan_key: 'b2b2b2b2b2b2', derived_session: 'S-99', extra: { prior_session: 'S-14', new_parts: 3, refused: 2, rebound: 5, rebind_refused: 1 }, updated_at: 1764200000, events: [] },
+      { watch: 'W2', session_id: 'deck:d-9', sf_project: 'sf-n3', state: 'blocked', mode: 'click', reason: 'carryover_failed', deck: null, sf_deck_id: 'd-9',
+        plan_key: null, extra: {}, updated_at: 1764200000, events: [] }] };
   const json = (body, status = 200) =>
     Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
   window.fetch = (url, init = {}) => {
@@ -283,6 +289,8 @@ const SCENARIOS = {
     }));
     await page.locator('.ap-follow tbody tr', { hasText: 'S-11' }).getByRole('button', { name: '등록' }).click();
     await page.waitForFunction(() => window.__calls.some((c) => c.key.endsWith('/revision-follow/register')));
+    await page.locator('.ap-follow tbody tr', { hasText: 'd-7' }).getByRole('button', { name: '짓기' }).click();
+    await page.waitForFunction(() => window.__calls.filter((c) => c.key.endsWith('/revision-follow/register')).length === 2);
     seen.followSent = await posts(page, '/revision-follow/register');
     await page.locator('.ap-board tbody tr').first().locator('td').nth(1).click();
     await page.locator('[aria-label="실행"]').waitFor();
@@ -552,5 +560,11 @@ def test_개정_따라가기_표는_막힌_까닭을_사람_말로_적고_부를
     assert rows["S-12"][3:6] == ["덱 꼴 2개", "막힘", "덱 꼴 입력이 여럿이라 주 덱을 정하지 못했다(인클루드가 .k 인 세션)"], rows["S-12"]
     assert "팀 · 부서 공개" in rows["S-13"][5], rows["S-13"]
     assert [rows[k][7] for k in ("S-11", "S-12", "S-13", "S-14")] == ["등록", "—", "다시", "—"], "등록을 부를 수 있는 줄에만 단추"
+    w2 = {r[2]: r for r in got["follow"] if r[0] == "새 세션 짓기"}
+    assert w2["sf-n1"][1:6] == ["덱 등록 d-7", "sf-n1", "계획 a1a1a1a1a1a1", "새 세션을 지을 수 있음", "계획의 볼 것 2건"] and w2["sf-n1"][7] == "짓기", w2
+    assert w2["sf-n2"][1] == "S-14" and w2["sf-n2"][5] == "새 세션 S-99 · 새 파트 3개 — 접촉은 사람이 확인한다 · 적용에서 거절된 줄 2건 · " \
+        "접촉 · 구속 5곳을 자리로 다시 이음(못 이은 것 1)" and w2["sf-n2"][7] == "—", w2
+    assert w2["sf-n3"][3] == "—" and "이월 잡이 실패" in w2["sf-n3"][5] and w2["sf-n3"][7] == "—", w2
     assert "스위치 한 번 눌러" in got["followNote"] and "설정에서 막혔다" in got["followNote"]
-    assert got["followSent"] == [{"session_id": "S-11", "sf_project": "sf-p1"}], got["followSent"]
+    assert got["followSent"] == [{"session_id": "S-11", "sf_project": "sf-p1", "watch": "W1"},
+                                 {"session_id": "deck:d-7", "sf_project": "sf-n1", "watch": "W2"}], got["followSent"]

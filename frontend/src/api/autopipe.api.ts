@@ -42,7 +42,7 @@ export interface FollowState {
   counts?: Record<string, Record<string, number>>;
 }
 
-/** 감시 줄 하나 — W1(덱 미리 등록)은 (덱이 있는 DynaForge 세션, 그 세션이 묶인 StepForge 개정). 그림자 줄은 「했을 것」 이다. */
+/** 감시 줄 하나 — W1(덱 미리 등록)은 (덱이 있는 DynaForge 세션, 그 세션이 묶인 StepForge 개정), W2(이월 계획 넘기기)는 (deck:<앞 판의 덱 등록>, 새 개정). 그림자 줄은 「했을 것」 이다. */
 export interface FollowRow {
   watch: string;
   session_id: string;
@@ -56,6 +56,8 @@ export interface FollowRow {
   sf_deck_id?: string | null;
   plan_key?: string | null;
   derived_session?: string | null;
+  /** W2 — 넘길 때 안 것(앞 세션 · 새 파트 수) · 계획의 볼 것 수 · 적용이 끝난 뒤의 거절 줄과 자리로 다시 이은 수 */
+  extra?: { prior_session?: string; new_parts?: number; review?: number; dev_rev?: string; refused?: number; rebound?: number; rebind_refused?: number };
   first_seen?: Time | null;
   updated_at?: Time | null;
   /** 다시 해 볼 때 — 결과를 모르는 실패 · 앱 밖에서 풀리는 막힘에만 있다 */
@@ -355,15 +357,15 @@ export async function listRevisionFollow(q: { watch?: string; state?: string; li
   return { ...(b as unknown as FollowState), rows: listOf<FollowRow>(b.rows ?? [], 'rows'), total: Number(b.total ?? 0) };
 }
 
-/** 감시 줄 하나의 덱 등록을 줄에 세운다(한 번 눌러) — 다음 박자가 등록한다. */
-export async function registerFollow(sessionId: string, sfProject: string): Promise<void> {
+/** 감시 줄 하나의 일(덱 등록 · 계획 넘기기)을 줄에 세운다(한 번 눌러) — 다음 박자가 한다. */
+export async function registerFollow(sessionId: string, sfProject: string, watch: string): Promise<void> {
   await json(
     await apiFetch(`${BASE}/revision-follow/register`, {
       method: 'POST',
       headers: JSON_HEAD,
-      body: JSON.stringify({ session_id: sessionId, sf_project: sfProject }),
+      body: JSON.stringify({ session_id: sessionId, sf_project: sfProject, watch }),
     }),
-    '덱 등록',
+    '개정 따라가기',
   );
 }
 

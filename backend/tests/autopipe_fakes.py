@@ -176,7 +176,8 @@ class FakeGateway:
                 o[n] = t
         m["search_tools"] = "_gateway"
         return {"map": m, "orig": o, "apps": [{"app": bk, "label": bk, "reachable": bk not in self.unreachable} for bk in self.apps]
-                + [{"app": "_gateway", "reachable": True}]}
+                + [{"app": "_gateway", "reachable": True}],
+                "service_only": {t: bk for bk, a in self.apps.items() for t in getattr(a, "service_only", ())}}     # 이름 그대로 · orig 에는 없다(게이트웨이 꼴)
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         if self.down:
@@ -195,7 +196,8 @@ class FakeGateway:
             self.tokens.append(auth.removeprefix("Bearer "))
             name = body["params"]["name"]
             args = body["params"].get("arguments") or {}
-            hit = next(((bk, o) for bk, a in self.apps.items() for o in a.tools if self.exposed(bk, o) == name), None)
+            hit = next(((bk, o) for bk, a in self.apps.items() for o in a.tools if self.exposed(bk, o) == name), None) or next(
+                ((bk, name) for bk, a in self.apps.items() if name in getattr(a, "service_only", ())), None)
             if hit is None:
                 return self._sse({"content": [{"type": "text", "text": f"unknown tool: {name}"}], "isError": True})
             bk, orig = hit

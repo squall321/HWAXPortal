@@ -33,6 +33,7 @@ import {
   type CheckResult,
   type Envelope,
   type FollowPage,
+  type FollowRow,
   type Health,
   type Issue,
   type RuleDetail,
@@ -74,12 +75,17 @@ const SUBJECT_STATE: Record<string, [string, Tone]> = {
   ready: ['준비됨', 'ok'],
   blocked: ['막힘', 'warn'],
 };
-/** 개정 따라가기 감시 줄(HB-RL2 — docs/cad-revision-loop) — 까닭 낱말은 포털 revision.py · 게이트웨이 dynaforge_deck_to_step_forge 의 code 다. */
+/** 개정 따라가기 감시 줄(HB-RL2 — docs/cad-revision-loop) — 까닭 낱말은 포털 revision.py · 게이트웨이 dynaforge_deck_to_step_forge · step_forge_carryover_to_dynaforge 의 code 다. */
 const FOLLOW_STATE: Record<string, [string, Tone]> = {
   would_register: ['등록할 수 있음', 'info'],
-  queued: ['등록 기다림', 'info'],
+  queued: ['차례 기다림', 'info'],
   registered: ['등록함', 'ok'],
   reused: ['같은 덱 — 앞 등록', 'ok'],
+  waiting: ['이월 계산 중', 'info'],
+  would_derive: ['새 세션을 지을 수 있음', 'info'],
+  applying: ['새 세션에 적용 중', 'info'],
+  derived: ['새 세션 섰음', 'ok'],
+  derived_draft: ['새 세션 섰음 — 볼 것 있음', 'warn'],
   blocked: ['막힘', 'warn'],
   failed: ['실패', 'danger'],
 };
@@ -101,12 +107,40 @@ const FOLLOW_REASON: Record<string, string> = {
   refused: '받는 앱이 거절했다',
   upstream: '앱이 답하지 않았다(다시 해 본다)',
   unreachable: '게이트웨이가 답하지 않았다(다시 해 본다)',
+  carryover_failed: 'StepForge 의 이월 잡이 실패했다',
+  carryover_blocked: 'StepForge 에 지금 입력으로 지은 이월 계획이 없다',
+  not_current: '지금 판(current)이 아닌 개정이라 저절로 넘기지 않는다',
+  plan_changed: '그 사이 이월 계획이 바뀌었다',
+  no_source_session: 'DynaForge 세션에서 온 덱이 아니다',
+  deck_not_listed: '앞 판의 덱 목록에 그 덱이 없다(다시 해 본다)',
+  deck_not_found: '앞 세션에 그 덱이 없다',
+  include_not_found: '앞 세션에 인클루드가 빠졌다',
+  deck_include: '덱의 인클루드 꼴을 옮길 수 없다',
+  bundle_mismatch: '이월 묶음이 계획과 맞지 않는다',
+  too_large: '이월 묶음이 크기 상한을 넘는다',
+  not_found: '앞 세션이 없다',
+  plan_unreadable: 'DynaForge 가 그 이월 계획을 읽지 못했다',
+  apply_failed: '새 세션에 적용하다 실패했다(새 세션의 계보에서 본다)',
+  apply_stuck: '적용이 하루 넘게 끝나지 않았다',
+  derived_unreadable: '새 세션을 읽지 못했다(지웠을 수 있다)',
 };
-/** 등록을 부르지 않은 막힘 — 눌러도 부를 것이 없다(포털 revision.py LOCAL_REASONS 와 같은 낱말). */
-const FOLLOW_LOCAL = ['no_deck', 'main_deck_ambiguous', 'draft_session'];
-const FOLLOW_WATCH: Record<string, string> = { W1: '덱 미리 등록', W2: '계획 넘기기' };
+/** 부르지 않은 막힘 — 눌러도 부를 것이 없다(포털 revision.py LOCAL_REASONS · PLAN_LOCAL_REASONS 와 같은 낱말, not_current 는 사람이 누를 수 있다). */
+const FOLLOW_LOCAL = ['no_deck', 'main_deck_ambiguous', 'draft_session', 'carryover_failed', 'carryover_blocked'];
+const FOLLOW_WATCH: Record<string, string> = { W1: '덱 미리 등록', W2: '새 세션 짓기' };
 const FOLLOW_MODE: Record<string, string> = { off: '꺼짐', shadow: '그림자(쓰기 0)', click: '한 번 눌러', auto: '자동' };
 const FOLLOW_PAGE = 20;
+/** W2 줄에 덧붙이는 말 — 새 세션 id 와, 사람이 볼 것(계획의 볼 것 · 물려받지 않은 새 파트의 접촉). */
+function followNotes(r: FollowRow): string[] {
+  const out: string[] = [];
+  if (r.reason) out.push(FOLLOW_REASON[r.reason] ?? r.reason);
+  if (r.derived_session) out.push(`새 세션 ${r.derived_session}`);
+  if (r.derived_session && r.extra?.new_parts) out.push(`새 파트 ${r.extra.new_parts}개 — 접촉은 사람이 확인한다`);
+  if (r.derived_session && r.extra?.refused) out.push(`적용에서 거절된 줄 ${r.extra.refused}건`);
+  if (r.derived_session && r.extra?.rebound)
+    out.push(`접촉 · 구속 ${r.extra.rebound}곳을 자리로 다시 이음${r.extra.rebind_refused ? `(못 이은 것 ${r.extra.rebind_refused})` : ''}`);
+  if (r.extra?.review) out.push(`계획의 볼 것 ${r.extra.review}건`);
+  return out;
+}
 /** 판정 — 색만으로 가르지 않는다(기호 + 글자). */
 const VERDICT: Record<string, [string, string]> = {
   pass: ['✓', '합'],
@@ -609,10 +643,10 @@ function FollowSection() {
   }, [state, offset, turn]);
   const eff = page?.effective ?? 'off';
   const canPress = eff === 'click' || eff === 'auto';
-  const press = (sid: string, sf: string) => {
+  const press = (r: FollowRow) => {
     setBusy(true);
     setPressErr(null);
-    registerFollow(sid, sf)
+    registerFollow(r.session_id, r.sf_project, r.watch)
       .then(() => setTurn((n) => n + 1), (e: Error) => setPressErr(e.message))
       .finally(() => setBusy(false));
   };
@@ -639,7 +673,8 @@ function FollowSection() {
       </div>
       <span className="pr-note">
         CAD 개정이 오면 앞 판의 해석 모델을 저절로 따라가게 하는 감시입니다. StepForge 개정에 묶인 DynaForge 세션의 덱을 그 개정에 미리
-        등록해 둡니다. 전사 공개 세션만 등록하고, 그림자에서는 목록만 적고 아무것도 바꾸지 않습니다.
+        등록해 두고(전사 공개 세션만), 다음 개정의 이월 계획이 서면 앞 세션에서 새 세션을 짓습니다. 새 세션은 앞 세션의 주인과 공개
+        범위를 그대로 물려받습니다. 그림자에서는 목록만 적고 아무것도 바꾸지 않습니다.
         {page && ` 스위치 ${FOLLOW_MODE[page.mode] ?? page.mode}${page.mode !== eff ? ` → ${FOLLOW_MODE[eff] ?? eff}` : ''}.`}
       </span>
       {page?.note && <p className="pr-note">{page.note}</p>}
@@ -661,30 +696,30 @@ function FollowSection() {
                 <th>감시</th>
                 <th>DynaForge 세션</th>
                 <th>StepForge 개정</th>
-                <th>덱</th>
+                <th>덱 · 계획</th>
                 <th>상태</th>
                 <th>까닭</th>
                 <th>마지막 변화</th>
-                {canPress && <th>등록</th>}
+                {canPress && <th>할 일</th>}
               </tr>
             </thead>
             <tbody>
               {page.rows.map((r) => (
                 <tr key={`${r.watch}-${r.session_id}-${r.sf_project}`}>
                   <td>{FOLLOW_WATCH[r.watch] ?? r.watch}</td>
-                  <td className="ap-wrap">{r.session_id}</td>
+                  <td className="ap-wrap">{r.watch === 'W2' ? (r.extra?.prior_session ?? `덱 등록 ${r.sf_deck_id ?? '—'}`) : r.session_id}</td>
                   <td className="ap-wrap">{r.sf_project}</td>
-                  <td className="ap-wrap">{r.deck ?? (r.n_decks ? `덱 꼴 ${r.n_decks}개` : '—')}</td>
+                  <td className="ap-wrap">{r.deck ?? (r.plan_key ? `계획 ${r.plan_key}` : r.n_decks ? `덱 꼴 ${r.n_decks}개` : '—')}</td>
                   <td>
                     <Chip map={FOLLOW_STATE} state={r.state} />
                   </td>
-                  <td className="ap-wrap">{r.reason ? (FOLLOW_REASON[r.reason] ?? r.reason) : '—'}</td>
+                  <td className="ap-wrap">{followNotes(r).join(' · ') || '—'}</td>
                   <td>{when(r.updated_at)}</td>
                   {canPress && (
                     <td>
-                      {r.deck && ['would_register', 'blocked', 'failed'].includes(r.state) && !FOLLOW_LOCAL.includes(r.reason ?? '') ? (
-                        <button type="button" className="btn-secondary pr-btn-sm" disabled={busy} onClick={() => press(r.session_id, r.sf_project)}>
-                          {r.state === 'would_register' ? '등록' : '다시'}
+                      {(r.deck || r.plan_key) && ['would_register', 'would_derive', 'blocked', 'failed'].includes(r.state) && !FOLLOW_LOCAL.includes(r.reason ?? '') ? (
+                        <button type="button" className="btn-secondary pr-btn-sm" disabled={busy} onClick={() => press(r)}>
+                          {r.state === 'would_register' ? '등록' : r.state === 'would_derive' || r.reason === 'not_current' ? '짓기' : '다시'}
                         </button>
                       ) : (
                         '—'

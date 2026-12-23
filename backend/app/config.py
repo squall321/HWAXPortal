@@ -275,7 +275,8 @@ class Settings(BaseSettings):
     # 개정 따라가기(HB-RL2 — docs/cad-revision-loop hb-rl2-design · RL-D22) — off(기본) | shadow | click | auto. W1 — StepForge
     # 개정에 묶인 DynaForge 세션의 덱을 그 개정에 미리 등록한다(shadow 는 「등록했을 것」 만 원장에 · click 은 화면에서 누른 줄만 · auto 는 저절로). 전사 공개
     # 세션만 등록한다(사용자 결정 12-23 · RL-D37). 게이트웨이 service_tools.local.json 의 jobs.auto-pipeline.tools 에
-    # `_gateway:dynaforge_deck_to_step_forge` 가 있어야 한다. 박자 안에서 도니 AUTO_PIPELINE_ENABLED 도 켜져 있어야 한다. 모르는 값은 off.
+    # `_gateway:dynaforge_deck_to_step_forge` 가 있어야 한다. W2 — 그다음 개정의 이월 계획이 서면 앞 세션에서 새 세션을 짓는다(RL-D38 — 허용 목록에
+    # `_gateway:step_forge_carryover_to_dynaforge` · DynaForge `session_lineage` · StepForge `auto_changes`). 박자 안에서 도니 AUTO_PIPELINE_ENABLED 도 켜져 있어야 한다. 모르는 값은 off.
     auto_pipeline_revision_follow: str = "off"
     # Auto-generate the JWT keypair if absent. dev always does; set true to allow it in a
     # single-instance prod/mock-demo deploy too. Real multi-instance prod provisions keys.
