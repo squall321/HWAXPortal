@@ -73,6 +73,10 @@ def in_night(now: int, win: tuple[int, int] | None) -> bool:
     return a <= h < b if a < b else (h >= a or h < b)
 
 
+class _Unknown(Exception):
+    """파생 세션이 설계안인지 묻지 못했다 — 짐작하지 않고 커서를 멈춘다."""
+
+
 class Engine:
     def __init__(self, *, settings, store: AutoStore, mint, client: httpx.AsyncClient | None = None, clock=time.time) -> None:
         self.settings = settings
@@ -94,6 +98,7 @@ class Engine:
         self._tried: set = set()          # 이 박자에 결과 모름으로 실패한 (실행, 단계) — 같은 박자의 다음 훑기에서 다시 하지 않는다(횟수 = 박자 수)
         self.paused_until: int | None = None   # update-all 이 포털을 내리기 전에 세운 박자 멈춤의 끝(메모리 — 다시 뜨면 풀린다, AP-26)
         self.paused_by: str | None = None
+        self._proposals: dict[tuple, str | None] = {}      # (DynaForge 세션, 갱신 시각) → 설계안인 까닭 · 공식이면 None — 두 커서가 같은 줄을 읽고, 멈춘 커서는 다시 읽는다
 
     def now(self) -> int:
         return int(self.clock())
@@ -233,6 +238,17 @@ class Engine:
                 self.store.cursor_error(key, "auto_changes 답의 꼴이 틀렸다 — 커서를 나아가지 않았다", now)
                 return "invalid"
             for it in sorted(ch["items"], key=lambda x: x["updated_at"] or ""):
+                if it.get("derived"):
+                    if self.paused() or not self.store.lock(self.holder, self.now()):
+                        return "paused"
+                    try:
+                        why = await self._proposal(backend, it, run)
+                    except _Unknown as exc:
+                        self.store.cursor_error(key, str(exc), now)
+                        return "proposal_unknown"
+                    if why:
+                        logger.info("자동 파이프라인 — 설계안 세션을 넘기지 않는다(%s · %s)", it["subject"]["refs"], why)
+                        continue
                 if sink is None:
                     self._ingest(backend, it, now)
                 else:
@@ -246,6 +262,45 @@ class Engine:
             cursor = ch["next_since"]
         self.store.cursor_error(key, f"{PAGE_MAX}쪽을 넘겨도 끝나지 않았다 — 커서를 나아가지 않았다", now)
         return "too_many_pages"
+
+    async def _proposal(self, backend: str, it: dict, run: str) -> str | None:
+        """파생 세션이 공식 모델이 아닌 설계안이면 그 까닭, 공식 모델이면 None(docs/cad-revision-loop RL-D41).
+
+        DynaForge 는 파생 세션에 앞 세션의 과제 · 차수를 물려준다 — 가리지 않으면 후보 덱이 그 (과제, 차수)의 공식 입력을 덮고 해석까지 나간다.
+        설계안은 둘이다 — 덱만 바꾼 일괄 후보를 올린 세션(이월 적용 요약이 없다)과, 묶인 CAD 가 StepForge 설계안인 세션(개정으로 올린 것은 공식).
+        앱이 모른다고 하면(지운 세션 · 지운 설계안 과제) 넘기지 않고, 답을 못 받았으면 _Unknown — 커서가 멈춰 다음 박자가 다시 묻는다."""
+        sid = it["subject"]["refs"].get("dynaforge")
+        memo = (sid, it["updated_at"])
+        if memo in self._proposals:
+            return self._proposals[memo]
+
+        async def ask(bk: str | None, tool: str, args: dict) -> dict | None:
+            rep = Reply(False, error="tool_missing", detail="그 앱이 게이트웨이에 없다") if bk is None else await self.gw().call(
+                bk, tool, args, run=run, step=backend, corr=f"autopipe:{run}:{backend}", timeout=60.0)
+            if not rep.ok and (rep.transient or rep.error in RF.GLOBAL_WORDS):
+                raise _Unknown(f"파생 세션이 설계안인지 묻지 못했다 — {bk or RF.SF_APP}:{tool} {rep.error}: {rep.detail}")
+            return rep.data if rep.ok else None
+
+        async def judge() -> str | None:
+            line = await ask(backend, RF.W2_POLL_TOOL, {"session_id": sid}) if sid else None
+            if line is None:
+                return "session_unreadable"
+            if line.get("summary") is None:
+                return "deck_variant"
+            cad = (it.get("links") or {}).get("step_forge")
+            if not cad:
+                return "no_cad"
+            meta = await ask(resolve_backend(RF.SF_APP, self._tmap or {}), "get_project_meta", {"project_id": cad})
+            if meta is None:
+                return "cad_unreadable"
+            origin = meta["variant"].get("variant_of") if isinstance(meta.get("variant"), dict) else None
+            decided = isinstance(meta.get("revision"), dict) and meta["revision"].get("decided") is True
+            return "cad_variant" if origin and not decided else None
+
+        if len(self._proposals) > 5000:
+            self._proposals.clear()
+        self._proposals[memo] = await judge()
+        return self._proposals[memo]
 
     async def _follow_tick(self, now: int) -> str:
         """개정 따라가기(HB-RL2 — revision.py) — DynaForge 원천을 따로 둔 커서로 읽어 감시 W1 에 넘긴다. 원천 읽기만 한다(등록은 _follow_register).

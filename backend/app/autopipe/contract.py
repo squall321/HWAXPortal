@@ -140,8 +140,10 @@ def changes_ok(v) -> dict | None:
             return None
         lk = links_ok(it.get("links"))
         co = carryover_ok(it.get("carryover"))
+        derived = isinstance(it.get("lineage"), dict)      # DynaForge 파생 세션(이월 · 덱 후보) — 엔진이 공식 모델인지 묻는다(_proposal)
         items.append({"subject": subj, "inputs": inputs, "ready": {k: bool(x) for k, x in ready.items()}, "updated_at": upd,
-                      **({"links": lk} if lk else {}), **({"carryover": co} if co else {})})
+                      **({"links": lk} if lk else {}), **({"carryover": co} if co else {}),
+                      **({"derived": True} if derived else {})})
     return {"items": items, "next_since": nxt, "complete": v["complete"]}
 
 
