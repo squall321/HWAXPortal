@@ -29,7 +29,7 @@ W1 은 미리 해 둔다 — 새 판이 오기 **전에** 덱이 등록돼 있�
 
 ```text
 W1:  would_register → queued → registered | reused(이미 같은 바이트) | blocked | failed      (12-23 지은 꼴)
-W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived(draft) | failed | blocked
+W2:  waiting → would_derive → queued → applying → derived | derived_draft | failed | blocked      (12-23 지은 꼴)
 ```
 
 - `blocked` — 사람이 할 일이 있을 때만(권한 · 서비스 계정 미설정 · 크기 413). review 가 남은 것은 막힘이 아니다 — DynaForge 가 초안 세션(`derived_from.state = draft`)을 세우고
@@ -75,7 +75,7 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 - 원장 `revision_follow`(절차 저장소 파일의 새 표 — 열쇠 (watch, session_id, sf_project)) · 창구 `GET /autopipe-api/revision-follow` · 상태 창구 `revision_follow` 칸 ·
   화면 절차 › 자동 「개정 따라가기」 표(20 줄 쪽).
 - 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` = off(기본) | shadow | click | auto — click · auto 는 12-23 에 W1 까지 지었다(9절).
-- 아직 안 지은 것 — W2 전부. W1 실제 등록은 12-23 에 지었다(9절 · RL-D37).
+- W1 실제 등록은 9절(12-23 · RL-D37), W2 는 10절(12-23 · RL-D38)에 지었다.
   - W1 이 믿는 `linked_cad` 는 세션 주인이 손으로도 적는 칸이다. 서비스 신원으로 그 과제에 덱을 등록하기 전에, 그 주인이 StepForge 를 쓸 수 있는 사람인지 보는 걸음을 둔다
     (StepForge 는 과제마다의 시야가 없고 앱 단위 권한이라, 막지 않으면 권한 없는 사람이 남의 과제에 덱을 넣는 길이 된다). 주인은 `GET /sessions/{id}/owner` 로 읽는다(DynaForge 12-22 판부터 · RL-D31).
 - 그림자에서 드러날 것 — 인클루드가 `.k` 인 세션은 덱 꼴 입력이 여럿이라 `main_deck_ambiguous` 로 막힌다. 많으면 DynaForge 에 `auto_changes` 의 주 덱 표지(예 `ready.main_deck`
@@ -88,3 +88,12 @@ W2:  waiting_carryover → plan_ready → delivered → derived(final) | derived
 - 막힘 낱말 — `private_session` · `not_company_wide` · `link_changed` · `draft_session` · `owner_unknown` · `owner_not_in_portal` · `owner_no_step_forge` · `deck_missing` · `includes` · `too_big` ·
   `service_refused` · `no_deck` · `main_deck_ambiguous`. 다시 하기 간격과 다시 보기는 RL-D37.
 - 창구 `POST /autopipe-api/revision-follow/register` · 화면 절차 › 자동 「개정 따라가기」 표의 「등록」 · 「다시」.
+
+## 10. 지은 것(12-23 — W2 새 세션 짓기 · RL-D38)
+
+- 엔진 `_follow_plans_tick` 이 StepForge 원천을 따로 둔 커서(`follow:<백엔드>`)로 읽는다. 줄의 열쇠는 (`deck:<앞 판의 덱 등록 id>`, 새 개정의 과제)다. 앞 세션 id 는 넘길 때 게이트웨이가 알려 준다.
+- 박자 끝 `_follow_derive` — 한 박자에 둘까지 `step_forge_carryover_to_dynaforge` 로 넘기고, 적용을 기다리는 새 세션을 열까지 `session_lineage` 로 본다. 다시 하기 간격과 다시 보기는 W1 과 같다.
+- 넘기기 전의 막힘 — `carryover_failed` · `carryover_blocked`(누를 수 없음) · `not_current`(누를 수 있음).
+- 넘긴 뒤의 막힘 — `plan_changed` · `no_source_session` · `link_changed` · `owner_*` 와 DynaForge 의 거절 낱말(계약 §5) 그대로. 실패 — `apply_failed` · `apply_stuck` · `derived_unreadable` · `refused`.
+- 칸 `extra` — `review` · `dev_rev` · `prior_session` · `new_parts` · `applying_since` · `refused`(거절 줄) · `rebound`(자리로 다시 이은 엔티티) · `rebind_refused`.
+- 게이트웨이 허용 목록에 더할 것 — `heax-step_forge:auto_changes` · `_gateway:step_forge_carryover_to_dynaforge` · `heax-kooremapper_mcp:session_lineage`.

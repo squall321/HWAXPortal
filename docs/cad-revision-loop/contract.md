@@ -380,11 +380,12 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - 핫스폿은 DynaForge 리포트 · pyKooCAE(KooD3plotReader 후처리)가 이 꼴로 낸다(DF-RL8 · PK-RL3). DynaForge 는 이미 있는 도구 `report_hotspots` 에 이 꼴 보기
   `view="contract"` 를 더했다(12-20 착지 — 양 하나 · |값| 큰 차례 · 줄마다 `reason`).
 - **DynaForge 줄에는 자리가 없다**(12-22 판 — 그쪽 사용자 결정 · 코드로 확인) — `view="contract"` 의 `xyz_mm` 은 늘 null 이고 줄마다 까닭(`reason`)이 붙는다. 군집 중심은 결과 틀이라 덱의 처음
-  자리와 같은지 확인하지 못했기 때문이다. `frame` 은 `initial` 그대로다. 허브(HB-RL4 — 짓기 전)는 `elem` 이 있는 줄만 StepForge 에 넘긴다 — StepForge 가 요소로 자리를 잰다. 전각도(sphere)
+  자리와 같은지 확인하지 못했기 때문이다. `frame` 은 `initial` 그대로다. 허브(`dynaforge_hotspots_to_step_forge`)는 `elem` 이 있는 줄만 StepForge 에 넘긴다 — StepForge 가 요소로 자리를 잰다. 전각도(sphere)
   압축 리포트의 줄은 요소 번호도 null 이라 넘기지 않고 「자리 확인 안 됨」 으로 남긴다. **12-20 판은 결과 틀의 좌표를 `initial` 이라 적어 냈다** — 그 판에서도 규칙은 같다.
 - **`deck` 은 허브가 채운다**(v1.6 — StepForge D-723) — `{step_forge_project, deck_id}`(deck_id 자리에 닫힘 지문 64 자도 받는다). 앱이 낸 덱 ref(DynaForge 세션 파일 따위)를
   그 덱의 StepForge 등록(허브 `dynaforge_deck_to_step_forge` 가 돌려준 deck_id — 닫힘 지문은 DynaForge 세션 파일의 sha256 과 `meta.includes`(출처 `modelmeta`)로도 셀 수
   있다)으로 바꿔 넣는다. 파일 경로가 오면 StepForge 가 한 줄로 거절한다. v1.8 — DynaForge 가 내는 값은 `{session_id, file_id, sha256}`(원본 덱이 묶이지 않은 리포트는 null)다.
+  허브 도구 `dynaforge_hotspots_to_step_forge`(12-23 착지 · RL-D39)가 이 일을 한다 — 등록마다 닫힘 지문을 리포트 원본 K 파일의 sha256 으로 다시 세어 같은 등록만 고른다. 요소 번호가 없는 줄은 넘기지 않는다.
 - **StepForge 받는 꼴**(v1.8 — `hotspot_proposals` 착지) — 한 번에 1 ~ 20 줄 · 요약은 1,500 자 안 · `allow_job=false` 면 잡을 걸지 않는다. 줄마다 거절 낱말 열여섯 — `deck_unknown` ·
   `deck_mismatch` · `deformed_frame` · `frame_unknown` · `pid_mismatch` · `pid_unknown`(덱에 그 PID 의 겉면이 없음) · `off_pid` · `elem_unknown` · `no_face`(그 자리의 CAD 면을 못 찾음) · `no_location` · `no_member` · `member_tie` · `not_a_row` · `pid_missing` ·
   `xyz_bad` · `elem_bad`. 모르는 `quantity` 는 받고 말한다. 수정안의 `variable` 은 `save_design_space` 에 그대로 넣는다.
@@ -491,3 +492,6 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
     차례 · §9 `xyz_mm` null(RL-D34).
   - 12-23(두 번째) — StepForge D-728 · D-729(main `cbbffc0a` · 코드 `5316f4cb`) 착지: §2 모프가 관문을 못 지나면 `remesh` 먼저 · §5 간소화 CAD 를 사이에 둔 개정 · §8 10절점 사면체 차례가 세 앱 가운데 둘에서 맞음(RL-D36).
   - 12-23(세 번째) — §5 허브의 저절로 등록은 전사 공개 세션만(RL-D37). 앱이 고칠 것은 없다. §10 `study_ask` 가 도는 후보를 뺀다(pyKooCAE `32e9558c`).
+  - 12-23(네 번째) — §5 단계 4 · 5 를 허브가 지었다(RL-D38). 앱이 고칠 것은 없다. 허브는 지금 판(StepForge `ready.current`)인 개정의 계획만 저절로 넘기고, 파생에 `linked_cad` · `dev_rev` · `rebind=geometric` 을
+    준다. 앞 세션은 덱 등록의 출처 `source.session_id` 다.
+- v1.8 덧붙임(2026-12-23 다섯 번째) — §9 `deck` 을 채우는 허브 도구가 섰다(RL-D39). 꼴은 그대로다.

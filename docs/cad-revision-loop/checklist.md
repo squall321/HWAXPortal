@@ -70,7 +70,7 @@
           `1a369f7` · 시험 30 · 변이 37 붉음 · 전체 1,480 · dev 재기동(07:35 UTC · 지도에 있음 · 스모크 통과)(RL-D20)
     - [x] StepForge SF-RL1 착지 때 경로 · 칸 이름 · 답 꼴 대조 — 경로 · 칸은 그대로, 답의 `carryover_jobs` 를 싣게 고침(게이트웨이 `7ad3f76` · RL-D23)
     - [ ] 사람 PAT 로 dev 실호출(이 세션의 HWAX 토큰이 만료 — 사용자 PAT 가 있을 때)
-- [ ] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
+- [x] HB-RL2 포털 자동 파이프라인 「개정 이월」 단계(그림자 → 한 번 눌러 → 자동 · 기본 꺼짐) · 자동 파이프라인 계약 v1.2
   - [x] 자동 파이프라인 계약 v1.2(12-12) — DynaForge 준비 키 `final`(초안이면 거짓 · 칸을 비우지 않음 · 규칙이 `kooremapper_mcp.final` 로 고름) · 선택 칸 `lineage` —
         포털 코드 변경 없음(엔진이 이미 준비 키로 거름) · kooremapper-4a 에 알림(RL-D15)
   - [x] 설계(12-12) — [hb-rl2-design.md](hb-rl2-design.md) · 감시 둘(W1 덱 등록 — 새 판 전에 미리 · W2 계획 넘기기) · 스위치 `AUTO_PIPELINE_REVISION_FOLLOW` off|shadow|click|auto ·
@@ -79,7 +79,7 @@
         `revision_follow` · 창구 `GET /autopipe-api/revision-follow` · 화면 「개정 따라가기」 · 스위치 `AUTO_PIPELINE_REVISION_FOLLOW`(off 기본) · 검증기가 `links` ·
         입력 `name` 을 남김(자동 파이프라인 계약 v1.3) · 시험 15 · 변이 21 붉음(RL-D22 · AP-34)
     - [ ] cae00 에서 그림자로 켜 묶인 세션 수 · `main_deck_ambiguous` 수 보기(엔진 `AUTO_PIPELINE_ENABLED` 도 켜야 한다 — 박스 결정)
-  - [ ] 단계 짓기 — 앱 창구가 정해진 뒤. 정해진 것(12-12): StepForge 덱 등록 REST(사람 · 서비스 단언) · 이월 상태 `auto_changes.carryover` · DynaForge `links.step_forge` ·
+  - [x] 단계 짓기 — 앱 창구가 정해진 뒤(W1 · W2 모두 12-23). 정해진 것(12-12): StepForge 덱 등록 REST(사람 · 서비스 단언) · 이월 상태 `auto_changes.carryover` · DynaForge `links.step_forge` ·
         `deck_ready`(이미 있다). 남은 것: DynaForge 파생 연산 경로 · 서비스 계정 허락(파생 + **W1 덱 내려받기** — 12-12 더 청함) · 멱등 · 착지 값
   - 12-16 DynaForge 답 — 이름 확정(`derive_session_from_carryover` `POST /sessions/{id}/derive` · `session_lineage` · `deck_variants` · `promote_variant` ·
     `report_hotspots(view="contract")` — 앞 넷은 짓기 전) · 간격 목표 · 맞대기는 `deck_variants` 첫 판에(칸 꼴은 지을 때) → 계약 v1.7(RL-D28)
@@ -92,17 +92,18 @@
   - [x] 팀 · 부서 공개 세션을 저절로 등록할지 — 사용자 결정 12-23 「전사 공개만」(RL-D37)
   - [x] W1 실제 등록(서비스 신원 — DynaForge 내려받기 → StepForge 덱 등록 · click · auto · 기본 꺼짐)(12-23 · RL-D37)
     - [ ] 실물 확인 — cae00 에서 shadow → click 한 줄 → auto(받은 편지함 2026-12-23-revision-follow)
-  - [ ] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다)
+  - [x] W2 파생(StepForge `auto_changes.carryover` 가 done 이면 묶음을 파생 연산에 · `linked_cad` 를 늘 준다 · 재결속 geometric)(12-23 · 게이트웨이 `493d812` · `bf2a8c9` · RL-D38)
+    - [ ] 실물 확인 — 묶인 세션의 덱이 등록된 과제에 다음 개정이 왔을 때(같은 편지함 5절)
 - [ ] HB-RL3 게이트웨이 「설계 반복」 목적 묶음 · 읽기/쓰기 판정 · 검색 낱말 · 개인 Claude 길잡이
   - [x] 첫 조각 — 목적 `cad-revision-carryover`「CAD 개정을 해석 모델로 이월」(set_revision → run_job carryover → carryover_report →
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다
   - [x] 둘째 조각 — 목적 `cad-design-edit`「CAD 설계안 편집을 해석 덱에 반영」(describe_part → export_step 열기 · 짓기 → shape_op → match_parts_across →
         run_job carryover → carryover_report → 옮기기 → apply · StepForge 안내 사슬 차례 · 게이트웨이 `4af3b44` · dev 반영 — 목적 76 · 살아 있는 것 73)
-- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref)
-  - [ ] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기(계약 v1.6 — 앱이 낸 덱 ref → 그 덱의 StepForge 등록 · 닫힘 지문은 DynaForge 파일 sha256 +
-        `meta.includes`(출처 modelmeta)로도 셈) — StepForge 물결 A(SF-RL10) 착지 뒤
+- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref) — 남은 셋은 pyKooCAE 연구의 MCP(PK-RL5) 뒤
+  - [x] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기 — 게이트웨이 `dynaforge_hotspots_to_step_forge`(12-23 · `884d4e4` · RL-D39)
+    - [ ] 실물 확인 — 등록된 덱과 그 deep 리포트로 한 번(받은 편지함 2026-12-23-postprocessor Q2)
   - [x] HB-RL3 「설계 반복」 묶음 — 새 목적 둘 `design-hotspot-fix` · `design-variants`, 이월 묶음에 파생 · 계보(게이트웨이 `ce869c2` · RL-D29)
-  - [ ] 핫스폿은 `elem` 이 있는 줄만 넘기기 · 없는 줄은 「자리 확인 안 됨」(RL-D30) · DynaForge 에 자리 틀을 물음
+  - [x] 핫스폿은 `elem` 이 있는 줄만 넘기기 · 없는 줄은 「자리 확인 안 됨」(RL-D30) · DynaForge 에 자리 틀을 물음(12-22 판 — DynaForge 가 자리를 비움 · 12-23 도구가 줄을 가림 RL-D39)
   - [ ] 기저로 고른 최선은 그 값의 `cad_op` 설계안으로 한 번 다시 지어 확인(`nonlinearity` 는 값만이라 막는 자리가 없다 — 계약 v1.8 §8)
   - [ ] 섞인 연구(cad_op + deck_param)의 후보 id → 설계안 id(+ 덱 ref) 표를 허브가 쥐기(계약 v1.6 §7 — 설계안 id 는 cad_op 만이라 후보 id 와 다르다)
 

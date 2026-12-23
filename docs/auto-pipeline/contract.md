@@ -81,8 +81,8 @@
 - **v1.3 — 선택 칸 둘**(포털이 남긴다 · 지문에는 넣지 않는다 — 개정 따라가기 HB-RL2 W1 이 읽는다, `docs/cad-revision-loop` RL-D22) — 항목의 `links`
   `{"<앱>": "<id>"}`(앱 사이 묶음 — DynaForge 는 세션이 묶인 StepForge 개정을 `{"step_forge": <linked_cad.project_id>}` 로 · 11-29 AP-28 부터 실려 왔고
   포털이 버리던 칸) · 입력의 `name`(사람이 읽는 파일 이름 — DynaForge 의 세션 파일 이름. 이름만 바뀐 파일로 새 실행이 서지 않게 지문은 kind · ref · sha256
-  그대로). 꼴이 틀린 칸은 버리고 답 전체는 버리지 않는다. StepForge 는 SF-RL2 에서 `carryover: [{deck_id, plan_key, state, review}]`(inputs 밖)를 더한다
-  (칸 자리는 착지 때 — 그때 이 목록에 싣는다).
+  그대로). 꼴이 틀린 칸은 버리고 답 전체는 버리지 않는다. **v1.4(2026-12-23)** — StepForge 줄의 `carryover: [{deck_id, plan_key, state, review}]`
+  (inputs 밖 · 지문 밖)도 남긴다. 개정 따라가기 W2 가 읽는다(`docs/cad-revision-loop` RL-D38). state 는 `queued` · `running` · `done` · `failed` · `blocked` 이고, 꼴이 틀린 줄만 버린다.
 - `complete: false` 면 아직 더 있다(같은 `next_since` 로 다시 부른다).
 - 서비스 신원으로 불러도 모든 과제가 보여야 한다(§0.2).
 
@@ -217,3 +217,4 @@
   선택 칸 `lineage`(정보 — 판정에 안 씀 · 늦은 파생이 대체). 포털 코드는 그대로다(엔진이 이미 준비 키로 거른다 · 기본 규칙은 DynaForge 키를 쓰지 않는다).
 - v1.3(2026-12-12) — 선택 칸 둘을 포털이 남긴다(항목 `links` · 입력 `name` — 지문 밖) · 개정 따라가기 W1 그림자가 DynaForge 원천을 따로 둔 커서(`follow:<백엔드>`)로 읽는다(RL-D22 · AP-34).
 - v1.3 고침(2026-12-14) — StepForge `parsed` 의 뜻이 앱에서 바로잡혔다(D-720 — pipeline 잡의 파싱도 참 · AP-35). 줄의 `carryover` 칸은 v1.3 대로 검증기가 버린다(개정 따라가기 W2 가 읽을 때 남긴다).
+- v1.4(2026-12-23) — 항목의 `carryover` 를 포털이 남긴다(지문 밖 · 개정 따라가기 W2). 해석 규칙은 읽지 않는다.

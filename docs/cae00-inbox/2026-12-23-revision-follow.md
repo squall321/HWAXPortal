@@ -1,7 +1,7 @@
-# 2026-12-23 — 「개정 따라가기」 덱 저절로 등록(기본 꺼짐 · 켜는 차례)
+# 2026-12-23 — 「개정 따라가기」 덱 저절로 등록 · 새 세션 짓기(기본 꺼짐 · 켜는 차례)
 
 > **지금 켜라는 글이 아니다.** 받기만 하면 전과 같다. 켜 볼 사람이 생기면 이 차례로 한다. 12-12 글 8절의 「실제 등록은 앱 창구가 착지한 뒤다」 를 대신한다.
-> 결정과 까닭은 [`../cad-revision-loop/context-notes.md`](../cad-revision-loop/context-notes.md) RL-D37.
+> 결정과 까닭은 [`../cad-revision-loop/context-notes.md`](../cad-revision-loop/context-notes.md) RL-D37 · RL-D38.
 
 ## 물음
 
@@ -9,6 +9,7 @@
 |---|---|---|---|
 | Q1 | 이 박스 | 그림자로 켜 보았는지(2절) | 안 켬 · 켬(상태별 수와 막힘 까닭별 수) |
 | Q2 | 이 박스 | 한 줄을 눌러 등록해 보았는지(3절) | 안 함 · 등록함 · 막힘(까닭 낱말) |
+| Q3 | 이 박스 | 다음 CAD 개정에서 새 세션이 섰는지(5절 — 개정이 올 때) | 아직 없음 · 섰음(볼 것 · 거절 · 새 파트의 수) · 막힘(까닭 낱말) |
 
 ## 1. 무엇을 하나
 
@@ -45,5 +46,25 @@ DynaForge 세션을 StepForge 개정에 묶어 두면, 그 세션의 해석 덱�
 | `owner_not_in_portal` · `owner_no_step_forge` | 주인이 포털 계정이 아니거나 StepForge 권한이 없다 | 권한을 주면 여섯 시간 안에 다시 본다(`auto`) |
 | `main_deck_ambiguous` | 덱 꼴 파일이 여럿이라 주 덱을 모른다 | 수만 알려 준다 — 많으면 dev 가 앱에 청한다 |
 | `includes` · `too_big` | 인클루드가 빠졌거나 덱이 크다 | 세션에 빠진 파일을 올린다 |
+
+## 5. 다음 개정이 오면 새 세션 짓기(더한 날 12-23)
+
+덱이 등록된 과제에 다음 CAD 개정이 오면 StepForge 가 이월 계획을 세운다. 계획이 서면 앞 세션에서 **새 DynaForge 세션**을 짓는다. 같은 스위치 하나로 함께 켜진다.
+
+1. 게이트웨이 `service_tools.local.json` 의 `jobs.auto-pipeline.tools` 에 셋을 더한다 — `heax-step_forge:auto_changes` · `_gateway:step_forge_carryover_to_dynaforge` · `heax-kooremapper_mcp:session_lineage`.
+   그림자만이면 첫째 하나로 된다. 빠지면 표 위에 어느 도구가 막혔는지 나온다.
+2. `click` 이면 표의 「새 세션 짓기」 줄에서 「짓기」 를 누른다. `auto` 면 저절로 짓는다 — **지금 판(current)으로 정한 개정만**이다. 초안과 대체된 옛 개정은 「막힘」 으로 남고, 필요하면 사람이 누른다.
+3. 앞 세션은 바뀌지 않는다. 새 세션은 앞 세션의 주인 · 공개 범위를 물려받는다. 그래서 새 CAD 로 지은 메시를 앞 세션을 보던 사람이 모두 본다 — 그러면 안 되는 과제가 있으면 `auto` 로 올리지 않는다.
+4. 「새 세션 섰음」 줄에 적힌 수를 본다 — 적용에서 거절된 줄 · 자리로 다시 이은 접촉과 구속 · 새 파트. **새 파트의 접촉은 넣지 않으니** 해석 전에 사람이 본다.
+
+| 낱말 | 뜻 | 할 일 |
+|---|---|---|
+| `carryover_failed` · `carryover_blocked` | StepForge 에 쓸 계획이 없다 | StepForge 그 과제의 이월 상태를 본다 |
+| `not_current` | 지금 판이 아닌 개정이다 | 그대로 두거나, 필요하면 누른다 |
+| `no_source_session` | DynaForge 세션에서 온 덱이 아니다 | 사람이 직접 적용한다 |
+| `deck_not_found` · `include_not_found` | 앞 세션에 그 덱이 없다 | 세션에서 파일을 지웠는지 본다 |
+| `apply_failed` · `apply_stuck` | 적용이 실패했거나 하루 넘게 안 끝났다 | DynaForge 에서 새 세션을 본다 |
+
+받을 판 — 포털 · 게이트웨이의 최신 main 이면 된다. DynaForge 는 `dist-20261222-233350Z` 뒤, StepForge 는 D-720(12-14) 뒤 판이어야 한다.
 
 세션 · 과제 · 사람 이름과 주소는 적지 않는다. 수와 낱말만 돌려준다.
