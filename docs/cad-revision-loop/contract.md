@@ -419,14 +419,16 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - 원장 · 최적화기(pyKooCAE — **v1.1 확정**, PK-RL1 착지 `0e1ed40d`) — 원장은 캠페인 폴더 아래 NFS 의 `study.json` + `evaluations.jsonl` 덧붙이기 + fcntl 잠금(NFS 의 sqlite 잠금이
   미덥지 않다) · `bo` = 가우스 과정(Matérn 5/2) + 기대 개선 · 제약은 실현 확률을 곱한다 · `cmaes`(목적 하나만) · 다목적은 ParEGO 스칼라화 + 파레토 앞(EHVI 는 다음) · numpy ·
   scipy 로(배포 KCR 묶음에 scikit-learn 이 없다) · KPI 기준값은 연구 정의의 사람 값. CLI `KooChainRun study create|ask|tell|run|status|result` — MCP 이름 · 꼴은 이 CLI 그대로.
-- 연구 꼴의 더한 칸(v1.1) — `seed` · `n_init` · `settings` · `evaluator` 는 study 블록 옆에 둔다. `study_ask` 는 원장을 바꾸지 않는다(같은 원장이면 같은 후보). `study_tell` 에
+- 연구 꼴의 더한 칸(v1.1) — `seed` · `n_init` · `settings` · `evaluator` 는 study 블록 옆에 둔다. `study_ask` 는 원장을 바꾸지 않는다(같은 원장 · 같은 도는 후보면 같은 후보). `study_tell` 에
   평가 없이 후보만 주면 줄 세우기다(LLM · 사람이 넣은 후보가 평가를 기다린다). `study_run` 의 답은 지금 동기 300 자 한 줄이고, 잡 시작 꼴은 PK-RL2 에서 정한다.
 - **걸음 꼴 `study_tick`**(v1.8 — 위 「잡 시작 꼴」 의 답 · pyKooCAE 사용자 결정 12-20) — `KooChainRun study tick <폴더> [--n N]` (MCP 는 PK-RL5 에서 같은 이름 `study_tick`). 부를 때마다 끝난 런을
   거두고 다음 묶음을 낸 뒤 **기다리지 않고** 돌아온다. 답 300 자 안 — 상태 `running` · `done` · `stopped` · `busy`(다른 걸음이 잠금을 쥠), 다음에 부를 것 `tick` · `result` ·
   `status`, `wait_s`. 동시 한도는 `settings.max_inflight` 다. LLM 이 아니라 박자(크론 · 자동 파이프라인)가 부른다. 로그인 노드에서 돈다(계산 노드의 glibc 로는 KCR 이 안 돈다).
   체계 오류(`deck_build` · `kcr_unavailable` · `submit_failed`)는 원장에 쓰지 않고 멈추며, 고친 뒤 다시 부르면 멈춘 후보부터 잇는다. 평가기는 `morph_basis` · `deck_param` 만 받는다.
   300 자 · 상태 넷 · 다음 낱말은 **정상 답**의 꼴이다(`busy` 도 정상 — 끝 코드 0). 오류 답은 `{error, why, next}` + 끝 코드 1 이고 `next` 는 낱말이 아니라 폴더 경로가 든 명령 글이라
-  300 자를 넘을 수 있다 — 부르는 쪽은 `error` 칸과 끝 코드를 먼저 본다. tick 으로 도는 연구에 `study_ask` · `study_tell` 을 섞지 않는다 — ask 는 도는 중인 후보를 빼지 않아 같은 후보가 다시 나올 수 있다.
+  300 자를 넘을 수 있다 — 부르는 쪽은 `error` 칸과 끝 코드를 먼저 본다. tick 으로 도는 연구에 `study_ask` · `study_tell` 을 섞지 않는다 —
+  ask 는 도는 후보를 빼고 내지만(pyKooCAE `32e9558c` · 12-23 · Pre v145 부터 — v144 까지는 빼지 않는다) 후보를 맡아 두지는 않아, ask 가 낸 후보를 다음 tick 이 낼 수 있다. 남은 예산이 모두 도는 후보
+  몫이면 빈 목록과 `why` 를 답한다.
   PK-RL2 와 tick 은 pyKooCAE main 에만 있다(배포판 Pre v144 에는 없고 v145 부터) — 가짜 Slurm 으로 배선만 봤고 실제 해석으로는 아직 돌리지 않았다.
 - 시험 수치(K1 — 변수 둘 · 가짜 평가 · 예산 30 · 씨앗 1 ~ 5 의 중앙값) — Branin(최솟값 0.3979) `lhs` 1.168 · `bo` 0.398 · `cmaes` 0.713 · Rosenbrock(0) `lhs` 1.281 · `bo` 0.067 ·
   `cmaes` 0.629 · 제약이 있으면 제약을 지킨 최선 `lhs` 30 ~ 57 대 `bo` 2.39 · 다목적 초부피 `lhs` 0.38 대 `bo` 0.41. 끊고 다시 띄우기(K3) — SIGKILL 두 번에도 이어짐(같은 평가
@@ -488,4 +490,4 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   - 12-23 — DynaForge 12-22 판(main `732eba01` · 코드 `b15ca99e`) 착지: §1 `derived_from.by` 뺌 · §5 주인 읽기 배포 · 멱등 열쇠의 옵션 넷 · §6 `new_part_contacts` 와 접촉 보고 · §8 10절점 사면체
     차례 · §9 `xyz_mm` null(RL-D34).
   - 12-23(두 번째) — StepForge D-728 · D-729(main `cbbffc0a` · 코드 `5316f4cb`) 착지: §2 모프가 관문을 못 지나면 `remesh` 먼저 · §5 간소화 CAD 를 사이에 둔 개정 · §8 10절점 사면체 차례가 세 앱 가운데 둘에서 맞음(RL-D36).
-  - 12-23(세 번째) — §5 허브의 저절로 등록은 전사 공개 세션만(RL-D37). 앱이 고칠 것은 없다.
+  - 12-23(세 번째) — §5 허브의 저절로 등록은 전사 공개 세션만(RL-D37). 앱이 고칠 것은 없다. §10 `study_ask` 가 도는 후보를 뺀다(pyKooCAE `32e9558c`).
