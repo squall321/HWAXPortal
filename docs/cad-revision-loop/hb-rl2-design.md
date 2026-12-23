@@ -95,5 +95,5 @@ W2:  waiting → would_derive → queued → applying → derived | derived_draf
 - 박자 끝 `_follow_derive` — 한 박자에 둘까지 `step_forge_carryover_to_dynaforge` 로 넘기고, 적용을 기다리는 새 세션을 열까지 `session_lineage` 로 본다. 다시 하기 간격과 다시 보기는 W1 과 같다.
 - 넘기기 전의 막힘 — `carryover_failed` · `carryover_blocked`(누를 수 없음) · `not_current`(누를 수 있음).
 - 넘긴 뒤의 막힘 — `plan_changed` · `no_source_session` · `link_changed` · `owner_*` 와 DynaForge 의 거절 낱말(계약 §5) 그대로. 실패 — `apply_failed` · `apply_stuck` · `derived_unreadable` · `refused`.
-- 칸 `extra` — `review` · `dev_rev` · `prior_session` · `new_parts` · `applying_since` · `refused`(거절 줄) · `rebound`(자리로 다시 이은 엔티티) · `rebind_refused`.
+- 칸 `extra` — `review` · `dev_rev` · `prior_session` · `new_parts`(덱에 넣은 새 파트) · `left_out` · `left_out_names`(덱에 넣지 않은 새 파트의 수와 이름 셋까지 — 12-24 · RL-D43) · `applying_since` · `refused`(거절 줄) · `rebound`(자리로 다시 이은 엔티티) · `rebind_refused`.
 - 게이트웨이 허용 목록에 더할 것 — `heax-step_forge:auto_changes` · `_gateway:step_forge_carryover_to_dynaforge` · `heax-kooremapper_mcp:session_lineage`.

@@ -101,12 +101,15 @@
         artifact_to_dynaforge_session → run_operation apply_carryover_plan → get_job · 쓰기 넷은 확인) — 설계 공간 · 연구 단계는 그 도구가 서면 더한다
   - [x] 둘째 조각 — 목적 `cad-design-edit`「CAD 설계안 편집을 해석 덱에 반영」(describe_part → export_step 열기 · 짓기 → shape_op → match_parts_across →
         run_job carryover → carryover_report → 옮기기 → apply · StepForge 안내 사슬 차례 · 게이트웨이 `4af3b44` · dev 반영 — 목적 76 · 살아 있는 것 73)
-- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref) — 설계 `hb-rl4-design.md` · RL-D41 · RL-D42(코드 끝 12-23, 남은 것 한 바퀴 확인)
+- [ ] HB-RL4 CAD 수준 반복 사슬(설계안 → 이월 → 적용 → 덱 ref) — 설계 `hb-rl4-design.md` · RL-D41 · RL-D42· RL-D43(코드 끝 12-23 · dev 한 바퀴 12-24, 남은 것 cae00 실물)
   - [x] 게이트웨이 `design_candidates_to_decks`(후보 → 설계안 → 이월 → 파생 → 덱 변수) · `design_decks_evaluate`(전각도 → KPI → `study_tell`)(12-23 · `e04cdae`)
   - [x] 포털 — 설계안의 파생 세션이 공식 모델의 입력을 덮지 않게(StepForge `get_project_meta` · DynaForge `session_lineage` 로 가림)(12-23 · `60e8e4de`)
   - [x] 목적 묶음 — 새 「설계 연구」 · `design-variants` · `design-hotspot-fix` 에 새 걸음 · `study_*` 읽기/쓰기 판정 · 검색 낱말(12-23 · `e04cdae` — 검색 평가 322쌍의 순위는 그대로 · 새 4쌍 모두 맞는 목적)
   - [x] 에이전트 서버 확인 카드에 도구 둘과 `study_tick`(진행 보기는 카드 없음)(12-23 · `a5310f7`)
-  - [ ] dev 에서 합성 데이터로 한 바퀴 · 실물은 cae00
+  - [x] dev 에서 합성 데이터로 한 바퀴 — 앱 셋의 사본을 이어 후보 셋 36초 · 스물 187초 · 연구(CAD 치수 + 덱 변수) · 고른 해 확인 · 개정 따라가기까지. 해석 제출만 흉내(12-24 · RL-D43 · 게이트웨이 `d4d8906` · `1604066`)
+  - [ ] 실물은 cae00 — 등록된 실제 덱과 전각도 해석으로
+  - [ ] DynaForge 답 — 넣지 않은 새 파트가 있는 파생을 `draft` 로 볼지(`removed_in_deck` 은 빼고 · 12-24 물음)
+  - [ ] StepForge D-736(`fault` · 새 편집 종류와 인자)이 main 에 오르면 계약 §7 에 옮기기
   - [x] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기 — 게이트웨이 `dynaforge_hotspots_to_step_forge`(12-23 · `884d4e4` · RL-D39)
     - [ ] 실물 확인 — 등록된 덱과 그 deep 리포트로 한 번(받은 편지함 2026-12-23-postprocessor Q2)
   - [x] HB-RL3 「설계 반복」 묶음 — 새 목적 둘 `design-hotspot-fix` · `design-variants`, 이월 묶음에 파생 · 계보(게이트웨이 `ce869c2` · RL-D29)

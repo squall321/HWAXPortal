@@ -220,6 +220,8 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 
 - **새 파트의 접촉 보고**(DynaForge 12-22 판 · 정본은 그쪽 설명서 §52.11) — `added[].contacts{like_pid, distance, covered_by_all, inherited[], inheritable[], review[{what, id, line, file,
   other, keyword, why}]}`. `report` 이거나 계획이 거절되면 `inherited` 가 비고 목록이 `inheritable` 에 있다. 조각이 없는 새 파트 줄에는 칸이 없다. 쓴 값은 `policy.new_part_contacts` 다.
+  - **조각이 없는 새 파트**(계획 `added[].fragment: null` — 닮은 옛 파트가 덱에 없음 · 지워짐 · 대응을 못 가름)는 덱에 들지 않는다. 보고의 그 줄은 `result: skipped` 이고 거절로 세지 않으며 상태는 `final` 이다(12-24 실측). 까닭은
+    계획 `added[].why`, 앞 덱이 지운 꼴인지는 `added[].suggestion.removed_in_deck` 이다. 허브의 답은 `new_parts`(넣은 수)와 `left_out` · `left_out_parts[{name, why}]` 로 가른다(RL-D43).
   - 파생 요약과 `session_lineage` 에는 새 파트가 있을 때 `contacts{inherited, review}` 수만 있다. **`report` 에서는 `inherited` 가 늘 0 이라, 물려받을 수 있는 접촉이 있는지는 보고 JSON 의
     `inheritable` 로만 안다.** 요약이 글자 상한을 넘으면 이 칸이 먼저 빠진다(`truncated`).
   - `review` 에는 접촉 밖의 것도 든다 — 닮은 옛 파트가 든 초기 속도 · 중력 · 구속 카드에 새 파트가 빠졌으면 `missing_in_card` 다. 낙하 덱이면 새 파트만 멈춰 있을 수 있다.
@@ -519,3 +521,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   레시피로 지은 덱의 재현 칸 · 런의 출처 · 코어 시간의 어림 낱말 · 실패한 평가의 `runs` · 요약에서 뺄 경로 셋 · §10 MCP 도구 여섯(`study_run` 은 CLI 에만) · 요약의 `est` · `unknown` · `deck_sha256`(RL-D40).
 - v1.8 덧붙임(2026-12-23 일곱 번째) — 허브의 설계 사슬 착지(게이트웨이 `e04cdae` · RL-D41 · RL-D42): §7 후보 id → 설계안 id 표 · §10 `cad_op` 후보의 평가 길 · `study_tell` 크기. 앱의 꼴은 그대로다.
   청한 것 둘(없어도 돈다) — StepForge `variant_batch_result` 의 실패 줄에 `fault`(`design` · `system`), DynaForge `auto_changes` 의 `lineage` 에 갈래(이월 · 덱 일괄 후보).
+- v1.8 덧붙임(2026-12-24) — 세 앱의 사본을 이은 한 바퀴(RL-D43): §6 조각이 없는 새 파트의 뜻을 적었다. StepForge 가 `fault` 를 지었다(D-736 · 아직 main 에 없음 — `failed` 줄에만, 왕복 확인이 어긋난 것은 `system`).
+  DynaForge 에 물은 것 하나 — 넣지 않은 새 파트가 있는 파생을 `draft` 로 볼지.

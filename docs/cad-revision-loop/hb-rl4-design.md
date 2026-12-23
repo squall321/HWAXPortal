@@ -1,7 +1,7 @@
 # HB-RL4 설계 — 후보 → 설계안 → 이월 → DynaForge 덱 → 해석 → 연구 원장
 
 2026-12-23. 결정 RL-D41 · RL-D42. **지음 12-23** — 게이트웨이 `design_chain.py`(장부 · 걸음)와 `gateway.py`(도구 둘 · 배선)(`e04cdae` · `fb38c0f`), 에이전트 서버 확인 카드(`a5310f7`),
-포털 `backend/app/autopipe/engine.py`(설계안 막이, `60e8e4de`). 실제 앱 셋을 이은 한 바퀴는 아직 돌리지 못했다.
+포털 `backend/app/autopipe/engine.py`(설계안 막이, `60e8e4de`). 실제 앱 셋을 이은 한 바퀴는 12-24 에 dev 사본으로 돌렸다(합성 CAD · 해석 제출만 흉내 — RL-D43 · 게이트웨이 `d4d8906` · `1604066`).
 
 ## 1. 왜
 
@@ -58,7 +58,7 @@ ask 길의 `morph_basis` · KMM 레시피 변수(owner `pykoocae`) · 후보 50 
   한 번에 끝난다 — 아무도 부르지 않으면 다음 걸음은 가지 않는다. 걸음이 통째로 멈추면 까닭이 답의 `stopped` 에 남는다.
 - 파생은 W2 와 같은 함수다 — 계획 묶음을 받아 지문을 맞추고 `POST /sessions/{앞}/derive`(`rebind=geometric`, `linked_cad` 는 설계안 과제). 신원만 사람이다.
 - 덱의 변수 짓기는 잡이 실패(rc 1)여도 후보마다의 `state` 를 읽는다(계약 §8).
-- **실패의 갈래** — StepForge `variant_batch_result` 의 줄에 `fault` 칸이 있으면 그것을 쓴다. 없으면 `refused` · `disk_low` · `baseline_mismatch` 는 `system`, `failed` 는 까닭 글이 「형상이 서지 않았다」 는 꼴일 때만 `design` 이고 모르면
+- **실패의 갈래** — StepForge `variant_batch_result` 의 줄에 `fault` 칸이 있으면 그것을 쓴다. 없으면 `refused` · `disk_low` · `baseline_mismatch` 는 `system`, `failed` 는 까닭 글이 형상이 안 섰다는 꼴일 때만 `design` 이고(왕복 확인이 어긋난 것은 `system` — StepForge D-736 의 뜻) 모르면
   `system` 이다. 모르는 실패를 저절로 원장에 적지 않으려는 것이다. 사람은 `tell_failed` 로 적을 수 있다.
 - **SmartTwin 의 답은 한 겹 더 싸여 있다** — `{tool, ok, exit_code, stdout, stderr, result: <그 도구의 JSON>, …}` 이고 실패도 오류 표지 없이 온다. 안쪽 `result` 를 꺼내 읽고, 시간 초과 · ssh 끊김(255)은 결과를 모르는 실패로, 나머지는 거절로 본다.
 - 결과를 모르는 실패(연결 · 5xx)는 줄을 고치지 않고 다음 부름에 다시 한다. 같은 자리에서 다섯 번이면 `system` 실패다. 사람은 `retry_failed` 로 다시 연다.
