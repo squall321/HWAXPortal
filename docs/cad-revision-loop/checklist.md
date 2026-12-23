@@ -49,6 +49,7 @@
   - [x] StepForge D-726 · D-727(`a991ba3c`) 착지를 계약 §4 와 받은 편지함에(12-22)(RL-D33)
   - [x] DynaForge 12-22 판(`b15ca99e` — 핫스폿 자리 null · `derived_from.by` 뺌) 착지를 계약 §1 · §9 와 받은 편지함 `2026-12-23` 에(12-23)(RL-D34)
   - [ ] StepForge 의 10절점 사면체 차례(매뉴얼과 다름) — 알림(12-23), 고친 판이 나오면 계약 §8 의 그 줄(RL-D34)
+  - [ ] StepForge D-728(간소화 CAD 이어 짓기) · D-729(10절점 차례) 착지 알림을 받으면 — 계약(이월 처분 `review` → `remesh` · §8 10절점 줄) · HE팀 운영자(`simplify_report` 읽기 · `link_simplified_cad` 쓰기) · 도구 수 226 · 받은 편지함(예고 12-23)
   - [ ] pyKooCAE 의 같은 차례(질량 셈 `_TET10_SUB` · 거울 변환) — 그쪽이 확인함(12-23 · 그쪽 A265 · 고칠지는 그쪽 사용자), Pre v145 가 구워지면 편지함에(RL-D34)
   - [x] 받은 편지함 `2026-12-22` · HE팀 운영자(StepForge 쓰기 하나 · 확인 하나 · DynaForge 쓰기 셋) · `hotspot_proposals` 읽기(사용자 결정 12-18)
 
