@@ -178,6 +178,8 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 - **간소화 CAD 를 사이에 둔 개정**(StepForge D-728 · `5316f4cb`) — 해석 덱의 바탕이 상세 CAD(A)가 아니라 그것을 간소화한 CAD(S)인 과제다. 사람이 `link_simplified_cad` 로 S 를 A 에 한 번 이어 두면, A 의 다음
   개정 B 가 설 때 StepForge 가 앞 간소화에서 읽은 규칙으로 새 간소화 CAD(S′)를 짓고, S′ 를 S 의 다음 개정으로 올린다. 그다음은 위의 자동 걸기 그대로다.
   - 덱 등록도 DynaForge `linked_cad` 도 **S 에** 둔다(A 가 아니다). 이월 줄은 S′ 과제에 나온다 — 허브 사슬(HB-RL2)은 달라지지 않는다.
+  - 그다음 상세 개정 C 가 오면 앞 간소화 CAD 는 S′ 이고, 이월은 **S′ 에 등록된 덱**에서 걸린다. 허브 사슬은 새 세션의 `linked_cad` 를 S′ 로 두므로 그대로 이어진다. 손으로 등록하는 박스는 새 덱을 S′ 에 등록한다.
+  - 이월 잡 · 보고서 · 계획 파일은 앞 판인 S 에 있다 — `carryover_report(S, other_project_id=S′)`(지금까지의 이월과 같은 자리).
   - 상태는 `get_project_meta(B).simplified.auto[]` 의 `state` — `queued` · `running` · `done` · `held` · `failed` · `blocked`. `held` 는 지었지만 사람이 볼 것이 있어 잇지 않은 판이라 이월이 안 걸린다. 허브는
     스스로 받아들이지 않는다(`link_simplified_cad` 는 사람의 결정이다). `done` 이어도 `revision.linked` 가 false 면 이월이 안 걸린다.
 - 이월 상태의 기계 길(v1.3 · StepForge 12-12 답) — 새 판 과제의 이월 계획 상태가 바뀌면 그 과제가 StepForge `auto_changes` 에 다시 나오고 줄에
