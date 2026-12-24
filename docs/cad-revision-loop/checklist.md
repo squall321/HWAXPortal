@@ -116,12 +116,13 @@
     - [x] 새 파트의 초기 속도도 사람이 볼 것으로 — 표와 설계 사슬의 답(12-24 · RL-D48)
   - [x] 확인 길 — 다시 지은 덱이 연구가 푼 덱과 같은지 견주고, 같으면 해석을 다시 권하지 않음(12-24 · RL-D44)
   - [x] 새 파트를 빼는 결정 `suggestion.decided` — 허브 쪽 셈과 표(12-24 · 게이트웨이 `28d7f94`)
-    - [ ] StepForge 가 지은 판으로 한 번 이어 보기 · 「개정 이월」 목적 묶음에 `leave_out` 걸음
+    - [x] StepForge 가 지은 판으로 한 번 이어 보기 · 「개정 이월」 목적 묶음에 `leave_out` 걸음(12-25 · `176fda66` 의 이미지로 · RL-D49)
   - [x] 클러스터 입력 길 — 게이트웨이 `artifact_to_cluster_input`(DynaForge 덱 · StepForge 모프 기저 → 클러스터 경로 · 사람 명의)(12-24 · `fc15c2d` · RL-D46)
     - [ ] 여러 파일을 한 폴더로 — SmartTwinMCP `folder` 칸(청함 12-24)이 서면 진짜 창구로 다시 이어 보기
     - [ ] cae00 — SmartTwin 사람별 위임 켜기(받은 편지함 2026-12-24-cluster-input)
   - [ ] 밖에서 지은 덱을 받는 연구 `ready_deck_kcr` 잇기(SmartTwinMCP `study_deck` 이 선 뒤 — 입력 길과 pyKooCAE v146 은 섰다)
-  - [ ] StepForge D-736(`fault` · 새 편집 종류와 인자)이 main 에 오르면 계약 §7 에 옮기기
+  - [x] StepForge D-736(`fault` · 새 편집 종류와 인자)이 main 에 오르면 계약 §7 에 옮기기(12-25)
+  - [x] 앞 개정을 안 따라온 덱을 저절로 넘기지 않기 — `deck_off_place` 로 멈추고 사람이 누르면 넘김(12-25 · 게이트웨이 `bb5af60` · RL-D49)
   - [x] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기 — 게이트웨이 `dynaforge_hotspots_to_step_forge`(12-23 · `884d4e4` · RL-D39)
     - [ ] 실물 확인 — 등록된 덱과 그 deep 리포트로 한 번(받은 편지함 2026-12-23-postprocessor Q2)
   - [x] HB-RL3 「설계 반복」 묶음 — 새 목적 둘 `design-hotspot-fix` · `design-variants`, 이월 묶음에 파생 · 계보(게이트웨이 `ce869c2` · RL-D29)

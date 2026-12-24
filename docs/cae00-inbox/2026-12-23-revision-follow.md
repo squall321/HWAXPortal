@@ -68,10 +68,12 @@ DynaForge 세션을 StepForge 개정에 묶어 두면, 그 세션의 해석 덱�
 |---|---|---|
 | `carryover_failed` · `carryover_blocked` | StepForge 에 쓸 계획이 없다 | StepForge 그 과제의 이월 상태를 본다 |
 | `not_current` | 지금 판이 아닌 개정이다 | 그대로 두거나, 필요하면 누른다 |
+| `deck_off_place` | 덱의 파트가 앞 판 CAD 의 제자리에서 밀려 있다. 앞 개정을 안 따라온 덱일 수 있다(더한 날 12-25 — StepForge `dist-20261224-190028Z` 부터 나온다) | StepForge 이월 보고서에서 그 파트를 본다. 일부러 그렇게 둔 덱이면 「짓기」 를 누른다. 아니면 앞 개정을 따라간 덱을 등록한다 |
 | `no_source_session` | DynaForge 세션에서 온 덱이 아니다 | 사람이 직접 적용한다 |
 | `deck_not_found` · `include_not_found` | 앞 세션에 그 덱이 없다 | 세션에서 파일을 지웠는지 본다 |
 | `apply_failed` · `apply_stuck` | 적용이 실패했거나 하루 넘게 안 끝났다 | DynaForge 에서 새 세션을 본다 |
 
-받을 판 — 포털 · 게이트웨이의 최신 main 이면 된다. DynaForge 는 `dist-20261224-185656Z`(고친 날 12-25), StepForge 는 D-720(12-14) 뒤 판이어야 한다.
+받을 판 — 포털 · 게이트웨이의 최신 main 이면 된다. DynaForge 는 `dist-20261224-185656Z`(고친 날 12-25), StepForge 는 D-720(12-14) 뒤 판이어야 하고 `dist-20261224-190028Z` 를 권한다(고친 날 12-25).
+`deck_off_place` 줄은 포털과 게이트웨이를 12-25 뒤의 main 으로 함께 받아야 나온다.
 
 세션 · 과제 · 사람 이름과 주소는 적지 않는다. 수와 낱말만 돌려준다.

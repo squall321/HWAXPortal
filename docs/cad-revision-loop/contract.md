@@ -122,6 +122,8 @@
 - **나눈 반쪽의 힌트 `split_from`**(12-22 — StepForge D-726) — 설계안의 `split_body` 가 낳은 새 반쪽에 원래 파트의 노드 경로를 싣는다(`match_parts_across` 의 `only_b[]` · `part_history` 의
   `links[]` · `carryover_report` 의 `added[]` · 요약 글 「new part · split from <파트>」). **짝이 아니라 힌트다** — 새 반쪽은 그대로 `add` 줄이고 남은 반쪽이 원래 파트와 짝이다.
   `plan.json` 에는 없어 DynaForge 는 받지 않는다. 반쪽이 없으면 칸도 없다. 앞서 지은 이월 보고서에는 생기지 않는다(설계안을 다시 짓고 이월 잡을 다시 돌린다).
+- **기억은 경로가 아니라 파트를 따른다**(StepForge D-736) — 다음 판에서 파트가 트리의 다른 자리로 옮겨 가도 그 판정을 찾아 쓴다. 후보가 여럿이거나 없으면 쓰지 않고 까닭을 말한다. 새 파트를 빼는 판정
+  (`leave_out` · §6)의 상황은 `mapping: new` · `change: added` 이고 **그 두 개정 사이에만** 산다.
 - `by` — `human` · `llm` · `rule`. 누가 했는지(이메일)는 앱 안의 감사 칸에만 둔다.
 - 주인 — 이월 판정은 StepForge(SF-RL4), 재결속 · 연결 판정은 DynaForge(DF-RL2 · DF-RL3 — DynaForge DB 표 하나 · 판째 · 지우지 않고 은퇴 · 열쇠 = StepForge 계보
   열쇠 + 덱 PID + 상황 서명). 사람이 고치거나 은퇴시킬 수 있다.
@@ -187,6 +189,12 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   확정(v1.4 — D-720 착지) — `inputs` · `ready` 밖 · 지금 supersedes 의 **등록 덱만** · 네 키는 늘 있고 끝나기 전에는 `plan_key` · `review` 가 null · state 는
   `queued` · `running` · `done` · `failed` · `blocked` · 이월 상태가 바뀌면 그 줄이 다시 나온다. `carryover_state` 의 막힘 까닭 낱말은 `not_parsed` · `refused` · `switch_off` ·
   `no_trigger` · `stale`. 묶인 StepForge 과제는 DynaForge `auto_changes` 줄의 `links.step_forge`(= `linked_cad.project_id`)로 이미 온다(W1).
+- **덱이 앞 개정을 안 따라온 채 다음 개정이 온 때**(StepForge D-736 · `176fda66`) — 두 꼴이고 하는 일이 다르다.
+  - 앞 이월의 근거가 있다 — 덱 파트 줄에 `left_behind`(얼마가 남았는지)가 서고, StepForge 가 남은 옮김까지 더한 처리를 낸다. 계획을 그대로 넘기면 된다. 더하라고 했던 새 파트가 덱에 없으면 `added[].left_behind` 로 다시 권하고,
+    이미 덱에 있는 겉면이면 새 파트로 세지 않고 `already_in_deck` 이 그 덱 PID 를 댄다. 앞 이월이 늦게 끝나 근거의 내용이 바뀌면 다음 이월을 스스로 다시 건다(방아쇠 `carryover_done` — `plan_key` 가 바뀐다).
+  - 근거가 없다 — 덱의 파트가 앞 판 CAD 의 그 파트를 통째로 민 자리에 있으면 `off_place` 다. **StepForge 는 말만 하고 처리는 그대로 낸다**(일부러 민 덱인지 이 판만으로는 모른다). 수는 보고서 `summary.off_place`, 요약
+    (`view=summary`)은 `refusals.off_place{count, pids}`, 줄의 `why` 가 얼마나 밀렸는지 적는다. `plan.json` 에는 없다.
+  - 허브 — 자동 사슬은 `off_place` 가 있으면 **넘기지 않고 `deck_off_place` 로 멈춘다**(RL-D49). 넘기면 새 CAD 와 어긋난 모델이 확정으로 선다. 사람이 보고 누르면 그대로 넘긴다. 사람이 부른 설계안 사슬은 막지 않고 답에 적는다.
 - **서비스 신원으로 등록한다**(v1.4 — §1 의 단언 규칙) — 단계 2(세션 덱 → StepForge 덱 등록)는 자동 사슬이 서비스 단언으로 한다. StepForge 착지 전 허브 사슬 받아들이기
   시험이 서비스 단언으로 새 덱 201 · 자동 이월 잡 하나(행위자 `system:auto-pipeline`) · 같은 바이트 다시 200 `reused` · `same_input` 까지 봤다(RL-D24 — RL-D23 의 「처음 등록은 사람만」 을 바로잡음).
   남아 있던 DynaForge 쪽 허락은 v1.8 에서 섰다 — **서비스 계정은 `linked_cad.project_id` 가 있는 세션의 파일 목록 · 파일 하나 · inspect · 내려받기 넷을 공개 범위와
@@ -223,8 +231,8 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   other, keyword, why}]}`. `report` 이거나 계획이 거절되면 `inherited` 가 비고 목록이 `inheritable` 에 있다. 조각이 없는 새 파트 줄에는 칸이 없다. 쓴 값은 `policy.new_part_contacts` 다.
   - **조각이 없는 새 파트**(계획 `added[].fragment: null` — 닮은 옛 파트가 덱에 없음 · 지워짐 · 대응을 못 가름)는 덱에 들지 않는다. 보고의 그 줄은 `result: skipped` 이고 거절로 세지 않는다. 상태는 DynaForge 12-24 판(`2c5e0b45`)부터 `draft` 다(앞 판은 `final`) — 그런 줄이 모두 앞 덱이 지운 꼴(`suggestion.removed_in_deck`)일 때만 `final` 이고 수는 `summary.left_out` 이다(그쪽 12-23 결정 · `6ab28b8b`). 까닭은
     계획 `added[].why`, 앞 덱이 지운 꼴인지는 `added[].suggestion.removed_in_deck` 이다. 허브의 답은 `new_parts`(넣은 수)와 `left_out` · `left_out_parts[{name, why}]` 로 가른다(RL-D43).
-  - **빼기로 정한 새 파트**(StepForge 확정 12-24 · 짓는 중) — 계획 `added[].suggestion.decided = {"action": "leave_out", "by": "human" | "llm" | "rule", "reason"}`, `fragment` 는 null 그대로이고 계획 판은 올리지 않는다. 거는 길은 `resolve_carryover_review` 에 PID 대신
-    `path`(그 줄의 `added[].path`)와 `leave_out` 이다. **`suggestion` 안에 둔다** — DynaForge 의
+  - **빼기로 정한 새 파트**(StepForge D-736 착지 — `176fda66`) — 계획 `added[].suggestion.decided = {"action": "leave_out", "by": "human" | "llm" | "rule", "reason"}`, `fragment` 는 null 그대로이고 계획 판은 올리지 않는다. 거는 길은 `resolve_carryover_review` 에 PID 대신
+    `path`(그 줄의 `added[].path`)와 `leave_out` 이다(REST 도 같다). 남기면 StepForge 가 계획을 다시 지어 `plan_key` 가 바뀐다. `decided` 는 **계획에만** 있고 보고서의 그 줄에는 `remembered{memory_id, by, action}` 가 선다(12-25 이어 봄). **`suggestion` 안에 둔다** — DynaForge 의
     계획 읽기는 `added[]` 줄의 모르는 칸을 거절해 계획 전체가 서지 않는다. DynaForge 가 확정으로 세는 것은 `by: human` 뿐이고 나머지는 `draft` 로 남는다(12-24 판). `left_out` 수에는 모두 든다.
     허브의 답은 `left_out_open`(사람이 아직 정해야 하는 수) · `left_out_proposed`(LLM · 규칙이 빼자고 한 수)를 더하고, `left_out_parts` 의 줄에 `by`(`human` · `deck` · `llm` · `rule`)를 단다 — 정할 줄이 먼저다(게이트웨이 `28d7f94`).
   - 파생 요약과 `session_lineage` 에는 새 파트가 있을 때 `contacts{inherited, review}` 수만 있다. **`report` 에서는 `inherited` 가 늘 0 이라, 물려받을 수 있는 접촉이 있는지는 보고 JSON 의
@@ -270,6 +278,16 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   같은 값이면 같은 지문이다. 변수의 `baseline` 이 잰 값과 다르면 **거절하고 잰 값을 말한다**, 비우면 잰 값으로 채우고 **그렇다고 말한다**(말없이 채우지 않는다).
   여러 인스턴스가 쓰는 정의를 고치면 그 정의를 쓰는 인스턴스가 **전부** 바뀐다(응답이 인스턴스 수를 말한다). 리브 두께는 **양쪽 대칭이 기본**(가운데 면 고정 · Δ/2 씩 —
   `side` 로 한쪽).
+- **D-735 · D-736 이 더한 것**(12-25 — StepForge `176fda66`). 정본은 도구의 인자 설명이다. 도구 수는 그대로다(226).
+  - 치수(`dimension` 의 `param`) — `hole.cs_angle_deg` · 드릴 끝 구멍의 `hole.depth` · `slot.width` · `slot.length` · `face.draft_deg`(평면 벽 하나를 경첩 선 둘레로) · 이어진 띠 전부의 `chamfer.size`. 각도 변수의 `unit` 은 `deg` 다.
+  - 못 고치는 까닭의 낱말 — `no_entry` · `between_chamfers` 가 늘고 `draft` 는 없어졌다.
+  - 피처 더하기 — `add_hole` 의 `tip_angle_deg`(드릴 끝) · `add_rib` 의 `draft_deg` · `add_window` 와 `add_pad` 의 `region` · `region_piece`(평면 영역을 윤곽으로. 답의 `feature_add.contour`).
+  - 몸체 · 조립 — `boolean_primitive` 의 `cone` · `torus` · `prism` · `shell` 의 `walls: [{faces, thickness_mm}]`(면마다 두께) · `replace_part` 의 `align: "match"`(두 조립의 대응에서 자리를 찾음. 답의 `placement_from`).
+  - 거절 낱말 — `contour_not_parallel` · `on_seam` · `pattern_stale` · `void_filled` · `zero_wall`. 낡음 낱말 — `form_unknown`(더 새 판이 남긴 꼴이라 짓지 않는다).
+  - **답의 칸 이름 하나가 바뀌었다** — `values.op.strip` 이 `values.op.strips`(목록)다. 허브는 이 칸을 읽지 않는다.
+  - 보스가 판의 양쪽에 있으면 쪽마다 하나로 센다. `boss#k` 의 번호가 바뀔 수 있다 — 변수의 신원은 번호가 아니라 `part` + `address` 다(v1.6).
+- **설계안 일괄의 실패 줄 `fault`**(12-25 — D-736) — `failed` 줄에만 있고 `design`(값의 탓) · `system`(그 밖). 모르는 것은 `system` 이다. 허브는 `design` 인 후보만 나쁜 후보로 원장에 적는다 — 앱이 넘어진 것까지 적으면
+  최적화가 멀쩡한 값을 피한다.
 - **자리 변수**(파트 옮김 · 간격 목표 · 맞대기)는 당분간 DynaForge `deck_param` 길이다(빠른 길). CAD 의 자리 덧대기는 StepForge 물결 E(몸체 · 조립 연산과 함께)다.
   v1.7(DynaForge 12-16 답) — 지금 DynaForge 가 받는 자리 바꾸기는 강체 옮김(`applyfold`)뿐이다. 간격 목표(두 파트 사이를 정한 간격이 되게 옮김) · 맞대기(닿게 옮김)는
   `deck_variants` 첫 판에 파트 옮김과 함께 들어간다(그쪽 사용자 결정 12-14 — 두 파트 사이 거리를 재어 옮길 거리를 구한다). 칸 꼴(대상 · 상대 파트 · 방향 · 목표 간격)은
@@ -544,3 +562,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
 - v1.8 덧붙임(2026-12-24 네 번째) — 전처리 Pre v146 배포(dev 헤드 · Drive): §10 로그인 노드의 `study_tick` 과 `ready_deck_kcr` 가 이 판부터 된다. 운영 설치는 사람 몫(RL-D47).
 - v1.8 덧붙임(2026-12-24 다섯 번째) — DynaForge 12-24 판(`dist-20261224-074051Z` · 코드 `2c5e0b45` · 바이너리 `cf8ec376`) 착지: §5 멱등 열쇠의 옵션 다섯 · §6 `new_part_velocity` 와 `added[].velocity` · 넣지 않은 새 파트는 이 판부터 `draft` ·
   `auto_changes` 의 `ready.main_deck` · `lineage.kind`(RL-D48).
+- v1.8 덧붙임(2026-12-25) — StepForge D-730 ~ D-736(main `87716778` · 코드 `176fda66` · `dist-20261224-190028Z`) 착지: §4 기억은 파트를 따른다 · §5 앞 개정을 안 따라온 덱(`left_behind` · `off_place` · `already_in_deck`)과 허브의 멈춤
+  `deck_off_place` · §6 `leave_out` · §7 새 치수와 연산 · `fault`(RL-D49). DynaForge 와 pyKooCAE 가 고칠 것은 없다.
