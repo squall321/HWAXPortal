@@ -22,6 +22,13 @@
 
 entries:
   - date: 2026-12-25
+    title: PCBForge 를 받을 자리를 마련하고, InterconnectForge 원본을 올리는 길을 AI 가 찾습니다
+    tag: 기술
+    items:
+      - "AI 가 ODB++ · STEP · LS-DYNA 덱을 InterconnectForge 로 올리는 주소와 방법을 게이트웨이에서 찾습니다. 게이트웨이에 쓰는 포털 토큰을 그대로 씁니다. 그 앱이 설치된 박스에서만 보입니다."
+      - "PCBForge(ODB++ 와 적층 두께로 회로 패턴이 반영된 덱과 CAD 를 만드는 앱)의 이름표 · 도구 영역(회로 · PCB) · 부른 사람 전달과 타일 그림을 더했습니다. 앱은 아직 개발 중이고, 설치되기 전에는 화면에 나오지 않습니다."
+      - "포트 배정표에 PCBForge 8745 를 예약하고 빠져 있던 PackageForge 8741 을 적었습니다."
+  - date: 2026-12-25
     title: DynaForge — 휜 파트의 초기 응력 방향과 배터리 옆 누르기 · 외압을 바로잡았습니다
     tag: 배포
     items:

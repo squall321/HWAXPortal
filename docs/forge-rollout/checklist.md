@@ -13,9 +13,9 @@
 
 ## AI · 스크립트의 자격(rest-credential.md)
 - [x] 포털 `GET /systems/<id>/access` — 토큰 주인 · 권한 · 읽기 전용
-- [x] 게이트웨이가 다섯 포지의 MCP 호출에 부른 사람을 싣는다
+- [x] 게이트웨이가 다섯 포지의 MCP 호출에 부른 사람을 싣는다 — PCBForge 를 더해 여섯(12-25)
 - [x] 예시 문지기 · 도구 코드를 임시 포털과 작은 앱으로 돌려 봄
-- [ ] 다섯 앱이 받아 넣음 — 각 세션
+- [ ] 앱이 받아 넣음 — Interconnect · Thermal · Magnetics · Battery · PCB 는 코드에 있음(12-25 23:10 UTC 에 읽음), PackageForge 남음
 - [ ] 앱이 정한 올리기 길을 게이트웨이 `ingest_routes.json` 에 — BatteryForge · MagneticsForge · InterconnectForge(그쪽 `1d6ac77`) 실음, Package · Thermal 은 답을 기다림
 - [ ] ThermalForge MCP 가 서면 update-all 의 기대 목록에
 
@@ -25,6 +25,7 @@
 - [x] ThermalForge — git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`), MCP 없음
 - [x] MagneticsForge — git · Drive 게시본 같음(`9e1c549`), 포털 main 에 있음(`541f8d25`)
 - [ ] BatteryForge — 저장소 비공개 됨. 배포 스크립트 · Drive · 포털 main 남음, 다음 차례에 싣는다
+- [ ] PCBForge(12-25 더함 · 8745) — 이름표 · 영역 · 부른 사람 · 로고 · 포트 예약은 먼저 해 둠. 앱의 `deploy/hwax` · 저장소 · Drive · MCP 가 서면 배포 스크립트 묶음 · update-all 기대 목록 · 올리기 길을 잇는다
 
 ## dev
 - [ ] DynaForge 자동 로그인 — 허브의 공유 비밀을 새 값으로(FR-6, 사람 결정)

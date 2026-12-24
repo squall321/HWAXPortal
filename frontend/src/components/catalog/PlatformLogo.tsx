@@ -165,6 +165,15 @@ function Glyph({ id }: { id: string }) {
           <path d="M23 26h10M23 31h10M23 36h10" opacity="0.55" />
         </g>
       );
+    case 'pcbforge': // 회로 패턴이 놓인 보드
+      return (
+        <g {...stroke}>
+          <rect x="15" y="17" width="26" height="22" rx="2.5" />
+          <path d="M19 23h7l4 5h7M19 33h5l3-3" />
+          <circle cx="35" cy="22.5" r="1.8" />
+          <circle cx="35" cy="34" r="1.8" />
+        </g>
+      );
     default:
       return <circle cx="28" cy="28" r="8" {...stroke} />;
   }

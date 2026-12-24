@@ -13,7 +13,7 @@
 | 몫 | 맡는 곳 |
 |---|---|
 | 앱 코드 · 화면 · Drive 게시 · 그 앱의 배포 스크립트 | 각 포지 세션 |
-| 포털 배포 스크립트에 앱 이름 더하기(deploy-packageforge.sh 등) | 각 포지 세션 — ThermalForge → MagneticsForge → BatteryForge 차례(총괄 세션이 조율) |
+| 포털 배포 스크립트에 앱 이름 더하기(deploy-packageforge.sh 등) | 각 포지 세션 — ThermalForge → MagneticsForge → BatteryForge 차례(총괄 세션이 조율). PCBForge(12-25 더함)는 앱 쪽 재료가 나오면 이 세션이 잇는다 |
 | StepForge · DynaForge 타일, 게이트웨이 이름표 · 영역, cae00 안내, 게시본과 git 대조 | 이 세션 |
 | 저장소 만들기 · 공개 설정 | 사용자(이 박스의 gh 로그인이 끝나 웹에서만 된다) |
 
