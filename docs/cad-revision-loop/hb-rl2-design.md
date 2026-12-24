@@ -95,7 +95,8 @@ W2:  waiting → would_derive → queued → applying → derived | derived_draf
 
 - 엔진 `_follow_plans_tick` 이 StepForge 원천을 따로 둔 커서(`follow:<백엔드>`)로 읽는다. 줄의 열쇠는 (`deck:<앞 판의 덱 등록 id>`, 새 개정의 과제)다. 앞 세션 id 는 넘길 때 게이트웨이가 알려 준다.
 - 박자 끝 `_follow_derive` — 한 박자에 둘까지 `step_forge_carryover_to_dynaforge` 로 넘기고, 적용을 기다리는 새 세션을 열까지 `session_lineage` 로 본다. 다시 하기 간격과 다시 보기는 W1 과 같다.
-- 넘기기 전의 막힘 — `carryover_failed` · `carryover_blocked`(누를 수 없음) · `not_current`(누를 수 있음).
+- 넘기기 전의 막힘 — `carryover_failed` · `carryover_blocked`(누를 수 없음) · `not_current`(누를 수 있음) · `deck_off_place`(누를 수 있음 · 12-25 · RL-D49 — 덱이 앞 판 CAD 의 제자리에서 밀려 있다. 게이트웨이가 넘기기 바로 앞에 본다).
+  `deck_off_place` 줄을 사람이 누르면 `accept_off_place` 를 싣는다. 줄의 칸 `extra.off_place` 가 그 표지이고, 새 계획이 서면 지워져 다시 묻는다.
 - 넘긴 뒤의 막힘 — `plan_changed` · `no_source_session` · `link_changed` · `owner_*` 와 DynaForge 의 거절 낱말(계약 §5) 그대로. 실패 — `apply_failed` · `apply_stuck` · `derived_unreadable` · `refused`.
-- 칸 `extra` — `review` · `dev_rev` · `prior_session` · `new_parts`(덱에 넣은 새 파트) · `left_out` · `left_out_names`(덱에 넣지 않은 새 파트의 수와 이름 셋까지 — 12-24 · RL-D43) · `applying_since` · `refused`(거절 줄) · `rebound`(자리로 다시 이은 엔티티) · `rebind_refused`.
+- 칸 `extra` — `review` · `dev_rev` · `prior_session` · `new_parts`(덱에 넣은 새 파트) · `left_out` · `left_out_names`(덱에 넣지 않은 새 파트의 수와 이름 셋까지 — 12-24 · RL-D43) · `off_place`(제자리에서 밀린 덱 파트 수 — 12-25 · RL-D49) · `applying_since` · `refused`(거절 줄) · `rebound`(자리로 다시 이은 엔티티) · `rebind_refused`.
 - 게이트웨이 허용 목록에 더할 것 — `heax-step_forge:auto_changes` · `_gateway:step_forge_carryover_to_dynaforge` · `heax-kooremapper_mcp:session_lineage`.

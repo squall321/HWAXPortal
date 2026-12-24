@@ -362,11 +362,8 @@ class Engine:
             return True
 
         for row in self.store.follow_due(watch="W2", states=RF.due_states("W2", mode), now=self.now(), limit=RF.W2_PER_TICK):
-            args = {"project_id": row["sf_project"], "deck_id": row["sf_deck_id"], "plan_key": row["plan_key"]}
-            if row["extra"].get("dev_rev"):
-                args["dev_rev"] = row["extra"]["dev_rev"]
             att = int(row["attempts"] or 0)
-            if not await step(row, *RF.W2_TOOL, args, RF.W1_TIMEOUT_S, lambda rep, now, a=att: RF.w2_judge(rep, a, now)):
+            if not await step(row, *RF.W2_TOOL, RF.w2_args(row), RF.W1_TIMEOUT_S, lambda rep, now, a=att: RF.w2_judge(rep, a, now)):
                 break
         df = resolve_backend(RF.DF_APP, self._tmap or {})
         for row in self.store.follow_due(watch="W2", states=("applying",), now=self.now(), limit=RF.W2_POLL_PER_TICK) if df else []:

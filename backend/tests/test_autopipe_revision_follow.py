@@ -528,6 +528,39 @@ def test_W2_지금_판이_아닌_개정과_서지_못한_계획은_저절로_넘
     assert [d["project_id"] for d in reg.derives] == ["p1"]
 
 
+def test_W2_제자리에서_밀린_덱은_멈추고_사람이_누르면_본_것으로_넘긴다(tmp_path):
+    """RL-D49 — 앞 개정을 안 따라온 덱일 수 있다. 저절로는 다시 하지 않고, 누른 줄만 accept_off_place 를 싣는다. 새 계획이면 처음부터 다시 묻는다."""
+    h, _df, reg = plan_harness(tmp_path, "auto")
+    ok = (False, {"ok": True, "session_id": "n1", "prior_session_id": "s-old", "created": True, "state": "final", "job_state": "queued", "new_parts": 0, "off_place": 2})
+    stop = (True, {"ok": False, "code": "deck_off_place", "error": "사람이 읽는 글", "off_place": 2, "prior_session_id": "s-old"})
+    reg.derive_ans = [stop, refuse("unreachable", retry=True), ok, stop]
+    h.src.items.append(sf_item("p2", ("d1", "done", K1, 0)))
+    tick(h)
+    r = plan(h)
+    assert (r["state"], r["reason"], r["next_at"], r["extra"]["off_place"]) == ("blocked", "deck_off_place", None, 2)
+    h.t += RF.RECHECK_S * 4
+    h.src.items.append(sf_item("p2", ("d1", "done", K1, 0)))              # 원천이 같은 계획을 다시 내도 저절로 넘기지 않는다
+    tick(h)
+    assert len(reg.derives) == 1 and "accept_off_place" not in reg.derives[0] and plan(h)["state"] == "blocked"
+    h.store.follow_set(watch="W2", session_id="deck:d1", sf_project="p2", state="queued", reason=None, now=h.t, by="op@example.com")
+    tick(h)
+    h.t += RF.RETRY_S[0]
+    tick(h)                                                              # 끊긴 뒤의 재시도도 누른 사람의 말을 잇는다
+    assert [d.get("accept_off_place") for d in reg.derives] == [None, True, True] and plan(h)["derived_session"] == "n1" and plan(h)["extra"]["off_place"] == 2
+    h.src.items.append(sf_item("p2", ("d1", "done", K2, 0)))
+    tick(h)
+    assert "accept_off_place" not in reg.derives[-1] and len(reg.derives) == 4 and plan(h)["reason"] == "deck_off_place", "앞 계획에 누른 것이 새 계획으로 넘어가지 않는다"
+
+
+def test_W2_밀린_수가_꼴_밖이어도_누르면_넘어간다(tmp_path):
+    for i, word in enumerate((None, "3", True, 0, -2)):
+        h, _df, reg = plan_harness(tmp_path / str(i), "auto")
+        reg.derive_ans = [(True, {"ok": False, "code": "deck_off_place", "error": "x", "off_place": word})]
+        h.src.items.append(sf_item("p2", ("d1", "done", K1, 0)))
+        tick(h)
+        assert plan(h)["extra"]["off_place"] == 1 and RF.w2_args(plan(h))["accept_off_place"] is True, word
+
+
 def test_W2_넘긴_뒤_그_개정이_대체되어도_결과는_남고_새_계획이면_다시_넘긴다(tmp_path):
     h, df, reg = plan_harness(tmp_path, "auto")
     df.job["n-a1a1"] = ("done", "final")

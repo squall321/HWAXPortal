@@ -112,6 +112,7 @@ const FOLLOW_REASON: Record<string, string> = {
   carryover_failed: 'StepForge 의 이월 잡이 실패했다',
   carryover_blocked: 'StepForge 에 지금 입력으로 지은 이월 계획이 없다',
   not_current: '지금 판(current)이 아닌 개정이라 저절로 넘기지 않는다',
+  deck_off_place: '덱이 앞 개정을 안 따라온 것일 수 있어 저절로 넘기지 않는다. StepForge 이월 보고서에서 그 파트를 보고, 일부러 그렇게 둔 것이면 「짓기」 를 누른다',
   plan_changed: '그 사이 이월 계획이 바뀌었다',
   no_source_session: 'DynaForge 세션에서 온 덱이 아니다',
   deck_not_listed: '앞 판의 덱 목록에 그 덱이 없다(다시 해 본다)',
@@ -137,6 +138,7 @@ function followNotes(r: FollowRow): string[] {
   if (r.superseded_by) return [`이 초안 대신 새 세션 ${r.superseded_by} 가 섰다`];
   if (r.reason) out.push(FOLLOW_REASON[r.reason] ?? r.reason);
   if (r.derived_session) out.push(`새 세션 ${r.derived_session}`);
+  if (r.extra?.off_place) out.push(`앞 판 CAD 의 제자리에서 밀린 덱 파트 ${r.extra.off_place}개${r.derived_session ? ' — 밀린 채 지었다' : ''}`);
   if (r.derived_session && r.extra?.new_parts) out.push(`새 파트 ${r.extra.new_parts}개 — 접촉과 초기 속도는 사람이 확인한다`);
   if (r.derived_session && r.extra?.left_out) {
     const n = r.extra.left_out;
@@ -729,7 +731,7 @@ function FollowSection() {
                     <td>
                       {(r.deck || r.plan_key) && ['would_register', 'would_derive', 'blocked', 'failed'].includes(r.state) && !FOLLOW_LOCAL.includes(r.reason ?? '') ? (
                         <button type="button" className="btn-secondary pr-btn-sm" disabled={busy} onClick={() => press(r)}>
-                          {r.state === 'would_register' ? '등록' : r.state === 'would_derive' || r.reason === 'not_current' ? '짓기' : '다시'}
+                          {r.state === 'would_register' ? '등록' : r.state === 'would_derive' || ['not_current', 'deck_off_place'].includes(r.reason ?? '') ? '짓기' : '다시'}
                         </button>
                       ) : (
                         '—'

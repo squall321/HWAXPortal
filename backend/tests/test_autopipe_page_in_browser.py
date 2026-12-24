@@ -110,7 +110,7 @@ _STUB = r"""
     { project: 'P-700', revision: 'EVT1', state: 'waiting_quiet', block_reason: null, last_change: 1764200000 }] };
   // 개정 따라가기(HB-RL2) — 한 번 눌러: 누를 수 있는 줄 · 주 덱을 못 정한 막힘 · 공개 범위 막힘 · 등록한 줄
   const FOLLOW = { configured: 'click', mode: 'click', effective: 'click', built: ['shadow', 'click', 'auto'], note: '덱 등록이 이 박스의 설정에서 막혔다',
-    counts: { W1: { would_register: 1, blocked: 2, registered: 1 }, W2: { would_derive: 1, derived: 1, derived_draft: 3, blocked: 1 } }, total: 10, rows: [
+    counts: { W1: { would_register: 1, blocked: 2, registered: 1 }, W2: { would_derive: 1, derived: 2, derived_draft: 3, blocked: 2 } }, total: 12, rows: [
       { watch: 'W1', session_id: 'S-13', sf_project: 'sf-p3', state: 'blocked', mode: 'click', reason: 'not_company_wide', deck: 'a.k',
         deck_sha256: 'b'.repeat(64), n_decks: 3, updated_at: 1764200000, events: [] },
       { watch: 'W1', session_id: 'S-14', sf_project: 'sf-p4', state: 'registered', mode: 'click', reason: null, deck: 'b.k',
@@ -130,7 +130,11 @@ _STUB = r"""
       { watch: 'W2', session_id: 'deck:d-9', sf_project: 'sf-n3', state: 'blocked', mode: 'click', reason: 'carryover_failed', deck: null, sf_deck_id: 'd-9',
         plan_key: null, extra: {}, updated_at: 1764200000, events: [] },
       { watch: 'W2', session_id: 'deck:d-4', sf_project: 'sf-n5', state: 'derived_draft', mode: 'click', reason: null, deck: null, sf_deck_id: 'd-4',
-        plan_key: 'e5e5e5e5e5e5', derived_session: 'S-96', extra: { prior_session: 'S-15', left_out: 3, left_out_open: 2, left_out_proposed: 1, left_out_names: ['캡', '핀', '훅'] }, updated_at: 1764200000, events: [] }] };
+        plan_key: 'e5e5e5e5e5e5', derived_session: 'S-96', extra: { prior_session: 'S-15', left_out: 3, left_out_open: 2, left_out_proposed: 1, left_out_names: ['캡', '핀', '훅'] }, updated_at: 1764200000, events: [] },
+      { watch: 'W2', session_id: 'deck:d-3', sf_project: 'sf-n6', state: 'blocked', mode: 'click', reason: 'deck_off_place', deck: null, sf_deck_id: 'd-3',
+        plan_key: 'f6f6f6f6f6f6', extra: { off_place: 2 }, updated_at: 1764200000, events: [] },
+      { watch: 'W2', session_id: 'deck:d-2', sf_project: 'sf-n7', state: 'derived', mode: 'click', reason: null, deck: null, sf_deck_id: 'd-2',
+        plan_key: 'a7a7a7a7a7a7', derived_session: 'S-95', extra: { prior_session: 'S-16', off_place: 1 }, updated_at: 1764200000, events: [] }] };
   const json = (body, status = 200) =>
     Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
   window.fetch = (url, init = {}) => {
@@ -575,6 +579,8 @@ def test_개정_따라가기_표는_막힌_까닭을_사람_말로_적고_부를
     assert n4 == {"계획 c3c3c3c3c3c3": ["새 세션 섰음", "새 세션 S-98 · 덱에 넣지 않은 새 파트 1개(리브) — 이대로면 그 파트 없이 해석된다"],
                   "계획 d4d4d4d4d4d4": ["새 세션이 이음", "이 초안 대신 새 세션 S-98 가 섰다"]}, n4
     assert w2["sf-n5"][5] == "새 세션 S-96 · 덱에 넣지 않은 새 파트 3개(캡 · 핀 · 훅) — 그 가운데 2개를 덱에 넣을지 사람이 정해야 한다(빼자는 제안 1개 — 사람 확인 대기)", w2["sf-n5"]
+    assert w2["sf-n6"][5].endswith("앞 판 CAD 의 제자리에서 밀린 덱 파트 2개") and "저절로 넘기지 않는다" in w2["sf-n6"][5] and w2["sf-n6"][7] == "짓기", w2["sf-n6"]
+    assert w2["sf-n7"][5] == "새 세션 S-95 · 앞 판 CAD 의 제자리에서 밀린 덱 파트 1개 — 밀린 채 지었다" and w2["sf-n7"][7] == "—", w2["sf-n7"]
     assert w2["sf-n3"][3] == "—" and "이월 잡이 실패" in w2["sf-n3"][5] and w2["sf-n3"][7] == "—", w2
     assert "스위치 한 번 눌러" in got["followNote"] and "설정에서 막혔다" in got["followNote"]
     assert got["followSent"] == [{"session_id": "S-11", "sf_project": "sf-p1", "watch": "W1"},

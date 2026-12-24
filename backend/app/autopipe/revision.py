@@ -39,6 +39,7 @@ W2_POLL_PER_TICK = 10
 APPLY_MAX_S = 24 * 3600             # 적용이 이보다 오래 안 끝나면 실패로 적는다 — 사람이 「다시」 를 누르면 같은 세션을 이어 본다
 PLAN_LOCAL_REASONS = frozenset({"carryover_failed", "carryover_blocked", "not_current"})    # 넘기기 전에 정한 막힘 — 원천이 바뀌면 다시 정한다
 PLAN_PRESSABLE = frozenset({"not_current"})     # 그 가운데 계획은 서 있어 사람이 눌러 넘길 수 있는 것
+OFF_PLACE = "deck_off_place"        # 덱의 파트가 앞 판 CAD 의 제자리에서 밀려 있다 — 저절로는 넘기지 않고 사람이 누르면 그대로 넘긴다(RL-D49)
 FRESH = {"W1": "would_register", "W2": "would_derive"}
 GLOBAL_WORDS = frozenset({"permission", "tool_missing", "no_token", "not_configured", "forbidden"})    # 줄이 아니라 박스의 설정 — 줄을 건드리지 않고 그 박자를 멈춘다
 
@@ -147,7 +148,17 @@ def w2_judge(rep, attempts: int, now: int) -> dict:
                 "extra": {"prior_session": str(body.get("prior_session_id") or "")[:64], "applying_since": now, "new_parts": num(body.get("new_parts")),
                           **({"left_out": num(body.get("left_out")), "left_out_names": names,
                               **{k: num(body[k]) for k in ("left_out_open", "left_out_proposed") if k in body}} if num(body.get("left_out")) else {})}}
-    return _judge_fail(rep, attempts, now)
+    got = _judge_fail(rep, attempts, now)
+    if got.get("reason") == OFF_PLACE:              # 이 칸이 선 줄은 사람이 다시 눌러야 줄에 선다 — 그때 넘기는 말이 된다(w2_args)
+        got["extra"] = {"off_place": max(body["off_place"], 1) if type(body.get("off_place")) is int else 1}
+    return got
+
+
+def w2_args(row: dict) -> dict:
+    """W2 줄 → 게이트웨이 도구의 인자. 밀린 덱(off_place)이 적힌 줄이 다시 줄에 섰다면 사람이 보고 누른 것이다 — 막힘은 저절로 다시 하지 않고, 계획이 바뀌면 칸이 지워진다."""
+    ex = row["extra"]
+    return {"project_id": row["sf_project"], "deck_id": row["sf_deck_id"], "plan_key": row["plan_key"], **({"dev_rev": ex["dev_rev"]} if ex.get("dev_rev") else {}),
+            **({"accept_off_place": True} if ex.get("off_place") else {})}
 
 
 def _applied(summary) -> dict:
