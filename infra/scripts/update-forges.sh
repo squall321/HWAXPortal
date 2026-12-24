@@ -10,7 +10,7 @@
 #   ./infra/scripts/update-forges.sh restart         # 갱신 없이 전 서비스 재시작만(+nginx 부검)
 #
 # 대상 어휘는 **한 벌**이다. update-all(§2) 이 소유한 서비스
-# (portal·mxwp·heax·aidh·signalforge·kooremapper·packageforge)도 여기서 이름을 대면 되고, 그때는 흉내내지 않고
+# (portal·mxwp·heax·aidh·signalforge·kooremapper·packageforge·interconnectforge)도 여기서 이름을 대면 되고, 그때는 흉내내지 않고
 # `deploy-all-from-drive.sh <이름>` 에 **위임**한다 — 지문 기반 재기동 생략·영구 캐시·`set_remote`
 # 까지 정본 하나로 돈다. 예전에는 이 스크립트가 dynaforge 절을 손으로 베낀 축약판이어서 뒤처졌다.
 # `dynaforge` 는 `kooremapper` 의 별칭으로 남긴다(기존 문서·습관 보호).
@@ -79,7 +79,7 @@ restart_agent() {  # $1 = HWAXAgentServer 리포
 
 # update-all(§2) 이 **소유한** 서비스 — 여기서는 위임만 한다. 베끼면 갈라지고, 갈라진 쪽이
 # 하필 초록을 찍는다(노트: dynaforge 축약판이 `set_remote` 누락·루트 프로브로 뒤처져 있었다).
-DELEGATED="portal mxwp heax aidh signalforge kooremapper packageforge"
+DELEGATED="portal mxwp heax aidh signalforge kooremapper packageforge interconnectforge"
 
 do_delegate() {   # $1 = deploy-all 대상 이름
   local tgt="$1"
@@ -344,7 +344,7 @@ for t in $WANT; do
     dynaforge|kooremapper) do_dynaforge ;;
     # 포털은 자주 이것만 올린다 — cae00 은 정본에 위임, dev 는 빌드+재기동.
     portal)    if [ "$BOX" = cae00 ]; then do_delegate portal; else do_portal_dev; fi ;;
-    mxwp|heax|aidh|signalforge|packageforge) do_delegate "$t" ;;
+    interconnectforge|mxwp|heax|aidh|signalforge|packageforge) do_delegate "$t" ;;
     ste)       do_ste ;;
     chat|delib) do_chat ;;
     restart|bounce) do_restart ;;

@@ -27,8 +27,9 @@ SF_DIR="$(find_repo "${SF_DIR:-}" SignalForge)"
 KOOR_DIR="$(find_repo "${KOOR_DIR:-}" KooRemapper)"
 PM_DIR="$(find_repo "${PM_DIR:-}" PartManager)"
 PF_DIR="$(find_repo "${PF_DIR:-}" PackageForge)"
+ICF_DIR="$(find_repo "${ICF_DIR:-}" InterconnectForge)"
 STE_DIR="$(find_repo "${STE_DIR:-}" SmartTwinExplorer)"
-WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge}"
+WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m\n' "$*"; }
 
@@ -147,6 +148,26 @@ if want packageforge; then
       bash deploy/hwax/build-to-drive.sh )
   else
     echo "  ○ PackageForge 빌드 생략 — PackageForge 리포와 deploy/hwax/build-to-drive.sh 확인(PF_DIR)"
+    [ "$#" = 0 ] || exit 1
+  fi
+fi
+
+if want interconnectforge; then
+  if [ "${INTERCONNECTFORGE_ENABLED:-}" = 0 ]; then
+    echo "  ○ InterconnectForge 빌드 생략 — INTERCONNECTFORGE_ENABLED=0"
+  elif [ -n "$ICF_DIR" ] && [ -f "$ICF_DIR/deploy/hwax/build-to-drive.sh" ]; then
+    hr "InterconnectForge — 화면과 실행 이미지 → Drive"
+    ( # 앱이 배포 경로를 정한다. 포털에서는 원격 별칭만 읽는다.
+      if [ -z "${RCLONE_REMOTE:-}" ] && [ -r "$PORTAL_DIR/infra/.env" ]; then
+        RCLONE_REMOTE="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?HWAX_DRIVE_REMOTE=[[:space:]]*//p' "$PORTAL_DIR/infra/.env" |
+          tail -1 | cut -s -d: -f1 | tr -d "\"'")"
+        export RCLONE_REMOTE
+      fi
+      export PATH="$PATH:$PORTAL_DIR/infra/bin"
+      cd "$ICF_DIR"
+      bash deploy/hwax/build-to-drive.sh )
+  else
+    echo "  ○ InterconnectForge 빌드 생략 — InterconnectForge 리포와 deploy/hwax/build-to-drive.sh 확인(ICF_DIR)"
     [ "$#" = 0 ] || exit 1
   fi
 fi

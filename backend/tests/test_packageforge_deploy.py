@@ -1,8 +1,9 @@
-# 격리된 임시 경로에서 PackageForge의 빌드·배포 조건과 포털 위임을 검증한다.
+# 격리된 임시 경로에서 PackageForge와 InterconnectForge의 빌드·배포 조건과 포털 위임을 검증한다.
 import os
 import re
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,9 +13,23 @@ DEPLOY = (SCRIPTS / "deploy-all-from-drive.sh").read_text()
 FORGES = (SCRIPTS / "update-forges.sh").read_text()
 
 
-def run_block(root, src, *targets, **env):
+# 두 앱은 같은 조건으로 받는다. id 는 대상 이름, dir·on·url 은 운영자가 쓰는 환경 변수다.
+FORGES_BY_ID = {
+    "packageforge": SimpleNamespace(id="packageforge", name="PackageForge", port=8741,
+                                    dir="PF_DIR", on="PACKAGEFORGE_ENABLED", url="PF_GIT_URL"),
+    "interconnectforge": SimpleNamespace(id="interconnectforge", name="InterconnectForge", port=8742,
+                                         dir="ICF_DIR", on="INTERCONNECTFORGE_ENABLED", url="ICF_GIT_URL"),
+}
+
+
+@pytest.fixture(params=FORGES_BY_ID)
+def forge(request):
+    return FORGES_BY_ID[request.param]
+
+
+def run_block(root, forge, src, *targets, **env):
     # 운영 스크립트 전체를 호출하면 실제 리포를 갱신한다. 대상 선택과 해당 구획만 꺼낸다.
-    start = src.index("if want packageforge; then")
+    start = src.index(f"if want {forge.id}; then")
     block = src[start:src.index("\nfi\n", start) + 4]
     script = """
 set -euo pipefail
@@ -26,11 +41,11 @@ mark_stale() { echo STALE; }
 probe() { echo "PROBE $2"; }
 hostname() { echo "${HOST_TEST:-dev}"; }
 """
-    script += "\n".join(line for line in src.splitlines() if line.startswith(("WANT=", "want() ", "PF_DIR=")))
+    script += "\n".join(line for line in src.splitlines() if line.startswith(("WANT=", "want() ", f"{forge.dir}=")))
     # 빌드 쪽 find_repo는 호출자 지정 경로와 기본 형제 경로만 쓴다.
     script = 'find_repo() { echo "${1:-$PARENT/$2}"; }\n' + script + "\n" + block
     if src == DEPLOY:
-        script += next(line for line in src.splitlines() if 'probe "packageforge' in line)
+        script += next(line for line in src.splitlines() if f'probe "{forge.id} /api' in line)
     return subprocess.run(["bash", "-c", script, "test", *targets], text=True, capture_output=True,
                           timeout=10, check=False, env={
                               "HOME": str(root), "PATH": os.environ["PATH"], "PARENT": str(root),
@@ -40,24 +55,24 @@ hostname() { echo "${HOST_TEST:-dev}"; }
 
 
 @pytest.fixture
-def box(tmp_path):
+def box(tmp_path, forge):
     scripts = tmp_path / "HWAXPortal/infra/scripts"
     scripts.mkdir(parents=True)
     (scripts / "deploy-packageforge.sh").write_text(
         '[[ "$RCLONE_REMOTE" == Demo && "$PATH" == *:/demo ]] || exit 89\n'
-        'echo "DEPLOY $PF_DIR"\nexit "${RESULT:-0}"\n')
+        f'echo "DEPLOY ${{1:-PackageForge}} ${forge.dir}"\nexit "${{RESULT:-0}}"\n')
     return tmp_path
 
 
-def test_registration_precedes_portal_and_delegation_uses_deploy_all():
+def test_registration_precedes_portal_and_delegation_uses_deploy_all(forge):
     for src in (BUILD, DEPLOY):
-        assert re.search(r'^WANT="\$\{\*:-[^"]*\bpackageforge\b', src, re.M)
-    assert DEPLOY.index("if want packageforge;") < DEPLOY.index("if want portal;")
-    assert "packageforge" in next(s for s in FORGES.splitlines() if s.startswith("DELEGATED="))
-    assert 'packageforge) do_delegate "$t"' in FORGES
+        assert re.search(rf'^WANT="\$\{{\*:-[^"]*\b{forge.id}\b', src, re.M)
+    assert DEPLOY.index(f"if want {forge.id};") < DEPLOY.index("if want portal;")
+    assert forge.id in next(s for s in FORGES.splitlines() if s.startswith("DELEGATED="))
+    assert re.search(rf'^ +(\S+\|)?{forge.id}(\|\S+)?\) do_delegate "\$t"', FORGES, re.M)
 
 
-def test_build_alias_and_failure(box):
+def test_build_alias_and_failure(box, forge):
     repo = box / "custom"
     path = repo / "deploy/hwax"
     path.mkdir(parents=True)
@@ -65,68 +80,69 @@ def test_build_alias_and_failure(box):
         '[[ "$PATH" == *":$PORTAL_DIR/infra/bin" ]] || exit 99\n'
         'echo "$RCLONE_REMOTE"\nexit "${RESULT:-0}"\n')
     (box / "HWAXPortal/infra/.env").write_text('exit 76\nexport HWAX_DRIVE_REMOTE="Demo:HWAXPortal/images"\n')
-    built = run_block(box, BUILD, PF_DIR=str(repo))
+    built = run_block(box, forge, BUILD, **{forge.dir: str(repo)})
     assert built.returncode == 0 and built.stdout.strip() == "Demo", built
-    failed = run_block(box, BUILD, "packageforge", PF_DIR=str(repo), RCLONE_REMOTE="Explicit", RESULT="17")
+    failed = run_block(box, forge, BUILD, forge.id, RCLONE_REMOTE="Explicit", RESULT="17", **{forge.dir: str(repo)})
     assert failed.returncode == 17 and failed.stdout.strip() == "Explicit"
-    assert run_block(box, BUILD, "packageforge").returncode == 1
-    assert run_block(box, BUILD, "packageforge", PACKAGEFORGE_ENABLED="0").returncode == 0
+    assert run_block(box, forge, BUILD, forge.id).returncode == 1
+    assert run_block(box, forge, BUILD, forge.id, **{forge.on: "0"}).returncode == 0
 
 
-def test_dev_does_not_install_or_probe_on_default_update(box):
-    (box / "PackageForge").mkdir()
+def test_dev_does_not_install_or_probe_on_default_update(box, forge):
+    (box / forge.name).mkdir()
     for args, env in [
-        ([], {}), (["packageforge"], {"RESTART": "1", "PACKAGEFORGE_ENABLED": "1"}),
-        (["packageforge"], {"PACKAGEFORGE_ENABLED": "0", "HOST_TEST": "cae00"}),
+        ([], {}), ([forge.id], {"RESTART": "1", forge.on: "1"}),
+        ([forge.id], {forge.on: "0", "HOST_TEST": "cae00"}),
     ]:
-        r = run_block(box, DEPLOY, *args, **env)
+        r = run_block(box, forge, DEPLOY, *args, **env)
         assert r.returncode == 0 and r.stdout.strip() == "OFF", r
-    other = run_block(box, DEPLOY, "portal", HOST_TEST="cae00", PACKAGEFORGE_ENABLED="1")
+    other = run_block(box, forge, DEPLOY, "portal", HOST_TEST="cae00", **{forge.on: "1"})
     assert other.returncode == 0 and not other.stdout
 
 
-def test_install_only_on_target_or_existing_release(box):
-    for args, env in [([], {"HOST_TEST": "cae00"}), (["packageforge"], {}), ([], {"PACKAGEFORGE_ENABLED": "1"})]:
-        r = run_block(box, DEPLOY, *args, **env)
-        assert r.returncode == 0 and f"DEPLOY {box / 'PackageForge'}" in r.stdout, r
-        assert "PROBE http://127.0.0.1:8741/api/health" in r.stdout
+def test_install_only_on_target_or_existing_release(box, forge):
+    for args, env in [([], {"HOST_TEST": "cae00"}), ([forge.id], {}), ([], {forge.on: "1"})]:
+        r = run_block(box, forge, DEPLOY, *args, **env)
+        assert r.returncode == 0 and f"DEPLOY {forge.name} {box / forge.name}\n" in r.stdout, r
+        assert f"PROBE http://127.0.0.1:{forge.port}/api/health" in r.stdout
     custom = box / "custom"
     (custom / ".data/hwax/current").mkdir(parents=True)
-    assert f"DEPLOY {custom}" in run_block(box, DEPLOY, PF_DIR=str(custom)).stdout
+    assert f"DEPLOY {forge.name} {custom}\n" in run_block(box, forge, DEPLOY, **{forge.dir: str(custom)}).stdout
 
 
 @pytest.mark.parametrize(("result", "status"), [("3", "STALE"), ("1", "FAILED"), ("17", "FAILED")])
-def test_deploy_failure_is_counted_without_success_probe(box, result, status):
-    r = run_block(box, DEPLOY, "packageforge", RESULT=result)
+def test_deploy_failure_is_counted_without_success_probe(box, forge, result, status):
+    r = run_block(box, forge, DEPLOY, forge.id, RESULT=result)
     assert r.returncode == 0 and status in r.stdout and "PROBE" not in r.stdout and "OK" not in r.stdout
 
 
 @pytest.mark.parametrize(("boxname", "delegated"), [("dev", False), ("cae00", True)])
-def test_forges_only_delegates_on_deployment_box(box, boxname, delegated):
+def test_forges_only_delegates_on_deployment_box(box, forge, boxname, delegated):
     portal = box / "HWAXPortal"
     (portal / "infra/scripts/deploy-all-from-drive.sh").write_text('echo "DELEGATED $1"\n')
     start = FORGES.index("do_delegate() {")
     func = FORGES[start:FORGES.index("\n}\n", start) + 3]
-    result = subprocess.run(["bash", "-c", "hr() { :; }\n" + func + "do_delegate packageforge"],
+    result = subprocess.run(["bash", "-c", "hr() { :; }\n" + func + f"do_delegate {forge.id}"],
                             capture_output=True, text=True, check=True, timeout=10,
                             env={"BOX": boxname, "ROOT": str(portal), "PATH": os.environ["PATH"]})
-    assert ("DELEGATED packageforge" in result.stdout) is delegated
+    assert (f"DELEGATED {forge.id}" in result.stdout) is delegated
 
 
-def test_deploy_script_updates_local_checkout_only_by_fast_forward(tmp_path):
+def test_deploy_script_updates_local_checkout_only_by_fast_forward(tmp_path, forge):
     # 진짜 포털과 실행 중인 서비스를 격리한다. Git은 임시 폴더의 file 전송만 허용한다.
     scripts = tmp_path / "HWAXPortal/infra/scripts"
     scripts.mkdir(parents=True)
     script = scripts / "deploy-packageforge.sh"
     script.write_bytes((SCRIPTS / script.name).read_bytes())
-    origin = tmp_path / "PackageForge.git"
+    origin = tmp_path / f"{forge.name}.git"
     source = tmp_path / "source"
-    app = tmp_path / "PackageForge"
+    app = tmp_path / forge.name
     trace = tmp_path / "updates"
+    name = [] if forge.id == "packageforge" else [forge.name]       # 이름 없이 부르면 PackageForge 다
     env = {
         "PATH": os.environ["PATH"], "HOME": str(tmp_path), "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_ALLOW_PROTOCOL": "file", "GIT_TERMINAL_PROMPT": "0",
-        "PF_GIT_URL": str(origin), "PF_DIR": str(app), "RCLONE_REMOTE": "stub",
+        forge.url: str(origin), forge.dir: str(app), "RCLONE_REMOTE": "stub",
     }
 
     def git(repo, *args):
@@ -143,7 +159,7 @@ def test_deploy_script_updates_local_checkout_only_by_fast_forward(tmp_path):
         return git(origin, "rev-parse", "main")
 
     def deploy(expected=0, **values):
-        result = subprocess.run(["bash", str(script)], cwd=tmp_path / "HWAXPortal", env={**env, **values},
+        result = subprocess.run(["bash", str(script), *name], cwd=tmp_path / "HWAXPortal", env={**env, **values},
                                 capture_output=True, text=True, timeout=10)
         assert result.returncode == expected, result
 
@@ -154,24 +170,25 @@ def test_deploy_script_updates_local_checkout_only_by_fast_forward(tmp_path):
     update.write_text('echo "$(cat version)-$RCLONE_REMOTE" >> "$HOME/updates"\n')
     first = publish("v1")
     deploy(NO_RESTART="1")
+    deploy(**{forge.on: "0"})
     assert not app.exists() and not trace.exists()
     deploy()
     assert git(app, "rev-parse", "HEAD") == first
     assert trace.read_text() == "v1-stub\n"
 
     # 무시 목록에 있는 운영 파일을 원격 커밋이 추적해도 체크아웃과 서비스는 그대로 둔다.
-    db = app / ".data/packageforge.sqlite3"
+    db = app / ".data/app.sqlite3"
     db.parent.mkdir()
     db.write_bytes(b"registered")
     (app / ".git/info/exclude").write_text(".data/\n")
     (source / ".data").mkdir()
-    (source / ".data/packageforge.sqlite3").write_bytes(b"replacement")
+    (source / ".data/app.sqlite3").write_bytes(b"replacement")
     git(source, "add", "-f", ".data")
     publish("unsafe")
     deploy(expected=3)
     assert git(app, "rev-parse", "HEAD") == first
     assert db.read_bytes() == b"registered" and trace.read_text() == "v1-stub\n"
-    git(source, "rm", "--cached", ".data/packageforge.sqlite3")
+    git(source, "rm", "--cached", ".data/app.sqlite3")
 
     second = publish("v2")
     deploy(NO_RESTART="1")

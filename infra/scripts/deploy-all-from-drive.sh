@@ -3,11 +3,12 @@
 #   git pull  →  auto-fill the Drive remote in each .env  →  pull the prebuilt artifact from Google
 #   Drive  →  START the service.  Nothing is built here (cae00 can't reach npm / Docker Hub).
 #
-#   ./infra/scripts/deploy-all-from-drive.sh                 # pull + start ALL (portal mxwp heax aidh signalforge kooremapper partmanager packageforge)
+#   ./infra/scripts/deploy-all-from-drive.sh                 # pull + start ALL (portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge)
 #   ./infra/scripts/deploy-all-from-drive.sh portal heax     # only the named ones
 #   ./infra/scripts/deploy-all-from-drive.sh --remote=MyDrive # use a specific rclone remote alias
 #   MXWP_DIR=~/Projects/MXWhitePaper ./infra/scripts/deploy-all-from-drive.sh   # override a repo path
 #   PACKAGEFORGE_ENABLED=0 또는 1 로 PackageForge 자동 설치 여부를 지정한다(기본은 cae00·기설치·명시 요청).
+#   INTERCONNECTFORGE_ENABLED 는 InterconnectForge 에 같은 뜻이다.
 #   SF_RESTORE_DB=1 ./infra/scripts/deploy-all-from-drive.sh signalforge  # 최초 시드/갱신 시에만 DB 복원
 #   AGENT_RESTART_FORCE=1 ./infra/scripts/deploy-all-from-drive.sh portal # 도는·줄 선 심의가 있어도 포털·nginx 를 재기동(구독이 전부 끊긴다)
 #       기본은 그 반대다 — 심의가 있으면 포털 구획(이미지 받기·재기동)·heax 구획(SIF 받기·허브 재기동)과 nginx 재기동을 건너뛰고 ○ 로 남긴다.
@@ -62,6 +63,7 @@ SF_DIR="$(find_repo "${SF_DIR:-}" SignalForge)"
 KOOR_DIR="$(find_repo "${KOOR_DIR:-}" KooRemapper)"
 PM_DIR="$(find_repo "${PM_DIR:-}" PartManager)"
 PF_DIR="${PF_DIR:-$PARENT/PackageForge}"
+ICF_DIR="${ICF_DIR:-$PARENT/InterconnectForge}"
 
 # Pick the rclone remote ALIAS: --remote=Name, else $RCLONE_REMOTE, else auto (ApptainerImages if
 # present, else the first configured remote). cae00 likely already has it (another project set it up).
@@ -163,7 +165,7 @@ set_remote() {  # $1=envfile  $2=KEY  $3=path
   printf '  · set %s=%s\n' "$key" "$val"
 }
 
-WANT="${*:-portal mxwp heax aidh signalforge kooremapper partmanager packageforge}"
+WANT="${*:-portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m [%s]\n' "$*" "$(date +%T)"; }   # 꼬리 시각 — SE-9(docs/request-1125)
 ok() { printf '  \033[1;32m✓\033[0m %s\n' "$*"; }
@@ -304,6 +306,31 @@ if want packageforge; then
     esac
   else
     hwax_skip "PackageForge" "이 서버에 운영 배포 이력이 없다" "최초 설치는 deploy-all-from-drive.sh packageforge 로 실행한다"
+  fi
+fi
+
+_icf_rc=
+# InterconnectForge도 타일과 라우트를 등록하므로 포털보다 먼저 처리한다. 조건은 PackageForge와 같다.
+if want interconnectforge; then
+  if [ "${INTERCONNECTFORGE_ENABLED:-}" = 0 ]; then
+    hwax_skip "InterconnectForge" "INTERCONNECTFORGE_ENABLED=0" "이 서버에서 운영하려면 INTERCONNECTFORGE_ENABLED=1 로 실행한다"
+  elif [ "$RESTART" = 1 ]; then
+    hwax_skip "InterconnectForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
+  elif [ -n "${INTERCONNECTFORGE_ENABLED:-}" ] && [ "$INTERCONNECTFORGE_ENABLED" != 1 ]; then
+    skip "InterconnectForge — INTERCONNECTFORGE_ENABLED 는 0 또는 1만 허용한다"
+  elif [ "${INTERCONNECTFORGE_ENABLED:-}" = 1 ] || [[ " $* " == *" interconnectforge "* ]] ||
+       [ -e "$ICF_DIR/.data/hwax/current" ] || [ "$(hostname -s)" = cae00 ]; then
+    hr "InterconnectForge  ($ICF_DIR)"
+    _icf_rc=0
+    ICF_DIR="$ICF_DIR" RCLONE_REMOTE="${REMOTE_ALIAS%:}" PATH="$PATH:$(dirname "$RCLONE_BIN")" \
+      bash "$SELF_REPO/infra/scripts/deploy-packageforge.sh" InterconnectForge || _icf_rc=$?
+    case "$_icf_rc" in
+      0) ok "interconnectforge up" ;;
+      3) echo "  ✗ git InterconnectForge — 코드 갱신 실패(배포 보류)"; mark_stale ;;
+      *) skip "InterconnectForge 배포 실패(rc=$_icf_rc) — 위 로그를 확인한다" ;;
+    esac
+  else
+    hwax_skip "InterconnectForge" "이 서버에 운영 배포 이력이 없다" "최초 설치는 deploy-all-from-drive.sh interconnectforge 로 실행한다"
   fi
 fi
 
@@ -799,6 +826,7 @@ want signalforge && probe "sf     :17370   " "http://127.0.0.1:17370/"
 want kooremapper && [ "${_KPARK:-0}" != 1 ] && probe "koorm  /api/health" "http://127.0.0.1:8700/api/health"   # 멈춰 둔 사본은 보지 않는다(위 ○)
 
 if [ "${_pf_rc:-}" = 0 ]; then probe "packageforge /api/health" "http://127.0.0.1:8741/api/health"; fi
+if [ "${_icf_rc:-}" = 0 ]; then probe "interconnectforge /api/health" "http://127.0.0.1:8742/api/health"; fi
 
 if want partmanager && [ -n "$PM_DIR" ] && [ -f "$PM_DIR/deploy/hwax/.env" ]; then
   _pm_port="$(_envv "$PM_DIR/deploy/hwax/.env" PM_API_PORT)" || _pm_port=
@@ -817,9 +845,9 @@ if [ -e "$GIT_STALE_FLAG" ]; then
   echo "  ✗ 소스가 갱신되지 않은 레포가 있다 — Drive 산출물만 새것이고 코드는 옛것이다."
   echo "    위의 '✗ git' 줄을 보고 원인을 먼저 해결하라. 서비스는 떠 있어도 옛 코드다."
 fi
-echo "  Portal:  https://hwax.sec.samsung.net/   (tiles: /heax-hub/ /ai-data-hub/ /mx-white-paper/ /signalforge/ /partmanager/ /packageforge/)"
+echo "  Portal:  https://hwax.sec.samsung.net/   (tiles: /heax-hub/ /ai-data-hub/ /mx-white-paper/ /signalforge/ /partmanager/ /packageforge/ /interconnectforge/)"
 echo "  DynaForge(KooRemapper): HEAX 하위앱 /apps/kooremapper/ (portal_auth SSO), MCP /apps/kooremapper_mcp/"
-echo "  If a service shows a non-2xx above, re-run just it:  $0 <portal|mxwp|heax|aidh|signalforge|kooremapper|partmanager|packageforge>"
+echo "  If a service shows a non-2xx above, re-run just it:  $0 <portal|mxwp|heax|aidh|signalforge|kooremapper|partmanager|packageforge|interconnectforge>"
 
 # 종료코드로 무엇이 잘못됐는지 구분해 낸다. DEPLOY_FAILED 는 18곳에서 올라가기만 하고
 # 아무도 읽지 않아, 배포 항목이 통째로 skip 돼도 exit 0 이었다 — 호출자(update-all)가

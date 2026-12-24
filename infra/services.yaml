@@ -294,6 +294,16 @@ services:
     expect: 200
     tier: 10
 
+  - name: interconnectforge
+    host: local
+    discover: InterconnectForge
+    update: false
+    start: ./deploy/hwax/start.sh
+    stop: ./deploy/hwax/stop.sh
+    health: http://127.0.0.1:8742/api/health
+    expect: 200
+    tier: 10
+
   # 앱 배포 스크립트가 DB 이행을 먼저 리허설한다. 설치한 박스만 전체 기동에 포함한다.
   - name: partmanager
     host: local
