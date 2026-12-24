@@ -50,8 +50,8 @@
 8. 앞 판 KooRemapper 의 `convert`(tet10)가 쓴 10절점 사면체도 차례가 틀렸다. 이것은 다시 만들 것 없이 새 판의 `convert` 에 한 번 더 넣으면 바로잡힌다. `KooRemapper info <덱>` 이 `[WARN] 10 절점 사면체 …` 를 내면 그 덱이다
    (12-23 글 5절의 12번과 같은 이야기).
 
-**v146 안의 KooRemapper 는 DynaForge 12-22 판의 것이다**(더한 날 12-24). 그 뒤 DynaForge 12-24 판 둘이 고친 설정(`boundary` 의 `dofx` · `squeeze` 의 `swelling` · 이름 붙인 `merge` 묶음 · `battery` 의 `mode: swell` · `assemble` 접촉의 `pids` 등)은 이 이미지에서 아직 틀린 덱을 낸다.
-목록은 [2026-12-23](2026-12-23.md) 글 5절의 1 ~ 11번과 13 · 14번이다(13 · 14번은 더한 날 12-25). 그 설정은 다음 전처리 이미지가 나올 때까지 DynaForge 에서 돌린다. 15번(접촉의 `exclude`)은 이 이미지에서는 경고도 없으니 파트를 번호로 적는다.
+**v146 안의 KooRemapper 는 DynaForge 12-22 판의 것이다**(더한 날 12-24). 그 뒤 DynaForge 12-24 판들이 고친 설정(`boundary` 의 `dofx` · `squeeze` 의 `swelling` · 이름 붙인 `merge` 묶음 · `battery` 의 `mode: swell` 과 `phase: 2` · `assemble` 접촉의 `pids` 등)은 이 이미지에서 아직 틀린 덱을 낸다.
+목록은 [2026-12-23](2026-12-23.md) 글 5절의 1 ~ 11번과 13 · 14 · 16번이다(13 · 14 · 16번은 더한 날 12-25). 그 설정은 다음 전처리 이미지가 나올 때까지 DynaForge 에서 돌린다. 15번(접촉의 `exclude`)은 이 이미지에서는 경고도 없으니 파트를 번호로 적는다.
 
 ## 3. 바뀌는 기본 동작 — 고장으로 보기 전에 볼 것
 
