@@ -1405,10 +1405,10 @@ def test_L23_DynaForge_캠페인_쓰기는_writes_에_있다():
     assert not set(p["writes"]) & set(p["confirm"])
 
 
-# 12-14 큰 판(130 → 135)과 12-20 판(135 → 140)의 새 쓰기 다섯. 운영 노드의 DynaForge 는 사람이 올려 update-all 보다 늦을 수 있다 — 필수 칸에 두면 그동안
+# 12-14 큰 판(130 → 135)과 12-20 판(135 → 140)의 새 쓰기 다섯, 12-24 판(140 → 141)의 솔버 내보내기 하나. 운영 노드의 DynaForge 는 사람이 올려 update-all 보다 늦을 수 있다 — 필수 칸에 두면 그동안
 # '이 앱에 없는 도구' 로 운영자 모두의 동기화가 멈추므로, 도구마다 있을 때만 붙는 선택 칸(needs_tool)에 둔다(docs/cad-revision-loop RL-D29).
 _DF_LATER = {"update_campaign": "writes", "delete_campaign": "confirm", "derive_session_from_carryover": "writes",
-             "deck_variants": "writes", "promote_variant": "writes"}
+             "deck_variants": "writes", "promote_variant": "writes", "export_solver": "writes"}
 
 
 def test_DynaForge_운영_노드가_옛_판이어도_운영자를_만들고_새_판이면_새_쓰기가_붙는다():

@@ -252,6 +252,14 @@
           "app": "heax-kooremapper_mcp",
           "needs_tool": "promote_variant",
           "writes": ["promote_variant"]
+        },
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "export_solver",
+          "can": [
+            "다른 솔버로 내보내기 — export_solver 로 덱을 Abaqus·ANSYS·Gmsh·OpenRadioss 파일로 쓴다. 경고에 근사·못 옮김이 있으면 함께 나온 보고를 읽고 무엇이 빠졌는지 말하고, 원본과 질량·요소 수·하중 합을 견주라고 한다."
+          ],
+          "writes": ["export_solver"]
         }
       ]
     },
