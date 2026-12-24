@@ -1,4 +1,4 @@
-# 임시 배포본으로 PackageForge, InterconnectForge, ThermalForge의 기동 조건과 게이트웨이 등록 감지 및 복구 범위를 검사한다.
+# 임시 배포본으로 PackageForge와 같은 절차로 받는 앱들의 기동 조건과 게이트웨이 등록 감지 및 복구 범위를 검사한다.
 import json
 import os
 import runpy
@@ -10,7 +10,8 @@ import pytest
 
 INFRA = Path(__file__).resolve().parents[2] / "infra"
 UPDATE = (INFRA / "scripts/update-all.sh").read_text()
-WITH_MCP = [("packageforge", "PackageForge", "PF_DIR", 8741), ("interconnectforge", "InterconnectForge", "ICF_DIR", 8742)]
+WITH_MCP = [("packageforge", "PackageForge", "PF_DIR", 8741), ("interconnectforge", "InterconnectForge", "ICF_DIR", 8742),
+            ("magneticsforge", "MagneticsForge", "MF_DIR", 8744)]
 FORGES = [*WITH_MCP, ("thermalforge", "ThermalForge", "TF_DIR", 8743)]
 
 

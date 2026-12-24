@@ -1,4 +1,4 @@
-# 격리된 임시 경로에서 PackageForge, InterconnectForge, ThermalForge의 빌드·배포 조건과 포털 위임을 검증한다.
+# 격리된 임시 경로에서 PackageForge와 같은 절차로 받는 앱들의 빌드·배포 조건과 포털 위임을 검증한다.
 import os
 import re
 import subprocess
@@ -13,7 +13,7 @@ DEPLOY = (SCRIPTS / "deploy-all-from-drive.sh").read_text()
 FORGES = (SCRIPTS / "update-forges.sh").read_text()
 
 
-# 세 앱은 같은 조건으로 받는다. id 는 대상 이름, dir·on·url 은 운영자가 쓰는 환경 변수다.
+# 아래 앱은 같은 조건으로 받는다. id 는 대상 이름, dir·on·url 은 운영자가 쓰는 환경 변수다.
 FORGES_BY_ID = {
     "packageforge": SimpleNamespace(id="packageforge", name="PackageForge", port=8741,
                                     dir="PF_DIR", on="PACKAGEFORGE_ENABLED", url="PF_GIT_URL"),
@@ -21,6 +21,8 @@ FORGES_BY_ID = {
                                          dir="ICF_DIR", on="INTERCONNECTFORGE_ENABLED", url="ICF_GIT_URL"),
     "thermalforge": SimpleNamespace(id="thermalforge", name="ThermalForge", port=8743,
                                     dir="TF_DIR", on="THERMALFORGE_ENABLED", url="TF_GIT_URL"),
+    "magneticsforge": SimpleNamespace(id="magneticsforge", name="MagneticsForge", port=8744,
+                                      dir="MF_DIR", on="MAGNETICSFORGE_ENABLED", url="MF_GIT_URL"),
 }
 
 

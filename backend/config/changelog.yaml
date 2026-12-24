@@ -22,6 +22,20 @@
 
 entries:
   - date: 2026-12-25
+    title: MagneticsForge — MST · NFC · WPC 코일과 페라이트 · 자성 시트, 자석을 CAD로 관리합니다
+    tag: 연결
+    items:
+      - "STEP이나 DXF 도면을 올리면 층과 코일을 나눠 등록하고, 3D · 평면도 · 단면도로 봅니다. 도면이 바뀌면 다음 개정으로 잇습니다."
+      - "등록한 부품에서 간소화한 LS-DYNA 덱(구조 · 열 · 열구조 연성)과 자기장 모델을 받습니다. 구리가 없는 곳은 잘 찢어지고 코일이 있는 곳은 열이 잘 통하는 차이를 영역마다 담습니다."
+      - "열 · 연성 덱과 자기장 모델은 아직 LS-DYNA로 돌려 보지 못했습니다. 첫 실행에서 오류가 나면 앱의 피드백으로 남겨 주세요."
+      - "CAE그룹은 바로 쓸 수 있습니다. 다른 소속은 포털 관리자에게 허가를 요청하세요."
+  - date: 2026-12-25
+    title: 운영 업데이트가 MagneticsForge도 받아 설치하고 점검합니다
+    tag: 기술
+    items:
+      - "build-all-to-drive · deploy-all-from-drive · update-forges 의 대상에 magneticsforge 를 더했습니다. PackageForge · InterconnectForge 와 같은 절차(deploy-packageforge.sh 에 앱 이름)로 받고, MAGNETICSFORGE_ENABLED=0 이면 건너뜁니다."
+      - "update-all 은 설치된 박스에서만 게이트웨이 등재와 헬스(루프백 8744)를 봅니다."
+  - date: 2026-12-25
     title: StepForge와 DynaForge를 「앱」 화면에서 바로 엽니다
     tag: 연결
     items:

@@ -1972,6 +1972,12 @@ if "$SVC" enabled interconnectforge; then
 elif [ "$?" != 1 ]; then
   fail "InterconnectForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
 fi
+MAGNETICSFORGE_EXPECTED=0
+if "$SVC" enabled magneticsforge; then
+  MAGNETICSFORGE_EXPECTED=1
+elif [ "$?" != 1 ]; then
+  fail "MagneticsForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
+fi
 # ThermalForge 는 MCP 가 없어 게이트웨이의 기대 목록에 넣지 않고 끝의 헬스만 본다.
 THERMALFORGE_EXPECTED=0
 if "$SVC" enabled thermalforge; then
@@ -1990,6 +1996,7 @@ fi
 calc_missing() {  # $1=health JSON → 기대 목록에서 빠진 백엔드(공백 구분). heax는 config 파일로 별도 판정.
   H="$1" RAT="${RAT_TOKEN:-}" ARP="${ARP_TOKEN:+${ARP_BASE:-}}" MXWP_UP="$MXWP_UP" \
   PACKAGEFORGE_EXPECTED="${PACKAGEFORGE_EXPECTED:-0}" INTERCONNECTFORGE_EXPECTED="${INTERCONNECTFORGE_EXPECTED:-0}" \
+  MAGNETICSFORGE_EXPECTED="${MAGNETICSFORGE_EXPECTED:-0}" \
   SMARTTWIN_EXPECTED="${SMARTTWIN_EXPECTED:-0}" ODB_HUB_EXPECTED="${ODB_HUB_EXPECTED:-0}" GENERIC_MCP="$(_mcp_generic_expected)" \
   KNOX_BRIDGE_UP="${KNOX_BRIDGE_UP:-0}" STE_ROUTED="$STE_ROUTED" TESTSCOPE_EXPECTED="${TESTSCOPE_EXPECTED:-0}" python3 - <<'PY'
 import json, os
@@ -2001,6 +2008,7 @@ h = json.loads(os.environ["H"]); have = set((h.get("backends") or {}).keys())
 want = {"ai-data-hub", "signalforge", "hwax-deliberation"}
 if os.environ.get("PACKAGEFORGE_EXPECTED") == "1": want.add("packageforge")
 if os.environ.get("INTERCONNECTFORGE_EXPECTED") == "1": want.add("interconnectforge")
+if os.environ.get("MAGNETICSFORGE_EXPECTED") == "1": want.add("magneticsforge")
 if os.environ.get("MXWP_UP") == "1": want.add("mx-white-paper")
 if os.environ.get("RAT"):           want.add("reportarchive")
 # ODB 자동화 허브는 cae00 에서만 도달한다(dev 는 포트 차단 — 실측). 토큰이 있는 박스에서만
@@ -2729,6 +2737,8 @@ PY
           if [ "${PACKAGEFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS packageforge"; fi ;;
         interconnectforge)
           if [ "${INTERCONNECTFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS interconnectforge"; fi ;;
+        magneticsforge)
+          if [ "${MAGNETICSFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS magneticsforge"; fi ;;
         # 심의 MCP(:9009/mcp)는 agent-server 에 내장이다 — 이 백엔드가 죽었다는 건 에이전트 서버가 죽은 것.
         # 살리지 않으면 MCP 클라이언트에서 심의를 시작할 진입점이 도구 목록에서 통째로 사라진다.
         hwax-deliberation) UP_SVCS="$UP_SVCS agent-server" ;;
@@ -3179,6 +3189,9 @@ if [ "${PACKAGEFORGE_EXPECTED:-0}" = 1 ]; then
 fi
 if [ "${INTERCONNECTFORGE_EXPECTED:-0}" = 1 ]; then
   probe "interconnectforge :8742(API)" http://127.0.0.1:8742/api/health 0 "200"
+fi
+if [ "${MAGNETICSFORGE_EXPECTED:-0}" = 1 ]; then
+  probe "magneticsforge :8744(API)" http://127.0.0.1:8744/api/health 0 "200"
 fi
 if [ "${THERMALFORGE_EXPECTED:-0}" = 1 ]; then
   probe "thermalforge :8743(API)" http://127.0.0.1:8743/api/health 0 "200"
