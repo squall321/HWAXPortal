@@ -71,6 +71,7 @@ HEAXHub 가 띄우지 않고 스스로 뜨는 포지(웹은 허브에 proxy 엔�
 |---|---|---|---|
 | 8700 · 8701 | DynaForge(KooRemapper) API · MCP | 운영 | `KooRemapper/platform/.env` `KOORM_API_PORT` · `KOORM_MCP_PORT` |
 | 8710 · 8711 | **SceneForge** API · MCP | **예약**(10-28 — 낙하 트윈, 리포만 있고 아직 뜨지 않는다) | SceneForge 의 `.env` |
+| 8741 | PackageForge 화면 · API · MCP(한 포트) | 운영 | `PackageForge/deploy/hwax/_service.sh` |
 | 8742 | InterconnectForge 화면 · API · MCP(PackageForge 의 8741 다음 자리, 한 포트) | 운영 | `InterconnectForge/deploy/hwax/_service.sh` |
 | 8743 | ThermalForge 화면 · API(한 포트, MCP 없음) | 운영 | `ThermalForge/deploy/hwax/_service.sh` |
 | 8744 | MagneticsForge 화면 · API · MCP(한 포트) | 운영 | `MagneticsForge/deploy/hwax/_service.sh` |
