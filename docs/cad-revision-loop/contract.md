@@ -451,7 +451,7 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   체계 오류(`deck_build` · `kcr_unavailable` · `submit_failed`)는 원장에 쓰지 않고 멈추며, 고친 뒤 다시 부르면 멈춘 후보부터 잇는다. 평가기 `dynaforge_kcr` 은 `morph_basis` · `deck_param`, `kmm_recipe_kcr` 은 거기에 레시피 변수까지 받는다.
   덱을 짓는 곳은 `study_tick` 을 부른 로그인 노드다 — 그 노드의 배포 묶음에는 KooRemapper 가 없어 v145 는 `deck_build` 로 멈춘다. v146 부터는 시나리오 틀의 `environment.apptainer_sif` 로 감싸 부른다
   (pyKooCAE `f3990f8a` — PATH 의 apptainer 와, 연구 폴더 · 덱 · 기저가 `apptainer_bind` 안에 있어야 한다 · RL-D44).
-- **평가기 `ready_deck_kcr`**(v146 부터 · pyKooCAE main `d83f700e` · 배포 전) — 밖에서 지은 덱을 받는다. 변수 종류를 따지지 않아 `cad_op` 연구도 클러스터에서 돈다. `study tick` → `study status --view full` 의 `waiting.candidates[{id, values}]` →
+- **평가기 `ready_deck_kcr`**(v146 부터 — dev 헤드 · Drive 에 12-24) — 밖에서 지은 덱을 받는다. 변수 종류를 따지지 않아 `cad_op` 연구도 클러스터에서 돈다. `study tick` → `study status --view full` 의 `waiting.candidates[{id, values}]` →
   `study deck <폴더> --input -` 에 `[{candidate, deck: 절대 경로, sha256}]` 나 `[{candidate, status: "failed", why}]` → `study tick`. 답은 `{accepted, skipped, waiting}` 이고 **틀린 줄이 있어도 끝 코드는 0 이라 `skipped` 를 본다.** 모르는 칸은 그 줄의 `ignored` 에 이름이 온다(`0a69354c`). `failed` 는 예산 한 칸을
   쓴다. 인클루드가 든 덱은 받지 않고, 먹인 덱은 평가가 원장에 들 때까지 그대로 두며, 경로는 로그인 · 계산 노드가 함께 보는 폴더여야 한다. 기다리는 후보 수는 `settings.max_inflight`(기본 1)다. 원장 `repro.deck.builder` 는 `ready_deck` 이고
   `fingerprint` · `batch_key` · `base_sha256` · `binary_sha256` · `report` 는 없다. KPI 이름은 KCR 의 것이다 — 질량은 `mass_g`(허브의 `mass_delta_g` 는 거절). 후보 id 셈은 그대로다. 예는 그 리포 `docs/design_study_20261212/ready_deck_example.md`.
@@ -465,7 +465,7 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   몫이면 빈 목록과 `why` 를 답한다.
 - **요약의 새 칸**(12-23 — PK-RL6) — `study_status` 의 `core_h` 에 `est`(어림 몫) · `unknown`(코어 시간을 다 세지 못한 평가 수)이 붙는다. 0 이면 칸이 없다. `study_result` 의 줄과 `study_status` 의
   최선에는 덱을 지은 후보만 `deck_sha256` 이 있다.
-- PK-RL2 · PK-RL4 · PK-RL6 과 tick 은 pyKooCAE main 에만 있다(배포판 Pre v144 에는 없고 v145 부터) — 가짜 Slurm 으로 배선만 봤고 실제 해석으로는 아직 돌리지 않았다.
+- PK-RL2 · PK-RL4 · PK-RL6 과 tick 은 pyKooCAE main 에만 있다(배포판 Pre v144 에는 없고 v145 부터 · 까는 판은 v146) — 가짜 Slurm 으로 배선만 봤고 실제 해석으로는 아직 돌리지 않았다.
 - 시험 수치(K1 — 변수 둘 · 가짜 평가 · 예산 30 · 씨앗 1 ~ 5 의 중앙값) — Branin(최솟값 0.3979) `lhs` 1.168 · `bo` 0.398 · `cmaes` 0.713 · Rosenbrock(0) `lhs` 1.281 · `bo` 0.067 ·
   `cmaes` 0.629 · 제약이 있으면 제약을 지킨 최선 `lhs` 30 ~ 57 대 `bo` 2.39 · 다목적 초부피 `lhs` 0.38 대 `bo` 0.41. 끊고 다시 띄우기(K3) — SIGKILL 두 번에도 이어짐(같은 평가
   두 번 없음). 요약(K4) — 변수 8 · 목적 3 · 제약 2 · 평가 30 에서 1,020 자 · 변수 30 개도 890 자 + `truncated`.
@@ -539,3 +539,4 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
 - v1.8 덧붙임(2026-12-24 두 번째) — 받아들이기 시험 넷(RL-D44): §6 넣지 않은 새 파트는 DynaForge 다음 판부터 `draft`(위 물음의 답) · 빼기로 정한 새 파트 `added[].suggestion.decided`(StepForge 확정 · 짓는 중) · `auto_changes`
   의 `lineage.kind`(`carryover` · `variant`) · §10 평가기 `ready_deck_kcr` 와 `study deck`(v146 부터) · 덱을 짓는 로그인 노드의 KooRemapper(v146 이 푼다).
 - v1.8 덧붙임(2026-12-24 세 번째) — 연구가 읽을 덱 · 모프 기저를 클러스터에 넣는 허브 도구(RL-D46): §10. 청한 것 — SmartTwinMCP 의 `folder` 칸과 도구 `study_deck`.
+- v1.8 덧붙임(2026-12-24 네 번째) — 전처리 Pre v146 배포(dev 헤드 · Drive): §10 로그인 노드의 `study_tick` 과 `ready_deck_kcr` 가 이 판부터 된다. 운영 설치는 사람 몫(RL-D47).

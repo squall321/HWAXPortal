@@ -93,10 +93,10 @@ ask 길의 `morph_basis` · KMM 레시피 변수(owner `pykoocae`) · 후보 50 
 
 ## 7. 남는 것
 
-밖에서 지은 덱을 받는 연구를 잇는 일이 남았다. pyKooCAE 의 평가기 `ready_deck_kcr` 는 섰다(main `d83f700e` · v146 부터 · 배포 전 — 예는 그 리포 `docs/design_study_20261212/ready_deck_example.md`). 이으면 전각도가 아닌 시나리오도
+밖에서 지은 덱을 받는 연구를 잇는 일이 남았다. pyKooCAE 의 평가기 `ready_deck_kcr` 는 섰다(전처리 v146 부터 · dev 헤드와 Drive 에 12-24 — 예는 그 리포 `docs/design_study_20261212/ready_deck_example.md`). 이으면 전각도가 아닌 시나리오도
 클러스터에서 연구가 직접 돌린다. 허브의 차례는 `study_tick` → `study_status(view=full)` 의 `waiting.candidates` → 덱 짓기(지금 사슬 그대로) → 클러스터에 놓기 → `study deck` → `study_tick` 이다.
 
-덱 바이트를 클러스터로 옮기는 길은 섰다(12-24 — 게이트웨이 `artifact_to_cluster_input` 의 안쪽 함수를 그대로 쓴다 · RL-D46). 남은 것은 MCP 도구 `study_deck` 과 전처리 v146 이다.
+덱 바이트를 클러스터로 옮기는 길은 섰다(12-24 — 게이트웨이 `artifact_to_cluster_input` 의 안쪽 함수를 그대로 쓴다 · RL-D46). 남은 것은 MCP 도구 `study_deck` 하나다(전처리 v146 은 12-24 에 배포됐다 — 운영 설치는 사람 몫).
 
 허브가 지킬 것 —
 - 답의 `skipped` 를 본다. 틀린 줄이 있어도 끝 코드는 0 이다.

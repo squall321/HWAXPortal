@@ -53,7 +53,7 @@
   - [x] StepForge D-728(간소화 CAD 이어 짓기) · D-729 착지(12-23) — 계약 §2 · §5 · §8 · HE팀 운영자(선택 칸) · 게이트웨이 목적 묶음 `cad-simplified-follow` · 받은 편지함 `2026-12-23-stepforge`(RL-D36)
   - [x] 게이트웨이 시험 다섯(`백서` 찾기)이 dev 의 실제 설정으로 돌리면 실패하고 예제 설정이면 통과한다 — 이번 변경 전에도 같다. 시험이 박스 설정을 읽는 자리를 찾아 떼기(12-23)
     → 12-23 고침(게이트웨이 `3561ed6`) — 박스 설정에 MX 백서가 사람별 위임 앱이라 신원 없는 시험의 시야에서 빠졌다. 같은 부류 둘(옛 접두 · 시야 시험)도 함께. 두 설정 모두 실패 0
-  - [ ] pyKooCAE 의 같은 차례(질량 셈 `_TET10_SUB` · 거울 변환) — 그쪽이 고침(12-23 main `c04d1d39`), Pre v145 가 구워지면 편지함에(RL-D34)
+  - [x] pyKooCAE 의 같은 차례(질량 셈 `_TET10_SUB` · 거울 변환) — 그쪽이 고침(12-23 main `c04d1d39`), Pre v145 가 구워지면 편지함에(RL-D34) → 12-24 편지함 2026-12-24-preprocessor 2절 7 · 8번
   - [x] 받은 편지함 `2026-12-22` · HE팀 운영자(StepForge 쓰기 하나 · 확인 하나 · DynaForge 쓰기 셋) · `hotspot_proposals` 읽기(사용자 결정 12-18)
 
 ## 허브 몫(앱 꼴이 정해진 뒤)
@@ -118,7 +118,7 @@
   - [x] 클러스터 입력 길 — 게이트웨이 `artifact_to_cluster_input`(DynaForge 덱 · StepForge 모프 기저 → 클러스터 경로 · 사람 명의)(12-24 · `fc15c2d` · RL-D46)
     - [ ] 여러 파일을 한 폴더로 — SmartTwinMCP `folder` 칸(청함 12-24)이 서면 진짜 창구로 다시 이어 보기
     - [ ] cae00 — SmartTwin 사람별 위임 켜기(받은 편지함 2026-12-24-cluster-input)
-  - [ ] 밖에서 지은 덱을 받는 연구 `ready_deck_kcr` 잇기(pyKooCAE v146 · SmartTwinMCP `study_deck` 이 선 뒤 — 입력 길은 섰다)
+  - [ ] 밖에서 지은 덱을 받는 연구 `ready_deck_kcr` 잇기(SmartTwinMCP `study_deck` 이 선 뒤 — 입력 길과 pyKooCAE v146 은 섰다)
   - [ ] StepForge D-736(`fault` · 새 편집 종류와 인자)이 main 에 오르면 계약 §7 에 옮기기
   - [x] §9 핫스폿 `deck` 을 허브가 `{step_forge_project, deck_id}` 로 채우기 — 게이트웨이 `dynaforge_hotspots_to_step_forge`(12-23 · `884d4e4` · RL-D39)
     - [ ] 실물 확인 — 등록된 덱과 그 deep 리포트로 한 번(받은 편지함 2026-12-23-postprocessor Q2)
@@ -134,6 +134,6 @@ dev 에서는 앱 사본과 합성 CAD · 가짜 해석으로 넷 다 통과했�
 - [x] E2E-2 판정 기억 — 한 번 정한 줄은 다시 묻지 않음 · 작게 움직인 개정은 사람 손 없이 확정
   - [ ] cae00 실물
 - [x] E2E-3 빠른 반복(연구 다섯 바퀴 LLM 없이) — 21초 · 후보 열 · 요약 1,061자 · 고른 해의 CAD 덱이 모프 덱과 바이트까지 같음
-  - [ ] cae00 실물 — 전처리 이미지 v146(로그인 노드에서 덱 짓기)과 SmartTwin 사람별 위임이 먼저다(RL-D44 · RL-D46)
+  - [ ] cae00 실물 — 전처리 이미지 v146 설치(로그인 노드에서 덱 짓기 · Drive 에 12-24)와 SmartTwin 사람별 위임이 먼저다(RL-D44 · RL-D46)
 - [x] E2E-4 결과 → 수정안 → 설계안 → 덱 — 필릿 후보 둘 47초(리포트만 흉내)
   - [ ] cae00 실물 — 진짜 deep 리포트로
