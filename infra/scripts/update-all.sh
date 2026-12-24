@@ -1972,6 +1972,13 @@ if "$SVC" enabled interconnectforge; then
 elif [ "$?" != 1 ]; then
   fail "InterconnectForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
 fi
+# ThermalForge 는 MCP 가 없어 게이트웨이의 기대 목록에 넣지 않고 끝의 헬스만 본다.
+THERMALFORGE_EXPECTED=0
+if "$SVC" enabled thermalforge; then
+  THERMALFORGE_EXPECTED=1
+elif [ "$?" != 1 ]; then
+  fail "ThermalForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
+fi
 gw_health() { curl -s -m 4 http://127.0.0.1:9110/health 2>/dev/null; }
 json_ok() { printf '%s' "$1" | python3 -c 'import json,sys; json.load(sys.stdin)' >/dev/null 2>&1; }
 H="$(gw_health)"
@@ -3172,6 +3179,9 @@ if [ "${PACKAGEFORGE_EXPECTED:-0}" = 1 ]; then
 fi
 if [ "${INTERCONNECTFORGE_EXPECTED:-0}" = 1 ]; then
   probe "interconnectforge :8742(API)" http://127.0.0.1:8742/api/health 0 "200"
+fi
+if [ "${THERMALFORGE_EXPECTED:-0}" = 1 ]; then
+  probe "thermalforge :8743(API)" http://127.0.0.1:8743/api/health 0 "200"
 fi
 # searxng — 종전엔 프로브도 복구도 없었다. 죽으면 웹 리서치가 조용히 멈추는데
 # update-all 은 아무 말도 안 했다(WEB_PROVIDER=searxng 일 때 앱이 이 주소로만 나간다).

@@ -22,6 +22,23 @@
 
 entries:
   - date: 2026-12-25
+    title: ThermalForge — VC · 그라파이트 · 액상과 고상 TIM · PCM 방열 부품을 등록하고 온도까지 봅니다
+    tag: 연결
+    items:
+      - "형상, 재료 물성, STEP과 함께 어느 과제의 어느 해석 모델에서 쓰는지를 적습니다. 저장할 때마다 새 판이 남아 언제든 앞 판을 볼 수 있습니다."
+      - "VC는 외곽을 그리거나 STEP에서 읽으면 벽 · 윅 · 증기 층 · 기둥의 제안값이 채워지고, 온도에 따른 증발 · 응축을 계산합니다. 그라파이트는 층마다 쌓습니다."
+      - "액상 TIM은 도포 위치와 양으로 눌린 모양을 계산해 실제 사진과 견줍니다. 도포 조건을 바꿔 가며 비교하는 실험표(DOE)도 만듭니다."
+      - "간소화한 모델을 LS-DYNA 열전달 덱과 STEP으로 받고, 간소화해서 생기는 오차를 함께 봅니다."
+      - "내보낸 덱은 아직 LS-DYNA로 돌려 보지 못했습니다. 정상 상태의 솔리드 덱은 따로 만든 유한요소 계산으로 검산했고, 셸 덱과 과도 덱은 검산하지 못했습니다. 첫 실행에서 오류가 나면 앱의 「의견 남기기」로 적어 주세요."
+      - "CAE그룹은 바로 쓸 수 있습니다. 다른 소속은 포털 관리자에게 허가를 요청하세요."
+  - date: 2026-12-25
+    title: 운영 업데이트가 ThermalForge도 받아 설치하고 점검합니다
+    tag: 기술
+    items:
+      - "build-all-to-drive · deploy-all-from-drive · update-forges 의 대상에 thermalforge 를 더했습니다. PackageForge · InterconnectForge 와 같은 절차(deploy-packageforge.sh 에 앱 이름)로 받고, THERMALFORGE_ENABLED=0 이면 건너뜁니다."
+      - "MCP 가 없는 앱이라 게이트웨이에는 올리지 않습니다. update-all 은 설치된 박스에서만 헬스(루프백 8743)를 봅니다."
+      - "/thermalforge/ 로 올리고 내려받는 큰 파일은 nginx 임시 디스크에 쌓지 않고 흘립니다(gen-nginx-conf.sh 의 큰 파일 묶음)."
+  - date: 2026-12-25
     title: DynaForge — 배터리 phase 2 덱이 부푼 뒤에 눌립니다
     tag: 배포
     items:

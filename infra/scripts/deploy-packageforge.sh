@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# PackageForge(기본)나 InterconnectForge를 처음 가져오거나 main의 검증된 전진 갱신 후 앱에 Drive 전환을 맡긴다.
+# PackageForge(기본), InterconnectForge, ThermalForge 가운데 하나를 처음 가져오거나 main의 검증된 전진 갱신 후 앱에 Drive 전환을 맡긴다.
 set -euo pipefail
 app="${1:-PackageForge}"
 case "$app" in
   PackageForge)      on="${PACKAGEFORGE_ENABLED:-1}";      repo="${PF_DIR:-}";  url="${PF_GIT_URL:-}" ;;
   InterconnectForge) on="${INTERCONNECTFORGE_ENABLED:-1}"; repo="${ICF_DIR:-}"; url="${ICF_GIT_URL:-}" ;;
+  ThermalForge)      on="${THERMALFORGE_ENABLED:-1}";      repo="${TF_DIR:-}";  url="${TF_GIT_URL:-}" ;;
   *) echo "모르는 앱입니다: $app" >&2; exit 2 ;;
 esac
 [[ "${NO_RESTART:-0}" != 1 && "$on" != 0 ]] || exit 0

@@ -28,8 +28,9 @@ KOOR_DIR="$(find_repo "${KOOR_DIR:-}" KooRemapper)"
 PM_DIR="$(find_repo "${PM_DIR:-}" PartManager)"
 PF_DIR="$(find_repo "${PF_DIR:-}" PackageForge)"
 ICF_DIR="$(find_repo "${ICF_DIR:-}" InterconnectForge)"
+TF_DIR="$(find_repo "${TF_DIR:-}" ThermalForge)"
 STE_DIR="$(find_repo "${STE_DIR:-}" SmartTwinExplorer)"
-WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge}"
+WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge thermalforge}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m\n' "$*"; }
 
@@ -168,6 +169,26 @@ if want interconnectforge; then
       bash deploy/hwax/build-to-drive.sh )
   else
     echo "  ○ InterconnectForge 빌드 생략 — InterconnectForge 리포와 deploy/hwax/build-to-drive.sh 확인(ICF_DIR)"
+    [ "$#" = 0 ] || exit 1
+  fi
+fi
+
+if want thermalforge; then
+  if [ "${THERMALFORGE_ENABLED:-}" = 0 ]; then
+    echo "  ○ ThermalForge 빌드 생략 — THERMALFORGE_ENABLED=0"
+  elif [ -n "$TF_DIR" ] && [ -f "$TF_DIR/deploy/hwax/build-to-drive.sh" ]; then
+    hr "ThermalForge — 화면과 실행 이미지 → Drive"
+    ( # 앱이 배포 경로를 정한다. 포털에서는 원격 별칭만 읽는다.
+      if [ -z "${RCLONE_REMOTE:-}" ] && [ -r "$PORTAL_DIR/infra/.env" ]; then
+        RCLONE_REMOTE="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?HWAX_DRIVE_REMOTE=[[:space:]]*//p' "$PORTAL_DIR/infra/.env" |
+          tail -1 | cut -s -d: -f1 | tr -d "\"'")"
+        export RCLONE_REMOTE
+      fi
+      export PATH="$PATH:$PORTAL_DIR/infra/bin"
+      cd "$TF_DIR"
+      bash deploy/hwax/build-to-drive.sh )
+  else
+    echo "  ○ ThermalForge 빌드 생략 — ThermalForge 리포와 deploy/hwax/build-to-drive.sh 확인(TF_DIR)"
     [ "$#" = 0 ] || exit 1
   fi
 fi
