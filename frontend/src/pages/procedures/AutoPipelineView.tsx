@@ -131,13 +131,13 @@ const FOLLOW_LOCAL = ['no_deck', 'main_deck_ambiguous', 'draft_session', 'carryo
 const FOLLOW_WATCH: Record<string, string> = { W1: '덱 미리 등록', W2: '새 세션 짓기' };
 const FOLLOW_MODE: Record<string, string> = { off: '꺼짐', shadow: '그림자(쓰기 0)', click: '한 번 눌러', auto: '자동' };
 const FOLLOW_PAGE = 20;
-/** W2 줄에 덧붙이는 말 — 새 세션 id 와, 사람이 볼 것(계획의 볼 것 · 물려받지 않은 새 파트의 접촉). */
+/** W2 줄에 덧붙이는 말 — 새 세션 id 와, 사람이 볼 것(계획의 볼 것 · 물려받지 않은 새 파트의 접촉 · 초기 속도). */
 function followNotes(r: FollowRow): string[] {
   const out: string[] = [];
   if (r.superseded_by) return [`이 초안 대신 새 세션 ${r.superseded_by} 가 섰다`];
   if (r.reason) out.push(FOLLOW_REASON[r.reason] ?? r.reason);
   if (r.derived_session) out.push(`새 세션 ${r.derived_session}`);
-  if (r.derived_session && r.extra?.new_parts) out.push(`새 파트 ${r.extra.new_parts}개 — 접촉은 사람이 확인한다`);
+  if (r.derived_session && r.extra?.new_parts) out.push(`새 파트 ${r.extra.new_parts}개 — 접촉과 초기 속도는 사람이 확인한다`);
   if (r.derived_session && r.extra?.left_out) {
     const n = r.extra.left_out;
     const { left_out_names: names = [], left_out_open: undecided = n, left_out_proposed: proposed = 0 } = r.extra;
