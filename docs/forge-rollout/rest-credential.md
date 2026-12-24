@@ -28,7 +28,7 @@ Authorization: Bearer <받은 그대로>
 
 권한은 토큰에 박힌 값이 아니라 지금의 포털 권한이다. 토큰을 폐기하거나 권한을 거두면 다음 요청부터 막힌다. 그래서 답을 기억해 두지 않고 요청마다 묻는다.
 
-문지기에 넣을 코드다. `X-Forwarded-Prefix`와 `/mcp` 검사 **뒤**, 쿠키 검사 **앞**에 둔다.
+문지기에 넣을 코드다.
 
 ```python
 async def by_token(request):
@@ -52,16 +52,21 @@ async def by_token(request):
     via.set("토큰")
 
 
-# 문지기 안
-if headers.get("authorization", "")[:7].lower() == "bearer ":
-    refused = await by_token(request)
+async def guard(request, call_next):
+    refused = await refuse(request)    # 지금 문지기의 모든 검사. 거절이면 응답, 괜찮으면 None
     if refused is None:
         return await call_next(request)
     async for _ in request.stream():   # 받다 말고 끊으면 nginx가 거절을 502로 바꾼다
         pass
     return refused
+
+
+# refuse 안 — X-Forwarded-Prefix와 /mcp 검사 뒤, 쿠키 검사 앞
+if headers.get("authorization", "")[:7].lower() == "bearer ":
+    return await by_token(request)
 ```
 
+- **거절할 때는 언제나 본문을 끝까지 받고 버린다**(고친 날 2026-12-25). 토큰 거절만이 아니라 로그인 만료 · CSRF · 권한 없음 · 크기 초과가 모두 그렇다. BatteryForge가 nginx와 300 MB 본문으로 재 보니, 받다 말고 끊은 거절은 전부 502가 되어 화면이 로그인 만료를 알 수 없었다. 본보기는 MagneticsForge `server/gateway.py`의 `portal_guard`와 `server/files.py`다.
 - `Bearer`가 있으면 쿠키와 CSRF는 보지 않는다. 둘 다 온 요청도 토큰으로만 판단한다.
 - 이 길로 온 사람은 화면에서와 **같은 권한**을 갖는다. 관리자 이메일이면 관리자, 아니면 자기 것만이다.
 - 포털 길로 들어온 `x-hwax-user`는 누구나 적을 수 있는 머리다. 읽지 않는다.
@@ -137,4 +142,4 @@ async def run(function, *args):
 4. 포털 길의 `x-hwax-user` — 무시된다.
 5. MCP에 `x-hwax-user`가 있을 때 — 그 사람과 「AI」로 남는다. 없을 때 — 읽기만 된다.
 
-예시 코드는 `mcp` 1.27.2 · `fastapi` 0.121.3의 작은 앱으로 돌려 봤다. 쓰기 · 읽기 전용 · 틀린 토큰, 위조한 머리, MCP 신원이 있을 때와 없을 때다. nginx를 거친 큰 본문의 거절(3번)은 돌려 보지 않았으니 앱에서 본다.
+예시 코드는 `mcp` 1.27.2 · `fastapi` 0.121.3의 작은 앱으로 돌려 봤다. 쓰기 · 읽기 전용 · 틀린 토큰, 위조한 머리, MCP 신원이 있을 때와 없을 때다. nginx를 거친 큰 본문의 거절(3번)은 BatteryForge가 돌려 봤다.
