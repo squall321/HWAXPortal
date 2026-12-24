@@ -199,7 +199,7 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   - 꼴 둘 — ① multipart(`plan` · `files[]` · `linked_cad` JSON 글 · `dev_rev` · `name` · `rebind` · `rebind_tol` · `shared_nodes` · `new_part_contacts`) ② JSON `{bundle_session_id, bundle_file_ids, …}` —
     묶음이 이미 올라간 세션 파일을 id 로 가리킨다. MCP 도구는 ②다. 게이트웨이 `artifact_to_dynaforge_session` 의 답이 `file_ids` 와 다음 부름(`next`)을 ② 꼴로 낸다(`ce869c2`).
   - 허락 — 앞 세션의 주인, 그리고 서비스 계정은 앞 세션이 StepForge 에 묶였을 때만. 그 밖에는 404.
-  - 멱등 — 열쇠는 (앞 세션, plan.json sha256, 옵션 넷 — 12-22 판부터 `new_part_contacts` 도)이다. 안 준 옵션은 기본값과 같은 열쇠다. 같으면 201 대신 200 · `created: false` 로 처음 세션을 돌려준다. **적용이 실패한 파생도 그 세션을 돌려주므로**
+  - 멱등 — 열쇠는 (앞 세션, plan.json sha256, 옵션 다섯 — 12-22 판부터 `new_part_contacts` · 12-24 판부터 `new_part_velocity` 도)이다. 안 준 옵션은 기본값과 같은 열쇠다. 같으면 201 대신 200 · `created: false` 로 처음 세션을 돌려준다. **적용이 실패한 파생도 그 세션을 돌려주므로**
     허브는 `created` 가 아니라 `job_state` · 계보의 상태로 성패를 읽는다.
   - 거절 낱말 — `plan_unreadable` · `bundle_mismatch` · `bad_args` · `bad_dev_rev` · `bad_linked_cad` · `deck_include`(판 1 계획 + 인클루드 덱) · `deck_not_found` ·
     `include_not_found` · `too_large`(413 — 넘은 파일 목록) · `not_found`.
@@ -207,28 +207,30 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 
 ## 6. 재결속 정책 — DynaForge
 
-`apply_carryover_plan` 에 옵션 셋을 더한다(DF-RL2 둘 · DF-RL3 (e) 하나). 기본값은 지금 동작 그대로다(11-07 사용자 결정 — 거절하고 목록). 자동 사슬만 `geometric` 을 켠다. v1.8 — 앞의 둘은 12-20 판 · `new_part_contacts` 는 12-22 판에 착지했다.
+`apply_carryover_plan` 에 옵션 넷을 더한다(DF-RL2 둘 · DF-RL3 (e) 하나 · 12-24 판 하나). 기본값은 지금 동작 그대로다(11-07 사용자 결정 — 거절하고 목록). 자동 사슬만 `geometric` 을 켠다. v1.8 — 앞의 둘은 12-20 판 · `new_part_contacts` 는 12-22 판, `new_part_velocity` 는 12-24 판에 착지했다.
 
 | 옵션 | 값 | 뜻 |
 |---|---|---|
 | `rebind` | `refuse`(기본) \| `geometric` | `geometric` — 바꿔 넣거나 지우는 PID 를 가리키는 세트 · 접촉 · 구속 · 하중 · 출력을 **자리로** 다시 잇는다. 세트(세그먼트 · 요소)는 **영역 덮기** — 옛 멤버가 덮던 겉면 · 부피 안에 중심이 드는 새 멤버를 모두(개수가 바뀐다 · 겉면 투영 · 중심 거리 ≤ max(0.05 mm, 새 변 길이 p50 × 0.1) · 법선 45° 안). 절점 하나를 가리키는 카드(SPC · CNRB 대표 절점 · 이력 절점)는 새 변 길이 p50 × 1.0 안의 가장 가까운 새 절점 하나. `rebind_tol` 은 **두 기본 거리에 함께 곱하는 배수**(> 0 · 1 이 기본 — mm 값이 아니다 · v1.8 바로잡음)이고 넘은 줄만 거절하고 목록. 새로 지은 요소의 `*INITIAL_STRESS_*` 는 geometric 에서도 거절 · 목록 |
 | `shared_nodes` | `refuse`(기본) \| `follow` | `follow` — transform · morph 줄에서 나눠 쓴 절점을 움직이는 쪽으로 옮기고 이웃 요소에 품질 관문(새로 뒤집힘 · `min_ratio` < 0.2 — 모서리 사면체 부피의 뒤 ÷ 앞 최솟값 · v1.8. 하나라도 걸리면 그 줄을 거절한다). remesh · delete 줄은 여전히 거절. `tie` 는 조사 뒤(P3 이후)로 미룬다 |
 | `new_part_contacts` | `report`(기본) \| `inherit` | 새 파트(`added[]`)가 어느 접촉에도 안 든 채 들어가는 것을 다룬다. `report` 는 덱을 그대로 두고 물려받을 수 있는 접촉과 사람이 볼 것을 적기만 한다. `inherit` 는 닮은 옛 파트(계획 `added[].suggestion.deck_pid`)의 접촉을 새 파트에 물려준다. **닮은 옛 파트는 후보라 자동 사슬은 `inherit` 를 켜지 않는다** — 사람이 고른 뒤에만 켠다 |
+| `new_part_velocity` | `report`(기본) \| `inherit` | 새 파트가 초기 속도 카드에 들지 않으면 낙하 해석에서 그 파트만 멈춘 채 풀린다. `report` 는 경고(`new_part_no_initial_velocity`)만 한다. `inherit` 는 **맞닿은 이웃 파트**(닮은 옛 파트가 아니다)의 초기 속도를 새 카드로 건다. 이웃들의 속도가 다르거나 모르면 걸지 않고 까닭을 적는다. 자동 사슬은 이것도 켜지 않는다 — 넘긴 답과 표에서 「새 파트의 접촉과 초기 속도는 사람이 확인」 이라고 말한다 |
 
 보고에는 엔티티마다 옮긴 거리 · 못 이은 것 · 쓴 정책을 싣는다. 근거 실측(DynaForge) — 이월 예제의 다시 지은 파트에서 가장 가까운 새 절점 p95 0.42 ~ 0.69 mm(변의
 0.6 ~ 0.7 배) · 겉면 투영 p50 0(형상이 바뀐 자리 1 ~ 12 % 만 0.05 mm 초과).
 
 - **새 파트의 접촉 보고**(DynaForge 12-22 판 · 정본은 그쪽 설명서 §52.11) — `added[].contacts{like_pid, distance, covered_by_all, inherited[], inheritable[], review[{what, id, line, file,
   other, keyword, why}]}`. `report` 이거나 계획이 거절되면 `inherited` 가 비고 목록이 `inheritable` 에 있다. 조각이 없는 새 파트 줄에는 칸이 없다. 쓴 값은 `policy.new_part_contacts` 다.
-  - **조각이 없는 새 파트**(계획 `added[].fragment: null` — 닮은 옛 파트가 덱에 없음 · 지워짐 · 대응을 못 가름)는 덱에 들지 않는다. 보고의 그 줄은 `result: skipped` 이고 거절로 세지 않는다. 상태는 지금 판에서 `final` 이고, DynaForge 다음 판부터는 `draft` 다 — 그런 줄이 모두 앞 덱이 지운 꼴(`suggestion.removed_in_deck`)일 때만 `final` 이고 수는 `summary.left_out` 이다(그쪽 12-23 결정 · 통합 가지 `6ab28b8b`). 까닭은
+  - **조각이 없는 새 파트**(계획 `added[].fragment: null` — 닮은 옛 파트가 덱에 없음 · 지워짐 · 대응을 못 가름)는 덱에 들지 않는다. 보고의 그 줄은 `result: skipped` 이고 거절로 세지 않는다. 상태는 DynaForge 12-24 판(`2c5e0b45`)부터 `draft` 다(앞 판은 `final`) — 그런 줄이 모두 앞 덱이 지운 꼴(`suggestion.removed_in_deck`)일 때만 `final` 이고 수는 `summary.left_out` 이다(그쪽 12-23 결정 · `6ab28b8b`). 까닭은
     계획 `added[].why`, 앞 덱이 지운 꼴인지는 `added[].suggestion.removed_in_deck` 이다. 허브의 답은 `new_parts`(넣은 수)와 `left_out` · `left_out_parts[{name, why}]` 로 가른다(RL-D43).
   - **빼기로 정한 새 파트**(StepForge 확정 12-24 · 짓는 중) — 계획 `added[].suggestion.decided = {"action": "leave_out", "by": "human" | "llm" | "rule", "reason"}`, `fragment` 는 null 그대로이고 계획 판은 올리지 않는다. 거는 길은 `resolve_carryover_review` 에 PID 대신
     `path`(그 줄의 `added[].path`)와 `leave_out` 이다. **`suggestion` 안에 둔다** — DynaForge 의
-    계획 읽기는 `added[]` 줄의 모르는 칸을 거절해 계획 전체가 서지 않는다. DynaForge 가 확정으로 세는 것은 `by: human` 뿐이고 나머지는 `draft` 로 남는다(통합 가지에 지음). `left_out` 수에는 모두 든다.
+    계획 읽기는 `added[]` 줄의 모르는 칸을 거절해 계획 전체가 서지 않는다. DynaForge 가 확정으로 세는 것은 `by: human` 뿐이고 나머지는 `draft` 로 남는다(12-24 판). `left_out` 수에는 모두 든다.
     허브의 답은 `left_out_open`(사람이 아직 정해야 하는 수) · `left_out_proposed`(LLM · 규칙이 빼자고 한 수)를 더하고, `left_out_parts` 의 줄에 `by`(`human` · `deck` · `llm` · `rule`)를 단다 — 정할 줄이 먼저다(게이트웨이 `28d7f94`).
   - 파생 요약과 `session_lineage` 에는 새 파트가 있을 때 `contacts{inherited, review}` 수만 있다. **`report` 에서는 `inherited` 가 늘 0 이라, 물려받을 수 있는 접촉이 있는지는 보고 JSON 의
     `inheritable` 로만 안다.** 요약이 글자 상한을 넘으면 이 칸이 먼저 빠진다(`truncated`).
   - `review` 에는 접촉 밖의 것도 든다 — 닮은 옛 파트가 든 초기 속도 · 중력 · 구속 카드에 새 파트가 빠졌으면 `missing_in_card` 다. 낙하 덱이면 새 파트만 멈춰 있을 수 있다.
+  - `new_part_velocity` 를 `inherit` 로 주면 보고에 `added[].velocity{inherited, from[], keyword, set, why}` 와 `policy.new_part_velocity` 가 붙는다. `report` 면 `velocity` 칸이 없고 요약 `warnings` 의 `new_part_no_initial_velocity` 로 안다.
 
 ## 7. 설계 변수 · 후보 · 평가 — 세 앱이 같은 꼴
 
@@ -540,3 +542,5 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   의 `lineage.kind`(`carryover` · `variant`) · §10 평가기 `ready_deck_kcr` 와 `study deck`(v146 부터) · 덱을 짓는 로그인 노드의 KooRemapper(v146 이 푼다).
 - v1.8 덧붙임(2026-12-24 세 번째) — 연구가 읽을 덱 · 모프 기저를 클러스터에 넣는 허브 도구(RL-D46): §10. 청한 것 — SmartTwinMCP 의 `folder` 칸과 도구 `study_deck`.
 - v1.8 덧붙임(2026-12-24 네 번째) — 전처리 Pre v146 배포(dev 헤드 · Drive): §10 로그인 노드의 `study_tick` 과 `ready_deck_kcr` 가 이 판부터 된다. 운영 설치는 사람 몫(RL-D47).
+- v1.8 덧붙임(2026-12-24 다섯 번째) — DynaForge 12-24 판(`dist-20261224-074051Z` · 코드 `2c5e0b45` · 바이너리 `cf8ec376`) 착지: §5 멱등 열쇠의 옵션 다섯 · §6 `new_part_velocity` 와 `added[].velocity` · 넣지 않은 새 파트는 이 판부터 `draft` ·
+  `auto_changes` 의 `ready.main_deck` · `lineage.kind`(RL-D48).

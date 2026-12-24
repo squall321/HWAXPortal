@@ -80,17 +80,17 @@
   - [x] W1 그림자 미리 지음(12-12 · 사용자 결정 「그림자만 미리 짓기」) — 포털 `revision.py` · 엔진 `_follow_tick`(따로 둔 커서 `follow:<백엔드>`) · 원장
         `revision_follow` · 창구 `GET /autopipe-api/revision-follow` · 화면 「개정 따라가기」 · 스위치 `AUTO_PIPELINE_REVISION_FOLLOW`(off 기본) · 검증기가 `links` ·
         입력 `name` 을 남김(자동 파이프라인 계약 v1.3) · 시험 15 · 변이 21 붉음(RL-D22 · AP-34)
-    - [x] 덱이 여럿인 세션의 주 덱 — DynaForge `ready.main_deck` 을 읽어 그 덱을 등록(12-24 · RL-D45 · 그쪽 다음 판부터)
+    - [x] 덱이 여럿인 세션의 주 덱 — DynaForge `ready.main_deck` 을 읽어 그 덱을 등록(12-24 · RL-D45 · 그쪽 12-24 판부터)
     - [ ] cae00 에서 그림자로 켜 묶인 세션 수 · `main_deck_ambiguous` 수 보기(엔진 `AUTO_PIPELINE_ENABLED` 도 켜야 한다 — 박스 결정)
   - [x] 단계 짓기 — 앱 창구가 정해진 뒤(W1 · W2 모두 12-23). 정해진 것(12-12): StepForge 덱 등록 REST(사람 · 서비스 단언) · 이월 상태 `auto_changes.carryover` · DynaForge `links.step_forge` ·
         `deck_ready`(이미 있다). 남은 것: DynaForge 파생 연산 경로 · 서비스 계정 허락(파생 + **W1 덱 내려받기** — 12-12 더 청함) · 멱등 · 착지 값
   - 12-16 DynaForge 답 — 이름 확정(`derive_session_from_carryover` `POST /sessions/{id}/derive` · `session_lineage` · `deck_variants` · `promote_variant` ·
     `report_hotspots(view="contract")` — 앞 넷은 짓기 전) · 간격 목표 · 맞대기는 `deck_variants` 첫 판에(칸 꼴은 지을 때) → 계약 v1.7(RL-D28)
   - [x] 막던 것 풀림(12-22) — DynaForge 12-20 판이 파생 연산 · 멱등 · 서비스 신원의 묶인 세션 파일 읽기를 냈다 → 계약 v1.8 §5(RL-D29)
-  - [x] W1 앞의 막힘 — 세션 주인을 서비스 신원으로 아는 길 · DynaForge 가 지음(12-22 main `832db514` · 배포 전)(RL-D31)
+  - [x] W1 앞의 막힘 — 세션 주인을 서비스 신원으로 아는 길 · DynaForge 가 지음(12-22 main `832db514` · 12-22 판에 배포)(RL-D31)
   - [x] 주인 확인 걸음 — 받기 전과 넣기 바로 앞에 두 번 · 결과 낱말만 원장에 · 모르면 막음(12-23 · RL-D31 · RL-D37)
   - [x] 비공개 세션의 덱을 저절로 등록할지 — 사용자 결정 12-22 「비공개는 빼기」(RL-D32)
-  - [x] DynaForge 주인 읽기에 공개 범위 칸 `visibility` — 지음(그쪽 가지 `integrate-1219` `13fa4e30` · main · 배포는 다음 판)(RL-D32)
+  - [x] DynaForge 주인 읽기에 공개 범위 칸 `visibility` — 지음(그쪽 `13fa4e30` · 12-22 판에 배포)(RL-D32)
   - [x] DynaForge 새 파트 접촉 칸(`added[].contacts` · `policy.new_part_contacts`) — 계약 §6(12-23). 자동 사슬은 `inherit` 를 켜지 않는다(RL-D34)
   - [x] 팀 · 부서 공개 세션을 저절로 등록할지 — 사용자 결정 12-23 「전사 공개만」(RL-D37)
   - [x] W1 실제 등록(서비스 신원 — DynaForge 내려받기 → StepForge 덱 등록 · click · auto · 기본 꺼짐)(12-23 · RL-D37)
@@ -109,9 +109,10 @@
   - [x] 에이전트 서버 확인 카드에 도구 둘과 `study_tick`(진행 보기는 카드 없음)(12-23 · `a5310f7`)
   - [x] dev 에서 합성 데이터로 한 바퀴 — 앱 셋의 사본을 이어 후보 셋 36초 · 스물 187초 · 연구(CAD 치수 + 덱 변수) · 고른 해 확인 · 개정 따라가기까지. 해석 제출만 흉내(12-24 · RL-D43 · 게이트웨이 `d4d8906` · `1604066`)
   - [ ] 실물은 cae00 — 등록된 실제 덱과 전각도 해석으로
-  - [x] DynaForge 답 — 넣지 않은 새 파트가 있는 파생을 `draft` 로 봄(`removed_in_deck` 만이면 `final`) · `left_out` · `lineage.kind`(12-24 — 그쪽 통합 가지 `6ab28b8b`)
+  - [x] DynaForge 답 — 넣지 않은 새 파트가 있는 파생을 `draft` 로 봄(`removed_in_deck` 만이면 `final`) · `left_out` · `lineage.kind`(12-24 — 그쪽 `6ab28b8b` · 12-24 판에 배포)
     - [x] 포털이 `kind` 를 읽음 · 표의 글을 초안 / 확정으로 가름 · 새 세션이 이은 옛 초안을 흐리게(12-24 · RL-D44)
-    - [ ] 그 판이 Drive 에 오르면 받은 편지함 2026-12-23 과 계약을 그 판으로
+    - [x] 그 판이 Drive 에 올라 받은 편지함 2026-12-23 과 계약을 그 판으로(12-24 · `dist-20261224-074051Z` · RL-D48)
+    - [x] 새 파트의 초기 속도도 사람이 볼 것으로 — 표와 설계 사슬의 답(12-24 · RL-D48)
   - [x] 확인 길 — 다시 지은 덱이 연구가 푼 덱과 같은지 견주고, 같으면 해석을 다시 권하지 않음(12-24 · RL-D44)
   - [x] 새 파트를 빼는 결정 `suggestion.decided` — 허브 쪽 셈과 표(12-24 · 게이트웨이 `28d7f94`)
     - [ ] StepForge 가 지은 판으로 한 번 이어 보기 · 「개정 이월」 목적 묶음에 `leave_out` 걸음

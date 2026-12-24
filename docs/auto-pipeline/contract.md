@@ -75,7 +75,7 @@
     review 를 남겼으면(초안 — `derived_from.state = draft`) 거짓, 그 밖(파생이 아닌 세션 · 파생 final)은 늘 참이다 — **칸을 비우지 않는다**(규칙이 이 키를 적었는데 칸이 없으면
     위 닫힌 쪽 규칙대로 모든 세션이 막힌다). 초안을 기다릴 규칙은 `ready_when` 에 `kooremapper_mcp.final` 을 적고, 적지 않은 규칙은 초안에도 돈다 — 돌릴지는 규칙(포털)이
     정한다. 앱 이름은 게이트웨이 백엔드 키에서 `heax-` 를 뗀 것이다(DynaForge 는 `kooremapper_mcp` · StepForge 는 `step_forge`).
-  - **v1.5 — DynaForge `main_deck`**(선택 칸 · 그쪽 `4b21f04e` · 배포 전) — 이 칸만 값이 참 · 거짓이 아니라 **파일 이름**이다. 다른 입력 덱이 `*INCLUDE` 로(여러 겹이어도) 부르지
+  - **v1.5 — DynaForge `main_deck`**(선택 칸 · DynaForge 12-24 판 `2c5e0b45` 부터) — 이 칸만 값이 참 · 거짓이 아니라 **파일 이름**이다. 다른 입력 덱이 `*INCLUDE` 로(여러 겹이어도) 부르지
     않는 덱이 딱 하나일 때만 있고, 둘 이상이거나 못 정하면 칸이 없다(null 이 아니다). `deck_ready` 의 뜻(덱 꼴 입력이 정확히 하나)은 그대로라, 덱이 여럿인 세션은 `deck_ready` 가 거짓인 채
     `main_deck` 만 나온다. 포털은 이름을 항목의 `main_deck` 으로 남겨 개정 따라가기 W1 이 등록할 덱을 고르는 데만 쓴다. **해석 규칙은 그대로 `deck_ready` 를 본다** — DynaForge
     `auto_check` 가 덱이 하나이고 `*INCLUDE` 가 없는 세션만 받는다(stcx 가 덱 파일 하나만 받는다).
