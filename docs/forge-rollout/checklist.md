@@ -16,7 +16,7 @@
 - [x] 게이트웨이가 다섯 포지의 MCP 호출에 부른 사람을 싣는다
 - [x] 예시 문지기 · 도구 코드를 임시 포털과 작은 앱으로 돌려 봄
 - [ ] 다섯 앱이 받아 넣음 — 각 세션
-- [ ] 앱이 정한 올리기 길을 게이트웨이 `ingest_routes.json` 에 — BatteryForge · MagneticsForge 실음, Package · Interconnect · Thermal 은 답을 기다림
+- [ ] 앱이 정한 올리기 길을 게이트웨이 `ingest_routes.json` 에 — BatteryForge · MagneticsForge · InterconnectForge(그쪽 `1d6ac77`) 실음, Package · Thermal 은 답을 기다림
 - [ ] ThermalForge MCP 가 서면 update-all 의 기대 목록에
 
 ## 새 포지 배선 대조 — 12-25 첫 게시. 하루 더 개발한 뒤 다시 본다(FR-11)
