@@ -42,3 +42,13 @@ def pat_principal(claims: dict) -> Principal:
         display_name=claims.get("name") or claims.get("email") or claims["sub"],
         groups=list(claims.get("groups") or []),
     )
+
+
+def is_read_only(claims: dict) -> bool:
+    """읽기 전용 PAT 인가 — scopes 에 read 가 있고 write 가 없을 때만. 게이트웨이 `rest_proxy.is_read_only` 와 같은 규칙이다
+    (칸이 없는 옛 PAT 과 챗 · 절차 PAT 의 `["chat"]` 은 읽기 전용이 아니다)."""
+    raw = claims.get("scopes")
+    if not isinstance(raw, list):
+        return False
+    scopes = {str(x).strip().lower() for x in raw}
+    return "read" in scopes and "write" not in scopes

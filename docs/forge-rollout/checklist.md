@@ -11,7 +11,15 @@
 ## 게이트웨이
 - [x] 새 포지의 이름표 · 설명 · 도구 영역
 
-## 새 포지 배선 대조
+## AI · 스크립트의 자격(rest-credential.md)
+- [x] 포털 `GET /systems/<id>/access` — 토큰 주인 · 권한 · 읽기 전용
+- [x] 게이트웨이가 다섯 포지의 MCP 호출에 부른 사람을 싣는다
+- [x] 예시 문지기 · 도구 코드를 임시 포털과 작은 앱으로 돌려 봄
+- [ ] 다섯 앱이 받아 넣음 — 각 세션
+- [ ] 앱이 정한 올리기 길을 게이트웨이 `ingest_routes.json` 에
+- [ ] ThermalForge MCP 가 서면 update-all 의 기대 목록에
+
+## 새 포지 배선 대조 — 12-25 첫 게시. 하루 더 개발한 뒤 다시 본다(FR-11)
 - [x] PackageForge — git · Drive 게시본 같음(`4f046bf`), 포털 main 에 있음
 - [x] InterconnectForge — git · Drive 게시본 같음(`3235a93`), 포털 main 에 있음(`8e7190aa`)
 - [x] ThermalForge — git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`), MCP 없음
