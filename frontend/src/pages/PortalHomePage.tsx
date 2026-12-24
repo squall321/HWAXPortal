@@ -18,7 +18,7 @@ export default function PortalHomePage() {
   const [toast, setToast] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<string>('전체');
-  // HEAX 허브 앱(게이트웨이 앱 목록) — MaterialTwin · StepForge 같은 허브 앱은 'HEAX Hub' 타일 안에 있어 타일 검색에 안 걸렸다
+  // HEAX 허브 앱(게이트웨이 앱 목록) — MaterialTwin · Laminate Analyzer 같은 허브 앱은 'HEAX Hub' 타일 안에 있어 타일 검색에 안 걸렸다
   // (10-18 「MaterialTwin 이 연결 해제되었나」 문의 — 수정 제안서 F4). 검색어를 칠 때 한 번만 부른다(첫 화면마다 게이트웨이를 부르지 않게).
   const [hubApps, setHubApps] = useState<HubApp[] | null>(null);
   const [hubErr, setHubErr] = useState(false);
@@ -64,7 +64,7 @@ export default function PortalHomePage() {
       .then((r) => setHubApps(r.apps))
       .catch(() => setHubErr(true));
   }, [q, hubApps, hubErr]);
-  const hubShown = hubMatches(hubApps ?? [], new Set((systems ?? []).map((s) => s.id)), q);
+  const hubShown = hubMatches(hubApps ?? [], new Set((systems ?? []).flatMap((s) => [s.id, s.name])), q);
   const openHub = (slug: string) => {
     noteTileOpen('heax-hub');
     window.open(`/heax-hub/apps/${encodeURIComponent(slug)}`, '_blank', 'noopener');

@@ -112,6 +112,59 @@ function Glyph({ id }: { id: string }) {
           <rect x="27" y="24" width="15" height="8" rx="4" />
         </g>
       );
+    case 'stepforge': // 등각 상자(STEP 솔리드)
+      return (
+        <g {...stroke}>
+          <path d="M28 15l11 6.3v13.4L28 41l-11-6.3V21.3z" />
+          <path d="M17.3 21.5 28 27.7l10.7-6.2M28 27.7V41" />
+        </g>
+      );
+    case 'dynaforge': // 요소망 + 바닥에 떨어지는 방향
+      return (
+        <g {...stroke}>
+          <path d="M18 16h20v13H18zM18 22.5h20M24.7 16v13M31.3 16v13" />
+          <path d="M28 33v5M25.5 35.8 28 38.3l2.5-2.5M17 41.5h22" />
+        </g>
+      );
+    case 'packageforge': // 반도체 패키지 — 몸체와 볼
+      return (
+        <g {...stroke}>
+          <path d="M22 17h12v7H22zM16 24h24v7H16z" />
+          <circle cx="20" cy="36" r="2" />
+          <circle cx="28" cy="36" r="2" />
+          <circle cx="36" cy="36" r="2" />
+        </g>
+      );
+    case 'interconnectforge': // 굽은 FPCB 와 양 끝 커넥터
+      return (
+        <g {...stroke}>
+          <rect x="14" y="16" width="8" height="7" rx="1.5" />
+          <rect x="34" y="33" width="8" height="7" rx="1.5" />
+          <path d="M22 19.5h9a4.5 4.5 0 0 1 0 9h-6a4 4 0 0 0 0 8h9" />
+        </g>
+      );
+    case 'thermalforge': // 방열판 위로 빠지는 열
+      return (
+        <g {...stroke}>
+          <path d="M16 39h24M16 34h24v5H16zM20 34v-5M28 34v-5M36 34v-5" />
+          <path d="M22 24c-2-2 2-4 0-7M28 24c-2-2 2-4 0-7M34 24c-2-2 2-4 0-7" opacity="0.7" />
+        </g>
+      );
+    case 'magneticsforge': // 감은 코일
+      return (
+        <g {...stroke}>
+          <rect x="15" y="15" width="26" height="26" rx="8" />
+          <rect x="20" y="20" width="16" height="16" rx="5" />
+          <rect x="25" y="25" width="6" height="6" rx="2" />
+        </g>
+      );
+    case 'batteryforge': // 배터리 셀
+      return (
+        <g {...stroke}>
+          <path d="M20 19h16a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H20a2 2 0 0 1-2-2V21a2 2 0 0 1 2-2ZM24 15v4M32 15v4" />
+          <path d="M23 26h10M23 31h10M23 36h10" opacity="0.55" />
+        </g>
+      );
     default:
       return <circle cx="28" cy="28" r="8" {...stroke} />;
   }

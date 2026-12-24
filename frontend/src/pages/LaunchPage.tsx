@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Page, PageHeader } from '../components/ui/Page';
-import { launchSystem, type HandoffPayload } from '../api/launch.api';
+import { launchSystem, signInForLanding, type HandoffPayload } from '../api/launch.api';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { Spinner } from '../components/common/Spinner';
 
@@ -15,8 +15,11 @@ export default function LaunchPage() {
   useEffect(() => {
     if (!systemId) return;
     launchSystem(systemId)
-      .then((p) => {
-        if (p.mode === 'redirect' && p.url) {
+      .then(async (p) => {
+        if (p.landing) {
+          await signInForLanding(p);
+          window.location.replace(p.landing);
+        } else if (p.mode === 'redirect' && p.url) {
           // Token in the query string — navigate straight to the downstream system.
           window.location.assign(p.url);
         } else {

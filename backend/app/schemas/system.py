@@ -47,6 +47,15 @@ class LinkedSystem(BaseModel):
     # 진입 토큰에 그 사람의 포털 소속(`affiliation` 클레임)을 싣는다 — 소속 단위로 읽기 범위를 가르는 앱만 켠다(docs/mxwp-wiki MW-D3).
     # 플랫폼 권한(plat:)은 켜지 않아도 이미 `groups` 에 실린다(deps.entitled). 소속은 쓰지 않는 앱에 퍼지지 않게 시스템마다 고른다.
     claims_affiliation: bool = False
+    # 로그인 콜백이 제 첫 화면으로만 보내는 허브 아래의 앱 — 진입을 마친 뒤 새 탭이 갈 같은 출처 경로다(docs/forge-rollout FR-3).
+    # 없으면 종전대로 콜백이 보내는 곳으로 간다.
+    landing: str | None = Field(default=None, pattern=r"^/[A-Za-z0-9][A-Za-z0-9._/-]*$")
+
+    @model_validator(mode="after")
+    def _landing_needs_handoff(self):
+        if self.landing and (self.integration_type != "jwt-handoff" or self.handoff_mode != "auto_post"):
+            raise ValueError(f"{self.id}: landing 은 auto_post 핸드오프 타일에만 쓴다")
+        return self
 
     @model_validator(mode="after")
     def _hide_needs_proxy(self):

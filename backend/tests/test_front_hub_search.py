@@ -44,6 +44,14 @@ def test_쓸_수_없거나_없는_앱_이미_타일인_앱은_뺀다():
     assert _hits(apps, [], "thermal") == [] and _hits(apps, [], "paper") == []
 
 
+def test_타일_id_가_허브_앱_id_와_달라도_같은_앱은_한_번만_나온다():
+    """StepForge(허브 앱 step_forge · 타일 stepforge)와 DynaForge(허브 앱 kooremapper_mcp, 이름 'DynaForge MCP' · 타일 dynaforge)."""
+    apps = [_app("heax-step_forge", "StepForge"), _app("heax-kooremapper_mcp", "DynaForge MCP"), _app("heax-doc_forge", "DocForge")]
+    tiles = ["stepforge", "StepForge", "dynaforge", "DynaForge", "보고서 모음"]
+    assert _hits(apps, tiles, "forge") == ["doc_forge"], "타일이 없는 앱은 남는다"
+    assert _hits(apps, [], "forge") == ["step_forge", "kooremapper_mcp", "doc_forge"], "권한이 없어 타일이 안 보이면 허브 쪽 규칙 그대로"
+
+
 def test_고르면_허브의_그_앱_화면을_연다():
     src = _PAGE.read_text(encoding="utf-8")
     assert "window.open(`/heax-hub/apps/${encodeURIComponent(slug)}`, '_blank', 'noopener')" in src

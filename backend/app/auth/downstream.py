@@ -28,6 +28,7 @@ class HandoffPayload(BaseModel):
     action: str  # downstream URL
     fields: dict[str, str] = {}  # hidden form fields (auto_post)
     url: str | None = None  # full URL incl. token (redirect)
+    landing: str | None = None  # 진입을 마친 뒤 갈 같은 출처 경로(허브 아래 앱 — schemas.system landing)
 
 
 class DownstreamTokenIssuer(Protocol):
@@ -78,7 +79,7 @@ class JwtDownstreamIssuer:
                           affiliation=affiliation if system.claims_affiliation else "")
         if system.handoff_mode == "auto_post":
             return HandoffPayload(
-                mode="auto_post", action=system.url, fields={system.handoff_param: token}
+                mode="auto_post", action=system.url, fields={system.handoff_param: token}, landing=system.landing
             )
         sep = "&" if "?" in system.url else "?"
         url = f"{system.url}{sep}{system.handoff_param}={token}"

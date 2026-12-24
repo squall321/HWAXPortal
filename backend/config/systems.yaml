@@ -192,6 +192,39 @@ systems:
     integration_type: proxy
     sort_order: 55
 
+  # StepForge · DynaForge 는 HEAX 허브 아래의 앱이다 — 진입 토큰은 허브 콜백으로 보내고(리스크 심사 타일과 같다), 로그인이 끝나면
+  # landing 의 앱 화면으로 간다. 허브 콜백은 늘 허브 첫 화면으로 보내서 landing 이 없으면 앱이 아니라 허브가 열린다(docs/forge-rollout FR-3).
+  - id: stepforge
+    name: StepForge
+    tagline: STEP 어셈블리 점검 · 단면 · 해석 모델 내보내기
+    description: >-
+      STEP 어셈블리를 올리면 파트 구조와 파트 사이의 관계(붙음 · 닿음 · 간극 · 겹침)를 찾아 3D 와 단면으로
+      보여 줍니다. 파트별 메시와 LS-DYNA 입력 파일을 만들고, 개정 사이에 무엇이 바뀌었는지 견주며 CAD 수정안을
+      시험합니다.
+    accent: cyan
+    category: Design Automation
+    status: available
+    integration_type: jwt-handoff
+    audience: heax-hub
+    url: /heax-hub/api/v1/auth/portal-callback
+    landing: /apps/step_forge/          # 허브 앱 id — HEAXHub integrations/step_forge
+    sort_order: 56
+
+  - id: dynaforge
+    name: DynaForge
+    tagline: LS-DYNA K파일 전처리 자동화
+    description: >-
+      K파일을 올려 재료 치환, 메시 변환과 다시 메시, 조립, 눌림과 굽힘의 초기응력, 낙하 해석 세팅을 화면에서
+      합니다. 전각도 낙하 결과를 받아 부위별로 보고, CAD 개정이 오면 앞 모델의 설정을 이어받습니다.
+    accent: violet
+    category: Simulation
+    status: available
+    integration_type: jwt-handoff
+    audience: heax-hub
+    url: /heax-hub/api/v1/auth/portal-callback
+    landing: /apps/kooremapper/         # 허브 앱 id 는 옛 이름 그대로다 — HEAXHub integrations/kooremapper
+    sort_order: 57
+
   - id: spdm
     name: SPDM
     tagline: Simulation Process & Data Management

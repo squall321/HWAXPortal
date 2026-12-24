@@ -22,6 +22,20 @@
 
 entries:
   - date: 2026-12-25
+    title: StepForge와 DynaForge를 「앱」 화면에서 바로 엽니다
+    tag: 연결
+    items:
+      - "「앱」 화면에 두 타일이 따로 나옵니다. 전에는 HEAX Hub를 열고 그 안에서 찾아야 했습니다."
+      - "누르면 새 탭에서 허브 로그인을 마친 뒤 그 앱으로 바로 들어갑니다. HEAX Hub를 연 적이 없는 브라우저에서도 같습니다."
+      - "두 앱의 권한이 있는 사람에게만 보입니다. 앱 검색에서 같은 앱이 타일과 허브 앱으로 두 번 나오지 않습니다."
+  - date: 2026-12-25
+    title: 허브 앱 타일의 도착 경로 · 새 포지의 이름표
+    tag: 기술
+    items:
+      - "타일 정의에 landing 칸을 더했습니다. 진입 토큰을 허브 콜백으로 보내는 타일이 로그인 뒤 갈 앱 경로이고, 같은 출처의 경로만 받습니다."
+      - "PackageForge · InterconnectForge · ThermalForge · MagneticsForge · BatteryForge 타일 로고를 넣었습니다."
+      - "게이트웨이의 앱 목록과 도구 검색이 MCP가 있는 새 포지 넷을 제 이름과 설명으로 보여 줍니다. 심의의 도구 영역은 CAD입니다."
+  - date: 2026-12-25
     title: ThermalForge — VC · 그라파이트 · 액상과 고상 TIM · PCM 방열 부품을 등록하고 온도까지 봅니다
     tag: 연결
     items:
