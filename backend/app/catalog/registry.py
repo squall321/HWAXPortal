@@ -10,12 +10,13 @@ load (fail fast); `reload()` re-reads both files without a restart.
 import logging
 import os
 from pathlib import Path
+from typing import get_args
 
 import yaml
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.schemas.system import CatalogFile, LinkedSystem
+from app.schemas.system import Accent, CatalogFile, LinkedSystem
 
 
 log = logging.getLogger(__name__)
@@ -174,6 +175,11 @@ class CatalogRegistry:
                 log.warning("%s 의 '%s' 는 external-url 만 새로 만들 수 있다 — 무시한다(%s)",
                             LOCAL_OVERLAY, unknown, spec.get("integration_type"))
                 continue
+            # 색은 꾸밈이다 — 모르는 이름이라고 타일까지 버리지 않고 기본색으로 싣는다(DropForge 가 blue 로 등록해 타일이 빠졌다, 12-25)
+            if "accent" in spec and spec["accent"] not in get_args(Accent):
+                log.warning("%s 의 '%s' 는 모르는 색을 적었다 — 기본색으로 싣는다(쓸 수 있는 색: %s)",
+                            LOCAL_OVERLAY, unknown, ", ".join(get_args(Accent)))
+                del spec["accent"]
             try:
                 s = LinkedSystem.model_validate(spec)
             except ValidationError as exc:

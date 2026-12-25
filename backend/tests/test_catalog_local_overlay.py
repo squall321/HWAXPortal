@@ -148,13 +148,23 @@ def test_읽지_못할_새_타일은_그것만_버린다(tmp_path, caplog):
     """박스 파일의 틀린 한 줄이 카탈로그 전체를 멈추면 포털이 뜨지 않는다 — 그 타일만 버리고 어느 칸이 틀렸는지 말한다.
     ⚠ 값은 싣지 않는다 — 박스 파일의 주소는 사내 주소다."""
     with caplog.at_level(logging.WARNING):
-        r = _catalog(tmp_path, "box-bad:\n  name: 색이 틀렸다\n  accent: neon\n  url: [\"http://192.0.2.31:9000/\"]\n" + _NEW)
+        r = _catalog(tmp_path, "box-bad:\n  name: 순서가 틀렸다\n  sort_order: 맨앞\n  url: [\"http://192.0.2.31:9000/\"]\n" + _NEW)
     assert r.get("box-bad") is None
     assert r.get("box-lab") is not None and r.get("ext-b").url == "https://b.example", "나머지는 그대로 산다"
     (rec,) = [rec for rec in caplog.records if "box-bad" in rec.getMessage()]
-    assert "accent" in rec.getMessage() and "url" in rec.getMessage()
+    assert "sort_order" in rec.getMessage() and "url" in rec.getMessage()
     logged = caplog.text
     assert "192.0.2.31" not in logged, "틀린 칸의 값이 로그에 실렸다"
+
+
+def test_모르는_색은_기본색으로_싣는다(tmp_path, caplog):
+    """앱이 스스로 등록하는 타일의 색 이름이 포털이 아는 것과 어긋나도 타일은 떠야 한다 — 종전에는 타일이 통째로 빠졌다."""
+    with caplog.at_level(logging.WARNING):
+        r = _catalog(tmp_path, "box-blue:\n  name: 파란 앱\n  accent: blue\n  url: http://192.0.2.32:9000/\n")
+    t = r.get("box-blue")
+    assert (t.accent, t.status) == ("indigo", "available")
+    (rec,) = [rec for rec in caplog.records if "box-blue" in rec.getMessage()]
+    assert "기본색" in rec.getMessage() and "192.0.2.32" not in caplog.text
 
 
 # ── 새 타일과 권한 표 — 박스 파일 둘이 짝이다 ─────────────────────────────────
