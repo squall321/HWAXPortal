@@ -174,6 +174,14 @@ function Glyph({ id }: { id: string }) {
           <circle cx="35" cy="34" r="1.8" />
         </g>
       );
+    case 'dropforge': // 바닥으로 떨어지는 기기
+      return (
+        <g {...stroke}>
+          <rect x="24" y="15" width="10" height="18" rx="2.5" transform="rotate(28 29 24)" />
+          <path d="M16 40h24" />
+          <path d="M18 18v7M22 14v5" opacity="0.55" />
+        </g>
+      );
     default:
       return <circle cx="28" cy="28" r="8" {...stroke} />;
   }

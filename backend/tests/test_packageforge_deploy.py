@@ -23,6 +23,8 @@ FORGES_BY_ID = {
                                     dir="TF_DIR", on="THERMALFORGE_ENABLED", url="TF_GIT_URL"),
     "magneticsforge": SimpleNamespace(id="magneticsforge", name="MagneticsForge", port=8744,
                                       dir="MF_DIR", on="MAGNETICSFORGE_ENABLED", url="MF_GIT_URL"),
+    "dropforge": SimpleNamespace(id="dropforge", name="DropForge", port=8752,
+                                 dir="DF_DIR", on="DROPFORGE_ENABLED", url="DF_GIT_URL"),
 }
 
 

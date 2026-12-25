@@ -6,6 +6,7 @@ case "$app" in
   PackageForge)      on="${PACKAGEFORGE_ENABLED:-1}";      repo="${PF_DIR:-}";  url="${PF_GIT_URL:-}" ;;
   InterconnectForge) on="${INTERCONNECTFORGE_ENABLED:-1}"; repo="${ICF_DIR:-}"; url="${ICF_GIT_URL:-}" ;;
   MagneticsForge)    on="${MAGNETICSFORGE_ENABLED:-1}";    repo="${MF_DIR:-}";  url="${MF_GIT_URL:-}" ;;
+  DropForge)         on="${DROPFORGE_ENABLED:-1}";         repo="${DF_DIR:-}";  url="${DF_GIT_URL:-}" ;;
   ThermalForge)      on="${THERMALFORGE_ENABLED:-1}";      repo="${TF_DIR:-}";  url="${TF_GIT_URL:-}" ;;
   *) echo "모르는 앱입니다: $app" >&2; exit 2 ;;
 esac

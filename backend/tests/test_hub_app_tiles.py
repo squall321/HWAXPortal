@@ -134,7 +134,7 @@ def test_포지마다_제_로고가_있다(tmp_path):
         "const { renderToStaticMarkup } = require('react-dom/server');\nconst { createElement } = require('react');\n"
         "const { PlatformLogo } = require('./PlatformLogo.js');\n"
         "process.stdout.write(JSON.stringify(process.argv.slice(2).map(id => renderToStaticMarkup(createElement(PlatformLogo, { id })))));\n")
-    ids = ["no-such-tile", *_LANDING, "packageforge", "interconnectforge", "thermalforge", "magneticsforge", "batteryforge", "pcbforge"]
+    ids = ["no-such-tile", *_LANDING, "packageforge", "interconnectforge", "thermalforge", "magneticsforge", "batteryforge", "pcbforge", "dropforge"]
     r = subprocess.run(["node", "draw.cjs", *ids], cwd=str(tmp_path), capture_output=True, text=True, timeout=120,
                        env={**os.environ, "NODE_PATH": str(_FE / "node_modules")})
     assert r.returncode == 0, r.stdout + r.stderr

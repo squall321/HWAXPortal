@@ -314,6 +314,16 @@ services:
     expect: 200
     tier: 10
 
+  - name: dropforge
+    host: local
+    discover: DropForge
+    update: false
+    start: ./deploy/hwax/start.sh
+    stop: ./deploy/hwax/stop.sh
+    health: http://127.0.0.1:8752/api/health
+    expect: 200
+    tier: 10
+
   - name: thermalforge
     host: local
     discover: ThermalForge

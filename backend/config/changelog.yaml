@@ -22,6 +22,21 @@
 
 entries:
   - date: 2026-12-25
+    title: DropForge — LS-DYNA 덱 하나로 각도별 낙하를 높이 · 바닥 · 부품 재질까지 비교합니다
+    tag: 연결
+    items:
+      - "덱(.k)을 올리면 간소화 모델을 따로 만들지 않아도 됩니다. 앱이 계산용 간소 모델을 자동으로 만들고, 26방향이나 100~500각도 가운데 어느 쪽이 세게 부딪히는지 바로 보여 줍니다."
+      - "낙하 높이, 바닥, 부품 재질을 바꾼 조건을 각도마다 계산해 기준과 견줍니다. 한 경우에 4~6초 걸리고, LS-DYNA 라이선스를 쓰지 않습니다."
+      - "자세히 볼 각도를 고르면 SmartTwin KMM의 DROP_ATTITUDE 입력과 각도별 종료 시간 표를 받습니다."
+      - "조건끼리 견주는 계산입니다. 힘은 자세한 해석의 0.91~1.16배였고(스마트폰 덱 6각도), 부품 재질을 바꾼 결과는 아직 자세한 해석과 견주지 못했습니다. 합격 여부는 자세한 해석과 시험으로 확인해 주세요."
+      - "CAE그룹은 바로 쓸 수 있습니다. 다른 소속은 포털 관리자에게 허가를 요청하세요."
+  - date: 2026-12-25
+    title: 운영 업데이트가 DropForge도 받아 설치하고 점검합니다
+    tag: 기술
+    items:
+      - "build-all-to-drive · deploy-all-from-drive · update-forges 의 대상에 dropforge 를 더했습니다. PackageForge · MagneticsForge 와 같은 절차(deploy-packageforge.sh 에 앱 이름)로 받고, DROPFORGE_ENABLED=0 이면 건너뜁니다."
+      - "update-all 은 설치된 박스에서만 게이트웨이 등재와 헬스(루프백 8752)를 봅니다. 큰 덱 묶음(합계 1 GB)은 nginx 가 쌓지 않고 앱으로 흘립니다."
+  - date: 2026-12-25
     title: PCBForge 를 받을 자리를 마련하고, InterconnectForge 원본을 올리는 길을 AI 가 찾습니다
     tag: 기술
     items:

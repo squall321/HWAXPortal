@@ -29,9 +29,10 @@ PM_DIR="$(find_repo "${PM_DIR:-}" PartManager)"
 PF_DIR="$(find_repo "${PF_DIR:-}" PackageForge)"
 ICF_DIR="$(find_repo "${ICF_DIR:-}" InterconnectForge)"
 MF_DIR="$(find_repo "${MF_DIR:-}" MagneticsForge)"
+DF_DIR="$(find_repo "${DF_DIR:-}" DropForge)"
 TF_DIR="$(find_repo "${TF_DIR:-}" ThermalForge)"
 STE_DIR="$(find_repo "${STE_DIR:-}" SmartTwinExplorer)"
-WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge thermalforge magneticsforge}"
+WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge thermalforge magneticsforge dropforge}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m\n' "$*"; }
 
@@ -190,6 +191,26 @@ if want magneticsforge; then
       bash deploy/hwax/build-to-drive.sh )
   else
     echo "  ○ MagneticsForge 빌드 생략 — MagneticsForge 리포와 deploy/hwax/build-to-drive.sh 확인(MF_DIR)"
+    [ "$#" = 0 ] || exit 1
+  fi
+fi
+
+if want dropforge; then
+  if [ "${DROPFORGE_ENABLED:-}" = 0 ]; then
+    echo "  ○ DropForge 빌드 생략 — DROPFORGE_ENABLED=0"
+  elif [ -n "$DF_DIR" ] && [ -f "$DF_DIR/deploy/hwax/build-to-drive.sh" ]; then
+    hr "DropForge — 화면과 실행 이미지 → Drive"
+    ( # 앱이 배포 경로를 정한다. 포털에서는 원격 별칭만 읽는다.
+      if [ -z "${RCLONE_REMOTE:-}" ] && [ -r "$PORTAL_DIR/infra/.env" ]; then
+        RCLONE_REMOTE="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?HWAX_DRIVE_REMOTE=[[:space:]]*//p' "$PORTAL_DIR/infra/.env" |
+          tail -1 | cut -s -d: -f1 | tr -d "\"'")"
+        export RCLONE_REMOTE
+      fi
+      export PATH="$PATH:$PORTAL_DIR/infra/bin"
+      cd "$DF_DIR"
+      bash deploy/hwax/build-to-drive.sh )
+  else
+    echo "  ○ DropForge 빌드 생략 — DropForge 리포와 deploy/hwax/build-to-drive.sh 확인(DF_DIR)"
     [ "$#" = 0 ] || exit 1
   fi
 fi
