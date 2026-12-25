@@ -361,8 +361,15 @@ def resolve_dir(svc: dict) -> Path | None:
         d = Path(svc["dir"]).expanduser()
         return (PORTAL_ROOT / d).resolve() if not d.is_absolute() else d
     override = {"packageforge": "PF_DIR", "interconnectforge": "ICF_DIR", "thermalforge": "TF_DIR", "magneticsforge": "MF_DIR", "dropforge": "DF_DIR", "pcbforge": "PCB_DIR", "batteryforge": "BTF_DIR"}.get(svc.get("name"))
-    if override and os.environ.get(override):
-        return Path(os.environ[override]).expanduser().resolve()
+    if override:
+        # 환경 > infra/.env — 환경만 보면 그 변수를 준 셸에서만 앱이 보이고 `services.sh up` · update-all 은 '설치 안 됨' 으로 본다
+        # (docs/forge-rollout FR-21). 못 읽으면 자리를 모르는 것이라 형제 폴더로 짐작하지 않고 닫는다.
+        try:
+            at = os.environ.get(override) or _infra_value(override)
+        except InfraEnvUnreadable:
+            return None
+        if at:
+            return Path(at).expanduser().resolve()
     name = svc.get("discover")
     if not name:
         return None

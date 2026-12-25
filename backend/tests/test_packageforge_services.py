@@ -51,6 +51,16 @@ def test_forge_needs_a_deployed_release(portal, monkeypatch, name, repo, folder,
     assert not svc["enabled_here"](app)
     (portal.parent / "custom").symlink_to(root, target_is_directory=True)
     assert svc["enabled_here"](app)
+    # 환경에 없으면 infra/.env 의 자리를 본다
+    monkeypatch.delenv(folder)
+    (portal / "infra/.env").write_text(f"# {folder}=/nowhere\n{folder}={portal.parent / 'custom'}   # 다른 디스크\n")
+    assert svc["resolve_dir"](app) == (portal.parent / "custom").resolve() and svc["enabled_here"](app)
+    (portal / "infra/.env").write_text(f"{folder}={portal.parent / 'empty'}\n")
+    assert not svc["enabled_here"](app)
+    (portal / "infra/.env").unlink()
+    (portal / "infra/.env").mkdir()                       # 못 읽는다 — 형제 폴더로 짐작하지 않는다
+    assert svc["resolve_dir"](app) is None and not svc["enabled_here"](app)
+    (portal / "infra/.env").rmdir()
     monkeypatch.setenv(f"{name.upper()}_ENABLED", "0")
     assert not svc["enabled_here"](app)
 

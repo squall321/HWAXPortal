@@ -1,6 +1,7 @@
 # 격리된 임시 경로에서 PackageForge와 같은 절차로 받는 앱들의 빌드·배포 조건과 포털 위임을 검증한다.
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -222,3 +223,15 @@ def test_deploy_script_updates_local_checkout_only_by_fast_forward(tmp_path, for
     deploy(expected=3)
     assert git(app, "rev-parse", "HEAD") == local
     assert trace.read_text() == "v1-stub\nv2-stub\n"
+
+    # 자리를 환경 대신 infra/.env 에 적으면 거기에 받는다(services.py 와 같은 차례). 못 읽으면 형제 폴더로 짐작하지 않고 멈춘다.
+    shutil.copy(SCRIPTS / "services.py", scripts)
+    del env[forge.dir]
+    conf, disk = scripts.parent / ".env", tmp_path / "disk" / forge.name
+    conf.mkdir()
+    deploy(expected=3)
+    conf.rmdir()
+    conf.write_text(f"{forge.dir}={disk}   # 다른 디스크\n")
+    deploy()
+    assert (disk / "version").read_text() == "v3" and git(app, "rev-parse", "HEAD") == local
+    assert trace.read_text() == "v1-stub\nv2-stub\nv3-stub\n"

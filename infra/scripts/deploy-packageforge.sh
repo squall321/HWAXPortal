@@ -3,17 +3,27 @@
 set -euo pipefail
 app="${1:-PackageForge}"
 case "$app" in
-  PackageForge)      on="${PACKAGEFORGE_ENABLED:-1}";      repo="${PF_DIR:-}";  url="${PF_GIT_URL:-}" ;;
-  InterconnectForge) on="${INTERCONNECTFORGE_ENABLED:-1}"; repo="${ICF_DIR:-}"; url="${ICF_GIT_URL:-}" ;;
-  MagneticsForge)    on="${MAGNETICSFORGE_ENABLED:-1}";    repo="${MF_DIR:-}";  url="${MF_GIT_URL:-}" ;;
-  DropForge)         on="${DROPFORGE_ENABLED:-1}";         repo="${DF_DIR:-}";  url="${DF_GIT_URL:-}" ;;
-  PCBForge)          on="${PCBFORGE_ENABLED:-1}";          repo="${PCB_DIR:-}"; url="${PCB_GIT_URL:-}" ;;
-  BatteryForge)      on="${BATTERYFORGE_ENABLED:-1}";      repo="${BTF_DIR:-}"; url="${BTF_GIT_URL:-}" ;;
-  ThermalForge)      on="${THERMALFORGE_ENABLED:-1}";      repo="${TF_DIR:-}";  url="${TF_GIT_URL:-}" ;;
+  PackageForge)      on="${PACKAGEFORGE_ENABLED:-1}";      key=PF_DIR;  url="${PF_GIT_URL:-}" ;;
+  InterconnectForge) on="${INTERCONNECTFORGE_ENABLED:-1}"; key=ICF_DIR; url="${ICF_GIT_URL:-}" ;;
+  MagneticsForge)    on="${MAGNETICSFORGE_ENABLED:-1}";    key=MF_DIR;  url="${MF_GIT_URL:-}" ;;
+  DropForge)         on="${DROPFORGE_ENABLED:-1}";         key=DF_DIR;  url="${DF_GIT_URL:-}" ;;
+  PCBForge)          on="${PCBFORGE_ENABLED:-1}";          key=PCB_DIR; url="${PCB_GIT_URL:-}" ;;
+  BatteryForge)      on="${BATTERYFORGE_ENABLED:-1}";      key=BTF_DIR; url="${BTF_GIT_URL:-}" ;;
+  ThermalForge)      on="${THERMALFORGE_ENABLED:-1}";      key=TF_DIR;  url="${TF_GIT_URL:-}" ;;
   *) echo "모르는 앱입니다: $app" >&2; exit 2 ;;
 esac
 [[ "${NO_RESTART:-0}" != 1 && "$on" != 0 ]] || exit 0
 export HWAX_PORTAL_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+# 앱 폴더 — 환경 > infra/.env > 형제 폴더. services.py resolve_dir 와 같은 차례라야 깐 자리와 다시 살리는 자리가 같다.
+repo="${!key:-}"
+if [ -z "$repo" ] && [ -e "$HWAX_PORTAL_DIR/infra/.env" ]; then
+  py="$HWAX_PORTAL_DIR/backend/.venv/bin/python"; [ -x "$py" ] || py=python3       # services.sh 와 같은 파이썬(PyYAML)
+  repo="$("$py" - "$HWAX_PORTAL_DIR/infra/scripts" "$key" <<'PY'
+import sys; sys.path.insert(0, sys.argv[1])
+import services; print(services._infra_value(sys.argv[2]) or "")
+PY
+)" || { echo "infra/.env 를 읽지 못해 $app 의 폴더를 알 수 없습니다." >&2; exit 3; }
+fi
 repo="${repo:-$(dirname "$HWAX_PORTAL_DIR")/$app}"
 url="${url:-https://github.com/squall321/$app.git}"
 export GIT_TERMINAL_PROMPT=0
