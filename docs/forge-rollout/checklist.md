@@ -30,6 +30,7 @@
 - [x] ThermalForge 새 판 — `7af2d62`(12-25 22:10 UTC, 부품마다 모델링 방식을 견주고 고르기). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다
 - [x] MagneticsForge — 첫 판은 git · Drive 게시본 같음(`9e1c549`), 포털 main 에 있음(`541f8d25`). 새 판은 아래 줄
 - [x] MagneticsForge 새 판 — `96be58a`(12-25 11:10 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 설치 스크립트 · 실행 이미지 재료 · 포트 · nginx 는 바뀐 것이 없다(http 기본값 600초(HP-79), 앱의 읽기 시한 180초). MCP 도구가 다섯에서 열여덟로 늘었고, 저장하는 여섯은 앱이 쓰기 표지를 달아 읽기 전용 토큰에서 게이트웨이가 막는다. 게이트웨이 `magneticsforge-file` 안내 · 변경 기록 · 받은 편지함의 커밋을 고쳤다
+- [x] MagneticsForge 또 새 판 — `7a08b21`(12-25 22:25 UTC, 모델링 방식 셋을 견주고 고르기). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · 올리기 길 · DB · 도구 18개는 그대로다. `.data` 가 링크여도 직전 판을 남기게 고쳤다(`update.sh` 의 `-ef`). 모르는 칸을 422 로 거절하게 바뀌었는데, 포털 · 게이트웨이에 그 앱의 칸 이름을 적은 곳은 파일 올리기의 `name` 하나라 고칠 것이 없다
 - [x] BatteryForge — `06d1b08`(12-25 12:30 UTC, 첫 게시 `d37df4e` 에 LS-DYNA 미확인 안내를 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포털 main 은 `a3e632f6`
 - [x] PCBForge(12-25 더함 · 8745) — `9cca027`(12-25 12:18 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 도구 20개. 이름표 · 영역 · 부른 사람 · 로고는 먼저 해 두었다
   - 새 판 `289fae6`(12-25 21:41 UTC 에 읽음, GitHub main 과 Drive 가 같다) — 모델링 방식에 적층 셸을 더하고 네 방식을 견준다. 도구 21개(`pcbforge_methods`). 게이트웨이의 올리기 길 안내에 `shell` 을 더했다(`6ed1a1a`). dev 를 갱신해 자료가 남는 것과 공개 8층 보드에서 방식 견주기가 되는 것을 보았다
