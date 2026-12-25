@@ -25,6 +25,7 @@
 - [x] PackageForge 또 새 판 — `49e674a`(12-25 21:41 UTC 에 읽음, GitHub main 과 Drive 가 같다). 설치 스크립트 · 포트 · nginx 는 그대로다. AI 도구 다섯이 더해졌다 — 전층과 묶음 모델 비교, 두 판의 차이, 시험과 근거 조회, 개정 미리보기와 확정. dev 를 갱신해 자료 21건이 남는 것과 새 도구 둘(모델 비교 · 기록 조회)을 보았다
 - [x] InterconnectForge — 첫 판은 git · Drive 게시본 같음(`3235a93`), 포털 main 에 있음(`8e7190aa`)
 - [x] InterconnectForge 새 판 — `d37f066`(12-25 12:38 UTC, `2b5dc08` 에 `.data` 링크에서 직전 판을 지키는 고침을 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · 등록은 그대로이고, 갱신이 실패하면 DB 까지 갱신 직전으로 되돌리게 바뀌었다
+- [x] InterconnectForge 또 새 판 — `10e8120`(12-25 22:40 UTC, 모델링 방식 견주기 · 커넥터의 메시 · 되풀이 굽힘 수명 · 폰 덱의 넓은 서식). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 배포 스크립트 · requirements · DB · 올리기 길 · `.env` 칸은 그대로다. 도구 하나(`interconnectforge_methods`)가 더해져 21개다
 - [x] ThermalForge — 첫 판은 git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`). 새 판은 아래 줄
 - [x] ThermalForge 새 판 — `3fe558d`(12-25 12:51 UTC, 앞의 `f9d87f7` 에서 `.data` 를 링크로 이으면 갱신이 직전 판을 지우던 것을 고침). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx 는 그대로이고 실행 이미지에 `mcp` 가 더해졌다. MCP 도구 16개(`/mcp`, 루프백만). 게이트웨이 등재와 update-all 기대 목록은 위 할 일 줄에 남아 있다
 - [x] ThermalForge 새 판 — `7af2d62`(12-25 22:10 UTC, 부품마다 모델링 방식을 견주고 고르기). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다
