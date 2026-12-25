@@ -54,6 +54,15 @@ entries:
       - "build-all-to-drive · deploy-all-from-drive · update-forges 의 대상에 batteryforge 를 더했습니다. PackageForge · DropForge 와 같은 절차(deploy-packageforge.sh 에 앱 이름)로 받고, BATTERYFORGE_ENABLED=0 이면 건너뜁니다."
       - "update-all 은 설치된 박스에서만 게이트웨이 등재와 헬스(루프백 8751)를 봅니다. 수백 MB 폰 덱은 nginx 가 쌓지 않고 앱으로 흘립니다."
   - date: 2026-12-25
+    title: InterconnectForge 새 판 — 과제 하나를 한눈에 보고, 고칠 값을 눌러 넣습니다
+    tag: 배포
+    items:
+      - "과제에 들어간 FPCB마다 걸린 판단과 성형 상태, 쓰인 커넥터와 수량을 한 화면에서 봅니다. 다시 성형할 것은 한 번에 성형합니다."
+      - "한계를 넘는 판단 옆에 고칠 값이 붙고, 누르면 들어갑니다. µm를 mm로 적은 것처럼 단위를 잘못 적은 값도 알아봅니다."
+      - "ODB++가 없으면 외곽 도면(DXF)에서, 커넥터는 STEP에서 시작합니다. 커넥터 여러 개는 부품 목록 표 하나로 등록하고 고칩니다."
+      - "굽은 모양을 STEP으로, 펼친 도면을 DXF로 받습니다. 고친 도면은 새 원본으로 다시 넣을 수 있습니다."
+      - "폰 덱 하나에 FPCB 여러 장을 이어 넣습니다. 넣은 뒤 이웃 파트와의 틈, 겹친 깊이, 접촉이 걸려 있는지를 재어 알립니다."
+  - date: 2026-12-25
     title: ThermalForge 새 판 — 칩에서 표면까지 온도를 보고, 부품을 바꿔 가며 견줍니다
     tag: 배포
     items:
