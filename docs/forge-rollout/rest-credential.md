@@ -1,6 +1,6 @@
 # 부품 포지의 자격 — AI와 스크립트가 부를 때
 
-PackageForge · InterconnectForge · ThermalForge · MagneticsForge · BatteryForge · PCBForge가 똑같이 따른다. 정한 날 2026-12-25(FR-9 · FR-10 · FR-14).
+PackageForge · InterconnectForge · ThermalForge · MagneticsForge · BatteryForge · PCBForge · DropForge가 똑같이 따른다. 정한 날 2026-12-25(FR-9 · FR-10 · FR-14 · FR-15).
 
 | 부르는 쪽 | 길 | 자격 | 앱이 적는 사람 | 이력 표시 |
 |---|---|---|---|---|
@@ -73,7 +73,7 @@ if headers.get("authorization", "")[:7].lower() == "bearer ":
 
 ## 2. MCP — 부른 사람
 
-지금까지 게이트웨이는 포지에 사람을 알리지 않았다. 이제 여섯 앱의 도구를 부를 때마다 `x-hwax-user`에 그 사람의 이메일을 싣는다. 권한과 읽기 전용 토큰은 게이트웨이가 먼저 거른다.
+지금까지 게이트웨이는 포지에 사람을 알리지 않았다. 이제 일곱 앱의 도구를 부를 때마다 `x-hwax-user`에 그 사람의 이메일을 싣는다. 권한과 읽기 전용 토큰은 게이트웨이가 먼저 거른다.
 
 ```python
 from urllib.parse import unquote
