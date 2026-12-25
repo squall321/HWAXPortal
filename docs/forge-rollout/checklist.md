@@ -24,6 +24,7 @@
 - [x] InterconnectForge — git · Drive 게시본 같음(`3235a93`), 포털 main 에 있음(`8e7190aa`)
 - [x] ThermalForge — git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`), MCP 없음
 - [x] MagneticsForge — git · Drive 게시본 같음(`9e1c549`), 포털 main 에 있음(`541f8d25`)
+- [ ] MagneticsForge 새 판 — Gerber · ODB++ 읽기가 더해진다(12-25 그쪽 세션, 아직 게시 전). 게시 커밋을 받으면 게이트웨이 `magneticsforge-file` 의 설명(지금 「STEP · DXF」) · 변경 기록 · 받은 편지함 `2026-12-25-forges.md` 를 함께 고친다. 마감까지 게시되지 않으면 지금 판과 지금 문구로 둔다. nginx 는 고치지 않는다 — http 기본값이 600초(HP-79)이고 앱의 읽기 시한은 180초다
 - [ ] BatteryForge — 저장소 비공개 됨. 배포 스크립트와 포털 변경은 그쪽 사본에 준비됨(12-25). push · Drive · 포털 main 은 그 창의 사용자 승인을 기다림
 - [ ] PCBForge(12-25 더함 · 8745) — 이름표 · 영역 · 부른 사람 · 로고 · 포트 예약은 먼저 해 둠. 앱의 `deploy/hwax` · 저장소 · Drive · MCP 가 서면 배포 스크립트 묶음 · update-all 기대 목록 · 올리기 길을 잇는다
 - [ ] DropForge(12-25 더함 · 8752) — 게이트웨이 `6cc5308` · 포털 main `ee40022e` · dev 설치와 등록 · 포털 · nginx · 게이트웨이 재기동 끝(01:49 UTC, 도구 10개). git 과 Drive 는 `e90d3239` 로 같음(01:48 UTC 에 읽음 — 마감 뒤 다시 본다). 그 세션이 설치한 판에서 덱 올리기부터 계산 · 요약까지, 큰 본문의 거절, 틀린 토큰의 401, 부른 사람 없는 저장의 거절을 봤다. 남은 것은 로그인한 화면 · 포털 토큰으로 올리기 · 사람을 실은 MCP 저장(사용자의 로그인이 있어야 한다)
