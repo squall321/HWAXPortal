@@ -35,6 +35,14 @@
 - [ ] DropForge(12-25 더함 · 8752) — 게이트웨이 `6cc5308` · 포털 main `ee40022e` · dev 설치와 등록 · 포털 · nginx · 게이트웨이 재기동 끝(01:49 UTC, 도구 10개). git 과 Drive 는 `e90d3239` 로 같음(01:48 UTC 에 읽음 — 마감 뒤 다시 본다). 그 세션이 설치한 판에서 덱 올리기부터 계산 · 요약까지, 큰 본문의 거절, 틀린 토큰의 401, 부른 사람 없는 저장의 거절을 봤다. 남은 것은 로그인한 화면 · 포털 토큰으로 올리기 · 사람을 실은 MCP 저장(사용자의 로그인이 있어야 한다)
 
 ## dev
+- [x] 새 포지를 dev 포털에 모두 올림 — Package `e818113` · Interconnect `d37f066` · Thermal `3fe558d` · Magnetics `96be58a` · PCB `9cca027` · Drop `e90d323`(12-25 20:31 UTC, FR-20). 등록 · nginx · 게이트웨이까지 켜고 `/apps` 에 타일이 다 뜬다
+- [x] 로그인한 화면으로 시험 — 여섯 앱 모두 자료 올리기 → 저장. ODB++(PCB · Interconnect), STEP(Thermal · Magnetics · Package), 덱(Drop)
+- [x] AI 도구를 그 사람 신분으로 시험(절차 기능, FR-20) — 여섯 앱 모두 조회. 저장은 Thermal · Interconnect · Package, 계산은 PCB 해석 모델 · Magnetics 간소화 모델 · Drop 여섯 각도 비교. 게이트웨이 감사에 부른 사람이 남고, Package 이력에 저장한 사람이 남는다
+- [x] 내려받기 — Thermal STEP · 등가 덱, Magnetics 덱 · STEP · DXF. Thermal 단독 덱은 열원과 주변 온도를 넣으라고 422 로 알린다(맞는 동작)
+- [ ] BatteryForge — 8751 을 다른 세션의 개발 서버가 쥐고 있어 깔지 못했다
+- [ ] 챗으로 시험 — dev 의 Claude API 키가 401 로 거절되고 사내 LLM 도 dev 에 없어 챗이 답하지 못한다(앱 탓이 아니다, 사람 몫)
+- [ ] 새 판이 나오면 dev 를 먼저 올려 시험 자료가 남는지 본 뒤, 「포털 점검용」 자료를 지운다
+- [ ] 포털 토큰으로 REST 올리기(스크립트) — 새 토큰이 있어야 한다
 - [ ] DynaForge 자동 로그인 — 허브의 공유 비밀을 새 값으로(FR-6, 사람 결정)
 
 ## cae00
