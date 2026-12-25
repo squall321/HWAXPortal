@@ -33,5 +33,5 @@
 
 ## cae00
 - [x] 받은 편지함 한 장 — `2026-12-25-forges.md`, 확인 명령은 dev 에서 돌려 봄
-- [ ] BatteryForge 가 준비되면 다음 글
+- [ ] 게시 마감(12-25 20:00 UTC) 뒤 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고 편지함 글을 고쳐 쓴다 — DropForge 포함(사용자가 총괄 세션에서 「DropForge도 이번 업데이트에 넣고 포털 세션에 알려줘」 라고 했다고 전해 옴)
 - [x] CLAUDE.md 문서 표에 이 폴더
