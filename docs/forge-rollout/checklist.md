@@ -15,12 +15,13 @@
 - [x] 포털 `GET /systems/<id>/access` — 토큰 주인 · 권한 · 읽기 전용
 - [x] 게이트웨이가 다섯 포지의 MCP 호출에 부른 사람을 싣는다 — PCBForge 를 더해 여섯, DropForge 를 더해 일곱(12-25)
 - [x] 예시 문지기 · 도구 코드를 임시 포털과 작은 앱으로 돌려 봄
-- [ ] 앱이 받아 넣음 — Interconnect · Thermal · Magnetics · Battery · PCB · Drop 은 코드에 있음(12-24 23:10 UTC, Drop 은 12-25 01:35 UTC 에 읽음), PackageForge 남음
-- [ ] 앱이 정한 올리기 길을 게이트웨이 `ingest_routes.json` 에 — BatteryForge · MagneticsForge · InterconnectForge(그쪽 `1d6ac77`) · DropForge(그쪽 `1bab491`) · ThermalForge(게이트웨이 `160f92e`) · PCBForge(파일 · 한 번에 바꾸기) 실음, PackageForge 만 답을 기다림
+- [x] 앱이 받아 넣음 — Interconnect · Thermal · Magnetics · Battery · PCB · Drop 은 코드에 있음(12-24 23:10 UTC, Drop 은 12-25 01:35 UTC 에 읽음), PackageForge 는 `e818113` 에서(12-25 19:55 UTC 에 읽음)
+- [x] 앱이 정한 올리기 길을 게이트웨이 `ingest_routes.json` 에 — BatteryForge · MagneticsForge · InterconnectForge(그쪽 `1d6ac77`) · DropForge(그쪽 `1bab491`) · ThermalForge(게이트웨이 `160f92e`) · PCBForge(파일 · 한 번에 바꾸기) · PackageForge(STEP · 문서 · 시험 증빙, 게이트웨이 `43a6b42`) 실음
 - [x] ThermalForge MCP 를 update-all 의 기대 목록에 — 등재는 앱의 `register_hwax.py --apply` 가 설치 때 스스로 한다(12-25)
 
 ## 새 포지 배선 대조 — 12-25 첫 게시. 하루 더 개발한 뒤 다시 본다(FR-11)
-- [x] PackageForge — git · Drive 게시본 같음(`4f046bf`), 포털 main 에 있음
+- [x] PackageForge — 첫 판은 git · Drive 게시본 같음(`4f046bf`), 포털 main 에 있음. 새 판은 아래 줄
+- [x] PackageForge 새 판 — `e818113`(12-25 19:36 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 설치 스크립트 · 실행 이미지 · 포트는 바뀐 것이 없다. 포털 토큰을 받고, MCP 저장은 게이트웨이가 알린 사람이 있어야 한다. 인증 · 배포 시험 31개를 내보낸 사본에서 돌려 통과했다. 이 판의 설치 예행은 아직 하지 않았다(총괄의 예행은 앞 판이었다)
 - [x] InterconnectForge — 첫 판은 git · Drive 게시본 같음(`3235a93`), 포털 main 에 있음(`8e7190aa`)
 - [x] InterconnectForge 새 판 — `d37f066`(12-25 12:38 UTC, `2b5dc08` 에 `.data` 링크에서 직전 판을 지키는 고침을 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · 등록은 그대로이고, 갱신이 실패하면 DB 까지 갱신 직전으로 되돌리게 바뀌었다
 - [x] ThermalForge — 첫 판은 git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`). 새 판은 아래 줄
@@ -41,7 +42,7 @@
 - [x] 새 포지 일곱의 git · Drive 를 12-25 12:18 UTC 에 읽어 모두 같은 것을 보고, 편지함 글을 일곱 앱 기준으로 고쳐 썼다
 - [x] 게시된 일곱 판의 등록(`register_hwax.py --apply`)을 임시 폴더의 포털 · 게이트웨이 사본에 차례로 돌려 봄 — 타일 · 권한 · 주소 · 게이트웨이 등재가 서로 부딪히지 않는다. DropForge 타일이 색 이름 때문에 빠지던 것을 찾아 포털을 고쳤다(FR-17)
 - [x] InterconnectForge 가 `.data` 링크에서 직전 판을 지키는 판(`d37f066`)을 내 안내문의 링크 문단에 더했다
-- [ ] 게시 마감(12-25 20:00 UTC) 뒤 한 번 더 — 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고, 바뀐 커밋이 있으면 편지함 글을 맞춘다
-  - 새 판을 기다리는 것은 Interconnect · Thermal · Magnetics · Battery · PCB 다섯이다. Package 는 불확실하고 Drop 은 끝났다. StepForge · DynaForge · DocForge 는 새 판을 내지 않는다(12-25 09:30 UTC 무렵 총괄 세션이 전해 옴 — 사용자가 계정 한도가 풀린 뒤에 한다고 했다).
+- [ ] 게시 마감 뒤 한 번 더(마감은 12-25 20:00 → 12-26 05:30 UTC 로 늘었다. 05:35 UTC 에 본다, FR-19) — 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고, 바뀐 커밋이 있으면 편지함 글을 맞춘다
+  - 새 판을 기다리는 것은 Interconnect · Thermal · Magnetics · Battery · PCB 다섯이다. Package 는 `e818113` 이 나왔고 더 낼지는 모른다. Drop 은 끝났다. StepForge · DynaForge · DocForge 는 새 판을 내지 않는다(12-25 09:30 UTC 무렵 총괄 세션이 전해 옴 — 사용자가 계정 한도가 풀린 뒤에 한다고 했다).
   - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
 - [x] CLAUDE.md 문서 표에 이 폴더
