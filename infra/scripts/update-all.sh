@@ -1990,7 +1990,6 @@ if "$SVC" enabled batteryforge; then
 elif [ "$?" != 1 ]; then
   fail "BatteryForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
 fi
-# ThermalForge 는 MCP 가 없어 게이트웨이의 기대 목록에 넣지 않고 끝의 헬스만 본다.
 THERMALFORGE_EXPECTED=0
 if "$SVC" enabled thermalforge; then
   THERMALFORGE_EXPECTED=1
@@ -2008,7 +2007,7 @@ fi
 calc_missing() {  # $1=health JSON → 기대 목록에서 빠진 백엔드(공백 구분). heax는 config 파일로 별도 판정.
   H="$1" RAT="${RAT_TOKEN:-}" ARP="${ARP_TOKEN:+${ARP_BASE:-}}" MXWP_UP="$MXWP_UP" \
   PACKAGEFORGE_EXPECTED="${PACKAGEFORGE_EXPECTED:-0}" INTERCONNECTFORGE_EXPECTED="${INTERCONNECTFORGE_EXPECTED:-0}" \
-  MAGNETICSFORGE_EXPECTED="${MAGNETICSFORGE_EXPECTED:-0}" DROPFORGE_EXPECTED="${DROPFORGE_EXPECTED:-0}" BATTERYFORGE_EXPECTED="${BATTERYFORGE_EXPECTED:-0}" \
+  THERMALFORGE_EXPECTED="${THERMALFORGE_EXPECTED:-0}" MAGNETICSFORGE_EXPECTED="${MAGNETICSFORGE_EXPECTED:-0}" DROPFORGE_EXPECTED="${DROPFORGE_EXPECTED:-0}" BATTERYFORGE_EXPECTED="${BATTERYFORGE_EXPECTED:-0}" \
   SMARTTWIN_EXPECTED="${SMARTTWIN_EXPECTED:-0}" ODB_HUB_EXPECTED="${ODB_HUB_EXPECTED:-0}" GENERIC_MCP="$(_mcp_generic_expected)" \
   KNOX_BRIDGE_UP="${KNOX_BRIDGE_UP:-0}" STE_ROUTED="$STE_ROUTED" TESTSCOPE_EXPECTED="${TESTSCOPE_EXPECTED:-0}" python3 - <<'PY'
 import json, os
@@ -2020,6 +2019,7 @@ h = json.loads(os.environ["H"]); have = set((h.get("backends") or {}).keys())
 want = {"ai-data-hub", "signalforge", "hwax-deliberation"}
 if os.environ.get("PACKAGEFORGE_EXPECTED") == "1": want.add("packageforge")
 if os.environ.get("INTERCONNECTFORGE_EXPECTED") == "1": want.add("interconnectforge")
+if os.environ.get("THERMALFORGE_EXPECTED") == "1": want.add("thermalforge")
 if os.environ.get("MAGNETICSFORGE_EXPECTED") == "1": want.add("magneticsforge")
 if os.environ.get("DROPFORGE_EXPECTED") == "1": want.add("dropforge")
 if os.environ.get("BATTERYFORGE_EXPECTED") == "1": want.add("batteryforge")
@@ -2751,6 +2751,8 @@ PY
           if [ "${PACKAGEFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS packageforge"; fi ;;
         interconnectforge)
           if [ "${INTERCONNECTFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS interconnectforge"; fi ;;
+        thermalforge)
+          if [ "${THERMALFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS thermalforge"; fi ;;
         magneticsforge)
           if [ "${MAGNETICSFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS magneticsforge"; fi ;;
         dropforge)

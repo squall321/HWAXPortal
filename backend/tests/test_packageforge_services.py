@@ -10,10 +10,10 @@ import pytest
 
 INFRA = Path(__file__).resolve().parents[2] / "infra"
 UPDATE = (INFRA / "scripts/update-all.sh").read_text()
-WITH_MCP = [("packageforge", "PackageForge", "PF_DIR", 8741), ("interconnectforge", "InterconnectForge", "ICF_DIR", 8742),
-            ("magneticsforge", "MagneticsForge", "MF_DIR", 8744), ("dropforge", "DropForge", "DF_DIR", 8752),
-            ("batteryforge", "BatteryForge", "BTF_DIR", 8751)]
-FORGES = [*WITH_MCP, ("thermalforge", "ThermalForge", "TF_DIR", 8743)]
+FORGES = [("packageforge", "PackageForge", "PF_DIR", 8741), ("interconnectforge", "InterconnectForge", "ICF_DIR", 8742),
+          ("thermalforge", "ThermalForge", "TF_DIR", 8743),
+          ("magneticsforge", "MagneticsForge", "MF_DIR", 8744), ("dropforge", "DropForge", "DF_DIR", 8752),
+          ("batteryforge", "BatteryForge", "BTF_DIR", 8751)]
 
 
 @pytest.fixture
@@ -59,7 +59,7 @@ def _block(begin, end):
     return UPDATE[pos:UPDATE.index(end, pos)]
 
 
-@pytest.mark.parametrize(("name", "repo", "folder", "port"), WITH_MCP)
+@pytest.mark.parametrize(("name", "repo", "folder", "port"), FORGES)
 @pytest.mark.parametrize("installed,disabled", [(False, False), (True, False), (True, True)])
 def test_update_reconciles_after_install_and_recovers_only_enabled_backends(portal, installed, disabled, name, repo, folder, port):
     # 실제 서버나 설정을 읽지 않고 §5의 기대 목록과 다운 분기만 실행한다.
@@ -90,21 +90,3 @@ def test_update_reconciles_after_install_and_recovers_only_enabled_backends(port
                             capture_output=True, check=True, timeout=20)
     expected = name if installed and not disabled else ""
     assert result.stdout.splitlines() == [f"missing={expected}", "loaded=", f"recover={expected and ' ' + expected}"]
-
-
-@pytest.mark.parametrize("installed", [False, True])
-def test_a_forge_without_mcp_is_only_probed_and_never_expected_in_the_gateway(portal, installed):
-    if installed:
-        hwax = portal.parent / "ThermalForge/.data/hwax"
-        (hwax / "release").mkdir(parents=True)
-        (hwax / "current").symlink_to("release")
-    script = "\n".join([
-        "set -euo pipefail",
-        'SVC=service; service() { python3 infra/scripts/services.py "$@"; }; probe() { echo "$2"; }',
-        _block("THERMALFORGE_EXPECTED=0", "gw_health()"),
-        _block('if [ "${THERMALFORGE_EXPECTED:-0}" = 1 ]; then', "\nfi\n") + "\nfi",
-    ])
-    result = subprocess.run(["bash", "-c", script], cwd=portal, text=True, capture_output=True, check=True, timeout=20,
-                            env={"PATH": os.environ["PATH"], "HOME": str(portal.parent)})
-    assert result.stdout.split() == ["http://127.0.0.1:8743/api/health"] * installed
-    assert 'want.add("thermalforge")' not in UPDATE
