@@ -191,7 +191,7 @@ def _if_env_state(svc: dict, *, warn: bool = True) -> tuple[bool, str]:
         root = resolve_dir(svc)
         if not root or not (root / "deploy/hwax/.env").is_file():
             return False, "PartManager/deploy/hwax/.env 없음"
-    if svc.get("name") in ("packageforge", "interconnectforge", "thermalforge", "magneticsforge", "dropforge"):
+    if svc.get("name") in ("packageforge", "interconnectforge", "thermalforge", "magneticsforge", "dropforge", "batteryforge"):
         key = f"{svc['name'].upper()}_ENABLED"
         if os.environ.get(key) == "0":
             return False, f"{key}=0"
@@ -360,7 +360,7 @@ def resolve_dir(svc: dict) -> Path | None:
     if svc.get("dir"):
         d = Path(svc["dir"]).expanduser()
         return (PORTAL_ROOT / d).resolve() if not d.is_absolute() else d
-    override = {"packageforge": "PF_DIR", "interconnectforge": "ICF_DIR", "thermalforge": "TF_DIR", "magneticsforge": "MF_DIR", "dropforge": "DF_DIR"}.get(svc.get("name"))
+    override = {"packageforge": "PF_DIR", "interconnectforge": "ICF_DIR", "thermalforge": "TF_DIR", "magneticsforge": "MF_DIR", "dropforge": "DF_DIR", "batteryforge": "BTF_DIR"}.get(svc.get("name"))
     if override and os.environ.get(override):
         return Path(os.environ[override]).expanduser().resolve()
     name = svc.get("discover")

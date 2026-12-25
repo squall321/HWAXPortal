@@ -76,6 +76,7 @@ HEAXHub 가 띄우지 않고 스스로 뜨는 포지(웹은 허브에 proxy 엔�
 | 8743 | ThermalForge 화면 · API · MCP(`/mcp`, 한 포트) | 운영 | `ThermalForge/deploy/hwax/_service.sh` |
 | 8744 | MagneticsForge 화면 · API · MCP(한 포트) | 운영 | `MagneticsForge/deploy/hwax/_service.sh` |
 | 8745 | PCBForge 화면 · API · OData · MCP(한 포트) | **예약**(12-25 — 개발 중, 배포 스크립트가 아직 없다) | `PCBForge/deploy/hwax/_service.sh`(지을 자리) |
+| 8751 | BatteryForge 화면 · API · MCP(한 포트) | 운영 | `BatteryForge/deploy/hwax/_service.sh` |
 | 8752 | DropForge 화면 · API · MCP(한 포트) | 운영 | `DropForge/deploy/hwax/_service.sh` |
 
 SceneForge 의 HEAX 두 엔트리 · 권한표 · 게이트웨이 위임 · 배포 줄은 그 포지의 골격이 뜬 뒤에 붙인다(KooRemapper

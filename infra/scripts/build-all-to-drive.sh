@@ -30,9 +30,10 @@ PF_DIR="$(find_repo "${PF_DIR:-}" PackageForge)"
 ICF_DIR="$(find_repo "${ICF_DIR:-}" InterconnectForge)"
 MF_DIR="$(find_repo "${MF_DIR:-}" MagneticsForge)"
 DF_DIR="$(find_repo "${DF_DIR:-}" DropForge)"
+BTF_DIR="$(find_repo "${BTF_DIR:-}" BatteryForge)"
 TF_DIR="$(find_repo "${TF_DIR:-}" ThermalForge)"
 STE_DIR="$(find_repo "${STE_DIR:-}" SmartTwinExplorer)"
-WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge thermalforge magneticsforge dropforge}"
+WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge thermalforge magneticsforge dropforge batteryforge}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m\n' "$*"; }
 
@@ -211,6 +212,26 @@ if want dropforge; then
       bash deploy/hwax/build-to-drive.sh )
   else
     echo "  ○ DropForge 빌드 생략 — DropForge 리포와 deploy/hwax/build-to-drive.sh 확인(DF_DIR)"
+    [ "$#" = 0 ] || exit 1
+  fi
+fi
+
+if want batteryforge; then
+  if [ "${BATTERYFORGE_ENABLED:-}" = 0 ]; then
+    echo "  ○ BatteryForge 빌드 생략 — BATTERYFORGE_ENABLED=0"
+  elif [ -n "$BTF_DIR" ] && [ -f "$BTF_DIR/deploy/hwax/build-to-drive.sh" ]; then
+    hr "BatteryForge — 화면과 실행 이미지 → Drive"
+    ( # 앱이 배포 경로를 정한다. 포털에서는 원격 별칭만 읽는다.
+      if [ -z "${RCLONE_REMOTE:-}" ] && [ -r "$PORTAL_DIR/infra/.env" ]; then
+        RCLONE_REMOTE="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?HWAX_DRIVE_REMOTE=[[:space:]]*//p' "$PORTAL_DIR/infra/.env" |
+          tail -1 | cut -s -d: -f1 | tr -d "\"'")"
+        export RCLONE_REMOTE
+      fi
+      export PATH="$PATH:$PORTAL_DIR/infra/bin"
+      cd "$BTF_DIR"
+      bash deploy/hwax/build-to-drive.sh )
+  else
+    echo "  ○ BatteryForge 빌드 생략 — BatteryForge 리포와 deploy/hwax/build-to-drive.sh 확인(BTF_DIR)"
     [ "$#" = 0 ] || exit 1
   fi
 fi

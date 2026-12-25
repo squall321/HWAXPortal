@@ -11,7 +11,8 @@ import pytest
 INFRA = Path(__file__).resolve().parents[2] / "infra"
 UPDATE = (INFRA / "scripts/update-all.sh").read_text()
 WITH_MCP = [("packageforge", "PackageForge", "PF_DIR", 8741), ("interconnectforge", "InterconnectForge", "ICF_DIR", 8742),
-            ("magneticsforge", "MagneticsForge", "MF_DIR", 8744), ("dropforge", "DropForge", "DF_DIR", 8752)]
+            ("magneticsforge", "MagneticsForge", "MF_DIR", 8744), ("dropforge", "DropForge", "DF_DIR", 8752),
+            ("batteryforge", "BatteryForge", "BTF_DIR", 8751)]
 FORGES = [*WITH_MCP, ("thermalforge", "ThermalForge", "TF_DIR", 8743)]
 
 
