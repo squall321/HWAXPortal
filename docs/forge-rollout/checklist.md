@@ -22,7 +22,7 @@
 ## 새 포지 배선 대조 — 12-25 첫 게시. 하루 더 개발한 뒤 다시 본다(FR-11)
 - [x] PackageForge — git · Drive 게시본 같음(`4f046bf`), 포털 main 에 있음
 - [x] InterconnectForge — 첫 판은 git · Drive 게시본 같음(`3235a93`), 포털 main 에 있음(`8e7190aa`)
-- [x] InterconnectForge 새 판 — `2b5dc08`(12-25 12:18 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · 등록은 그대로이고, 갱신이 실패하면 DB 까지 갱신 직전으로 되돌리게 바뀌었다
+- [x] InterconnectForge 새 판 — `d37f066`(12-25 12:38 UTC, `2b5dc08` 에 `.data` 링크에서 직전 판을 지키는 고침을 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · 등록은 그대로이고, 갱신이 실패하면 DB 까지 갱신 직전으로 되돌리게 바뀌었다
 - [x] ThermalForge — 첫 판은 git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`). 새 판은 아래 줄
 - [x] ThermalForge 새 판 — `f9d87f7`(12-25 12:13 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx 는 그대로이고 실행 이미지에 `mcp` 가 더해졌다. MCP 도구 16개(`/mcp`, 루프백만). 게이트웨이 등재와 update-all 기대 목록은 위 할 일 줄에 남아 있다
 - [x] MagneticsForge — 첫 판은 git · Drive 게시본 같음(`9e1c549`), 포털 main 에 있음(`541f8d25`). 새 판은 아래 줄
@@ -40,7 +40,7 @@
 - [x] 받은 편지함 한 장 — `2026-12-25-forges.md`, 확인 명령은 dev 에서 돌려 봄
 - [x] 새 포지 일곱의 git · Drive 를 12-25 12:18 UTC 에 읽어 모두 같은 것을 보고, 편지함 글을 일곱 앱 기준으로 고쳐 썼다
 - [x] 게시된 일곱 판의 등록(`register_hwax.py --apply`)을 임시 폴더의 포털 · 게이트웨이 사본에 차례로 돌려 봄 — 타일 · 권한 · 주소 · 게이트웨이 등재가 서로 부딪히지 않는다. DropForge 타일이 색 이름 때문에 빠지던 것을 찾아 포털을 고쳤다(FR-17)
-- [ ] InterconnectForge 가 `.data` 링크에서 직전 판을 지키는 판을 내면 안내문의 링크 문단에 더한다
+- [x] InterconnectForge 가 `.data` 링크에서 직전 판을 지키는 판(`d37f066`)을 내 안내문의 링크 문단에 더했다
 - [ ] 게시 마감(12-25 20:00 UTC) 뒤 한 번 더 — 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고, 바뀐 커밋이 있으면 편지함 글을 맞춘다
   - 새 판을 기다리는 것은 Interconnect · Thermal · Magnetics · Battery · PCB 다섯이다. Package 는 불확실하고 Drop 은 끝났다. StepForge · DynaForge · DocForge 는 새 판을 내지 않는다(12-25 09:30 UTC 무렵 총괄 세션이 전해 옴 — 사용자가 계정 한도가 풀린 뒤에 한다고 했다).
   - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
