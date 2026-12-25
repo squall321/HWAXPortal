@@ -107,11 +107,11 @@ async def run(function, *args):
 
 | 칸 | 예 |
 |---|---|
-| `method` · `path` | `POST` · `/thermalforge/api/files?name=<파일 이름>` |
+| `method` · `path` | `POST` · `/thermalforge/api/files` |
 | `origin` | "지금 연결한 게이트웨이와 같은 주소(`/mcp-gw/mcp` 앞부분)". 앱은 포털 주소를 모르므로 짐작해 적지 않는다 |
 | `auth` | "`Authorization: Bearer <포털 토큰>`. 게이트웨이에 쓰는 토큰과 같은 것이다. 토큰 값을 대화에 적지 말고 환경 변수로 쓴다" |
 | `body` · `max_bytes` · `accepts` | 본문 그대로인지 폼인지 · 상한 · 받는 확장자 |
-| `example` | `curl -fsS -H "Authorization: Bearer $HWAX_GATEWAY_PAT" --data-binary @part.step "$PORTAL/thermalforge/api/files?name=part.step"` |
+| `example` | `curl -fsS -H "Authorization: Bearer $HWAX_GATEWAY_PAT" -F "file=@part.step" "$PORTAL/thermalforge/api/files"` |
 | `next` | 돌려받은 번호를 넣을 다음 도구 |
 
 - 올리기 하나에 요청 하나다. 화면이 여러 번 나눠 부르는 길이면 스크립트용으로 한 번에 끝나는 길을 둔다.
