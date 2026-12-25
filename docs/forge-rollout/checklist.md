@@ -25,7 +25,7 @@
 - [x] PackageForge 또 새 판 — `49e674a`(12-25 21:41 UTC 에 읽음, GitHub main 과 Drive 가 같다). 설치 스크립트 · 포트 · nginx 는 그대로다. AI 도구 다섯이 더해졌다 — 전층과 묶음 모델 비교, 두 판의 차이, 시험과 근거 조회, 개정 미리보기와 확정. dev 를 갱신해 자료 21건이 남는 것과 새 도구 둘(모델 비교 · 기록 조회)을 보았다
 - [x] InterconnectForge — 첫 판은 git · Drive 게시본 같음(`3235a93`), 포털 main 에 있음(`8e7190aa`)
 - [x] InterconnectForge 새 판 — `d37f066`(12-25 12:38 UTC, `2b5dc08` 에 `.data` 링크에서 직전 판을 지키는 고침을 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · 등록은 그대로이고, 갱신이 실패하면 DB 까지 갱신 직전으로 되돌리게 바뀌었다
-- [x] InterconnectForge 또 새 판 — `10e8120`(12-25 22:40 UTC, 모델링 방식 견주기 · 커넥터의 메시 · 되풀이 굽힘 수명 · 폰 덱의 넓은 서식). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 배포 스크립트 · requirements · DB · 올리기 길 · `.env` 칸은 그대로다. 도구 하나(`interconnectforge_methods`)가 더해져 21개다
+- [x] InterconnectForge 또 새 판 — `10e8120`(12-25 22:40 UTC, 모델링 방식 견주기 · 커넥터의 메시 · 되풀이 굽힘 수명 · 폰 덱의 넓은 서식). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 배포 스크립트 · requirements · DB · 올리기 길 · `.env` 칸은 그대로다. 도구 하나(`interconnectforge_methods`)가 더해져 21개다. dev 를 갱신해 자료 76건이 남는 것을 보았다 — 46건은 새 칸의 기본값만 더해져 보이고 값은 그대로다. 공개 커넥터 12개에서 메시 작업이 모두 끝났다(핀 하나를 STEP 으로 떼는 것은 접점이 솔리드로 나뉜 넷에서만 되고, 나머지는 까닭을 알려 준다)
 - [x] ThermalForge — 첫 판은 git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`). 새 판은 아래 줄
 - [x] ThermalForge 새 판 — `3fe558d`(12-25 12:51 UTC, 앞의 `f9d87f7` 에서 `.data` 를 링크로 이으면 갱신이 직전 판을 지우던 것을 고침). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx 는 그대로이고 실행 이미지에 `mcp` 가 더해졌다. MCP 도구 16개(`/mcp`, 루프백만). 게이트웨이 등재와 update-all 기대 목록은 위 할 일 줄에 남아 있다
 - [x] ThermalForge 새 판 — `7af2d62`(12-25 22:10 UTC, 부품마다 모델링 방식을 견주고 고르기). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다
@@ -33,7 +33,7 @@
 - [x] MagneticsForge 새 판 — `96be58a`(12-25 11:10 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 설치 스크립트 · 실행 이미지 재료 · 포트 · nginx 는 바뀐 것이 없다(http 기본값 600초(HP-79), 앱의 읽기 시한 180초). MCP 도구가 다섯에서 열여덟로 늘었고, 저장하는 여섯은 앱이 쓰기 표지를 달아 읽기 전용 토큰에서 게이트웨이가 막는다. 게이트웨이 `magneticsforge-file` 안내 · 변경 기록 · 받은 편지함의 커밋을 고쳤다
 - [x] MagneticsForge 또 새 판 — `7a08b21`(12-25 22:25 UTC, 모델링 방식 셋을 견주고 고르기). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · 올리기 길 · DB · 도구 18개는 그대로다. `.data` 가 링크여도 직전 판을 남기게 고쳤다(`update.sh` 의 `-ef`). 모르는 칸을 422 로 거절하게 바뀌었는데, 포털 · 게이트웨이에 그 앱의 칸 이름을 적은 곳은 파일 올리기의 `name` 하나라 고칠 것이 없다
 - [x] BatteryForge — `06d1b08`(12-25 12:30 UTC, 첫 게시 `d37df4e` 에 LS-DYNA 미확인 안내를 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포털 main 은 `a3e632f6`
-- [x] BatteryForge 새 판 — `cbc6473`(12-25 22:36 UTC, 네 수준을 견주고 고르기 · 이름 없는 STEP 을 읽다 죽던 것 고침). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 배포 스크립트 · DB · 올리기 길 · `.env` 칸은 그대로다. 도구 하나(`batteryforge_levels`)가 더해졌고 설계를 저장하지 않는다
+- [x] BatteryForge 새 판 — `cbc6473`(12-25 22:36 UTC, 네 수준을 견주고 고르기 · 이름 없는 STEP 을 읽다 죽던 것 고침). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 배포 스크립트 · DB · 올리기 길 · `.env` 칸은 그대로다. 도구 하나(`batteryforge_levels`)가 더해졌고 설계를 저장하지 않는다. dev 를 갱신해 자료 42건이 남는 것과 새 도구를 보았다. 첫 시도는 등록된 배터리 하나 때문에 멈췄다(FR-26)
 - [x] PCBForge(12-25 더함 · 8745) — `9cca027`(12-25 12:18 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 도구 20개. 이름표 · 영역 · 부른 사람 · 로고는 먼저 해 두었다
   - 새 판 `289fae6`(12-25 21:41 UTC 에 읽음, GitHub main 과 Drive 가 같다) — 모델링 방식에 적층 셸을 더하고 네 방식을 견준다. 도구 21개(`pcbforge_methods`). 게이트웨이의 올리기 길 안내에 `shell` 을 더했다(`6ed1a1a`). dev 를 갱신해 자료가 남는 것과 공개 8층 보드에서 방식 견주기가 되는 것을 보았다
   - 받는 스크립트 · 점검 · 올리기 길 둘은 게시를 본 뒤 BatteryForge 변경 위에 얹었다
@@ -41,7 +41,7 @@
 - [ ] DropForge(12-25 더함 · 8752) — 게이트웨이 `6cc5308` · 포털 main `ee40022e` · dev 설치와 등록 · 포털 · nginx · 게이트웨이 재기동 끝(01:49 UTC, 도구 10개). git 과 Drive 는 `e90d3239` 로 같음(01:48 UTC 에 읽음 — 마감 뒤 다시 본다). 그 세션이 설치한 판에서 덱 올리기부터 계산 · 요약까지, 큰 본문의 거절, 틀린 토큰의 401, 부른 사람 없는 저장의 거절을 봤다. 남은 것은 로그인한 화면 · 포털 토큰으로 올리기 · 사람을 실은 MCP 저장(사용자의 로그인이 있어야 한다)
 
 ## dev
-- [x] 새 포지를 dev 포털에 모두 올림 — Package `e818113` · Interconnect `d37f066` · Thermal `3fe558d` · Magnetics `96be58a` · PCB `9cca027` · Drop `e90d323`(12-25 20:31 UTC, FR-20). 그 뒤 PCB `289fae6` · Package `49e674a` · Thermal `7af2d62` · Magnetics `7a08b21` 로 갱신했고 등록 자료가 그대로 남았다(Magnetics 는 부품 32개의 본문까지 앞뒤가 같다). 등록 · nginx · 게이트웨이까지 켜고 `/apps` 에 타일이 다 뜬다
+- [x] 새 포지를 dev 포털에 모두 올림 — Package `e818113` · Interconnect `d37f066` · Thermal `3fe558d` · Magnetics `96be58a` · PCB `9cca027` · Drop `e90d323`(12-25 20:31 UTC, FR-20). 그 뒤 PCB `289fae6` · Package `49e674a` · Thermal `7af2d62` · Magnetics `7a08b21` · Battery `cbc6473` · Interconnect `10e8120` 으로 갱신했고 등록 자료가 그대로 남았다(Magnetics 는 부품 32개의 본문까지 앞뒤가 같다). 등록 · nginx · 게이트웨이까지 켜고 `/apps` 에 타일이 다 뜬다
 - [x] 로그인한 화면으로 시험 — 여섯 앱 모두 자료 올리기 → 저장. ODB++(PCB · Interconnect), STEP(Thermal · Magnetics · Package), 덱(Drop)
 - [x] AI 도구를 그 사람 신분으로 시험(절차 기능, FR-20) — 여섯 앱 모두 조회. 저장은 Thermal · Interconnect · Package, 계산은 PCB 해석 모델 · Magnetics 간소화 모델 · Drop 여섯 각도 비교. 게이트웨이 감사에 부른 사람이 남고, Package 이력에 저장한 사람이 남는다
 - [x] 내려받기 — Thermal STEP · 등가 덱, Magnetics 덱 · STEP · DXF. Thermal 단독 덱은 열원과 주변 온도를 넣으라고 422 로 알린다(맞는 동작)
@@ -50,7 +50,7 @@
 - [x] 공개 CAD 를 받아 등록하고 계산까지(FR-23) — 배터리 12(그중 다섯은 상세 STEP · LS-DYNA 덱 · 보고서), 커넥터 12, 폰의 FPC 7(펼침 · 성형), 8층 ODB++ 보드 1(해석 모델), BGA 와 WLCSP 6, NFC 코일 4(인덕턴스 · Q), 공개 폰 치수의 낙하 덱 2. 방열 부품은 공개 폰용 CAD 를 찾지 못했다
 - [x] 낙하 비교 일곱 묶음 112 케이스 끝(12-25 21:43 UTC)
 - [x] 일곱 앱의 첫 화면을 브라우저로 봄 — 등록한 사례가 보이고 콘솔 오류 없음
-- [ ] BatteryForge 새 판을 받으면 공개 배터리 STEP 다섯을 원본 그대로 다시 읽는다(FR-24)
+- [x] BatteryForge 새 판(`cbc6473`)으로 공개 배터리 STEP 다섯을 원본 그대로 다시 읽었다(FR-24) — 다섯 다 끝까지 읽히고, 읽은 크기가 파일 이름에 적힌 크기와 같다
 - [ ] 챗으로 시험 — dev 의 Claude API 키가 401 로 거절되고 사내 LLM 도 dev 에 없어 챗이 답하지 못한다(앱 탓이 아니다, 사람 몫)
 - [ ] 새 판이 나오면 dev 를 먼저 올려 시험 자료가 남는지 본 뒤, 「포털 점검용」 자료를 지운다
 - [ ] 포털 토큰으로 REST 올리기(스크립트) — 새 토큰이 있어야 한다
