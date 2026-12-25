@@ -548,6 +548,46 @@ def test_주기_판은_읽기_낱말_허용_목록의_도구만_부른다(name, 
     assert allowed is probe, name
 
 
+@pytest.mark.parametrize("extra", [[], ["--json"]])
+def test_사람_권한으로만_여는_앱은_사라지지_않고_검사_못_함으로_나온다(monkeypatch, tmp_path, capsys, extra):
+    """붙어 있는데 이 토큰의 목록에 없는 백엔드(Forge — allowed_groups 가 사람 권한)를 결과에서 빠뜨리지 않는다. 실패로 세지도 않는다."""
+    from contextlib import asynccontextmanager
+    from types import ModuleType, SimpleNamespace as NS
+
+    class Sess:
+        def __init__(self, *_): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_): return False
+        async def initialize(self): pass
+        async def list_tools(self): return NS(tools=[NS(name="list_agents", inputSchema={"properties": {}})])
+        async def call_tool(self, _n, _a): return NS(isError=False, content=[NS(type="text", text="{}")])
+
+    @asynccontextmanager
+    async def cli(*_a, **_k):
+        yield None, None, None
+    for name, attrs in {"mcp": {}, "mcp.client": {}, "mcp.client.session": {"ClientSession": Sess},
+                        "mcp.client.streamable_http": {"streamablehttp_client": cli}}.items():
+        mod = ModuleType(name)
+        mod.__dict__.update(attrs)
+        monkeypatch.setitem(sys.modules, name, mod)
+    m = _smoke_mod()
+    cfg = tmp_path / "gateway_config.json"
+    cfg.write_text(json.dumps({"_gateway": {"port": 1, "token": "t"}}))
+    m.CFG = str(cfg)
+
+    async def tmap(*_): return {"list_agents": "ai-data-hub", "pcbforge_search": "pcbforge", "verify_answer": "_gateway"}
+    async def health(*_): return {}
+    m._tools_map, m._health = tmap, health
+    monkeypatch.setattr(sys, "argv", ["mcp-smoke.py", "--periodic", *extra])
+    assert m.main() == 0
+    out = capsys.readouterr().out
+    if extra:
+        d = json.loads(out)
+        assert d["backends"]["pcbforge"]["unprobed"] and d["dead"] == [] and set(d["backends"]) == {"ai-data-hub", "pcbforge"}
+    else:
+        assert "· ai-data-hub" in out and "? pcbforge" in out and "사람 권한" in out and "_gateway" not in out
+
+
 # ── update-all — 1b2 가 걸고 5b · § 머리 정지 · 완주 끝이 푼다 ────────────────────────────────────────────────
 def _region(start: str, end: str) -> str:
     assert start in UA, f"`{start}` 가 없다"

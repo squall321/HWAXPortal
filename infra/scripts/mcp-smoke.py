@@ -121,6 +121,17 @@ def _order(names: list, props_of: dict) -> list:
     return sorted(names, key=lambda n: bool(props_of.get(n)))
 
 
+# 게이트웨이에는 붙어 있는데 이 토큰의 tools/list 에는 도구가 하나도 없는 백엔드 — 사람 권한으로만 여는 앱이 그렇다(Forge 일곱은 등록할 때
+# `allowed_groups: ["plat:<앱>"]` 을 적는다). 이 스모크는 사람 없는 게이트웨이 토큰이라 못 본다. 목록에서만 백엔드를 세면 그 앱은 결과에서
+# 통째로 사라져 '문제없다' 로 읽힌다(2026-12-26 dev 에서 여섯이 그랬다 — docs/forge-rollout FR-20).
+UNLISTED_WHY = ("사람 권한으로만 도구를 여는 앱이라 게이트웨이 토큰(신원 없음)에는 보이지 않는다 — 사람 계정의 포털(절차 · 챗)에서 "
+                "읽기 도구 하나를 불러 본다")
+
+
+def _unlisted(tmap: dict, seen: set) -> list[str]:
+    return sorted(set(tmap.values()) - seen - {"_gateway"})
+
+
 async def _probe(rec: dict, names: list, call, per_backend: int, timeout: float, props_of: dict) -> None:
     """백엔드 하나를 부른다 — 인자를 요구하는 거절(_args_needed)은 세지 않고 다음 후보로 넘어간다. 센 호출이 per_backend 개면 멈춘다."""
     import anyio
@@ -235,6 +246,8 @@ def main() -> int:
                     else:
                         why = "무인자 읽기 도구가 없어 호출로는 확인 못 함"
                     result.setdefault(be, {"ok": 0, "err": 0, "probed": [], "why": why, "unprobed": True})
+                for be in _unlisted(tmap, seen_be):
+                    result.setdefault(be, {"ok": 0, "err": 0, "probed": [], "why": UNLISTED_WHY, "unprobed": True})
 
                 for be, names in sorted(by_be.items()):
                     if be == "_gateway":
