@@ -22,7 +22,8 @@
 ## 새 포지 배선 대조 — 12-25 첫 게시. 하루 더 개발한 뒤 다시 본다(FR-11)
 - [x] PackageForge — git · Drive 게시본 같음(`4f046bf`), 포털 main 에 있음
 - [x] InterconnectForge — git · Drive 게시본 같음(`3235a93`), 포털 main 에 있음(`8e7190aa`)
-- [x] ThermalForge — git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`), MCP 없음
+- [x] ThermalForge — 첫 판은 git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`). 새 판은 아래 줄
+- [x] ThermalForge 새 판 — `f9d87f7`(12-25 12:13 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx 는 그대로이고 실행 이미지에 `mcp` 가 더해졌다. MCP 도구 16개(`/mcp`, 루프백만). 게이트웨이 등재와 update-all 기대 목록은 위 할 일 줄에 남아 있다
 - [x] MagneticsForge — 첫 판은 git · Drive 게시본 같음(`9e1c549`), 포털 main 에 있음(`541f8d25`). 새 판은 아래 줄
 - [x] MagneticsForge 새 판 — `96be58a`(12-25 11:10 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 설치 스크립트 · 실행 이미지 재료 · 포트 · nginx 는 바뀐 것이 없다(http 기본값 600초(HP-79), 앱의 읽기 시한 180초). MCP 도구가 다섯에서 열여덟로 늘었고, 저장하는 여섯은 앱이 쓰기 표지를 달아 읽기 전용 토큰에서 게이트웨이가 막는다. 게이트웨이 `magneticsforge-file` 안내 · 변경 기록 · 받은 편지함의 커밋을 고쳤다
 - [ ] BatteryForge — 저장소 비공개 됨. 배포 스크립트와 포털 변경은 그쪽 사본에 준비됨(12-25). push · Drive · 포털 main 은 그 창의 사용자 승인을 기다림
