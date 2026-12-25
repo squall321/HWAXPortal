@@ -25,6 +25,8 @@ FORGES_BY_ID = {
                                       dir="MF_DIR", on="MAGNETICSFORGE_ENABLED", url="MF_GIT_URL"),
     "dropforge": SimpleNamespace(id="dropforge", name="DropForge", port=8752,
                                  dir="DF_DIR", on="DROPFORGE_ENABLED", url="DF_GIT_URL"),
+    "pcbforge": SimpleNamespace(id="pcbforge", name="PCBForge", port=8745,
+                                dir="PCB_DIR", on="PCBFORGE_ENABLED", url="PCB_GIT_URL"),
     "batteryforge": SimpleNamespace(id="batteryforge", name="BatteryForge", port=8751,
                                     dir="BTF_DIR", on="BATTERYFORGE_ENABLED", url="BTF_GIT_URL"),
 }

@@ -75,7 +75,7 @@ HEAXHub 가 띄우지 않고 스스로 뜨는 포지(웹은 허브에 proxy 엔�
 | 8742 | InterconnectForge 화면 · API · MCP(PackageForge 의 8741 다음 자리, 한 포트) | 운영 | `InterconnectForge/deploy/hwax/_service.sh` |
 | 8743 | ThermalForge 화면 · API · MCP(`/mcp`, 한 포트) | 운영 | `ThermalForge/deploy/hwax/_service.sh` |
 | 8744 | MagneticsForge 화면 · API · MCP(한 포트) | 운영 | `MagneticsForge/deploy/hwax/_service.sh` |
-| 8745 | PCBForge 화면 · API · OData · MCP(한 포트) | **예약**(12-25 — 개발 중, 배포 스크립트가 아직 없다) | `PCBForge/deploy/hwax/_service.sh`(지을 자리) |
+| 8745 | PCBForge 화면 · API · OData · MCP(한 포트) | 운영 | `PCBForge/deploy/hwax/_service.sh` |
 | 8751 | BatteryForge 화면 · API · MCP(한 포트) | 운영 | `BatteryForge/deploy/hwax/_service.sh` |
 | 8752 | DropForge 화면 · API · MCP(한 포트) | 운영 | `DropForge/deploy/hwax/_service.sh` |
 

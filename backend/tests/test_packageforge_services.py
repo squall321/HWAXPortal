@@ -13,6 +13,7 @@ UPDATE = (INFRA / "scripts/update-all.sh").read_text()
 FORGES = [("packageforge", "PackageForge", "PF_DIR", 8741), ("interconnectforge", "InterconnectForge", "ICF_DIR", 8742),
           ("thermalforge", "ThermalForge", "TF_DIR", 8743),
           ("magneticsforge", "MagneticsForge", "MF_DIR", 8744), ("dropforge", "DropForge", "DF_DIR", 8752),
+          ("pcbforge", "PCBForge", "PCB_DIR", 8745),
           ("batteryforge", "BatteryForge", "BTF_DIR", 8751)]
 
 

@@ -1984,6 +1984,12 @@ if "$SVC" enabled dropforge; then
 elif [ "$?" != 1 ]; then
   fail "DropForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
 fi
+PCBFORGE_EXPECTED=0
+if "$SVC" enabled pcbforge; then
+  PCBFORGE_EXPECTED=1
+elif [ "$?" != 1 ]; then
+  fail "PCBForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
+fi
 BATTERYFORGE_EXPECTED=0
 if "$SVC" enabled batteryforge; then
   BATTERYFORGE_EXPECTED=1
@@ -2007,7 +2013,7 @@ fi
 calc_missing() {  # $1=health JSON → 기대 목록에서 빠진 백엔드(공백 구분). heax는 config 파일로 별도 판정.
   H="$1" RAT="${RAT_TOKEN:-}" ARP="${ARP_TOKEN:+${ARP_BASE:-}}" MXWP_UP="$MXWP_UP" \
   PACKAGEFORGE_EXPECTED="${PACKAGEFORGE_EXPECTED:-0}" INTERCONNECTFORGE_EXPECTED="${INTERCONNECTFORGE_EXPECTED:-0}" \
-  THERMALFORGE_EXPECTED="${THERMALFORGE_EXPECTED:-0}" MAGNETICSFORGE_EXPECTED="${MAGNETICSFORGE_EXPECTED:-0}" DROPFORGE_EXPECTED="${DROPFORGE_EXPECTED:-0}" BATTERYFORGE_EXPECTED="${BATTERYFORGE_EXPECTED:-0}" \
+  THERMALFORGE_EXPECTED="${THERMALFORGE_EXPECTED:-0}" MAGNETICSFORGE_EXPECTED="${MAGNETICSFORGE_EXPECTED:-0}" DROPFORGE_EXPECTED="${DROPFORGE_EXPECTED:-0}" PCBFORGE_EXPECTED="${PCBFORGE_EXPECTED:-0}" BATTERYFORGE_EXPECTED="${BATTERYFORGE_EXPECTED:-0}" \
   SMARTTWIN_EXPECTED="${SMARTTWIN_EXPECTED:-0}" ODB_HUB_EXPECTED="${ODB_HUB_EXPECTED:-0}" GENERIC_MCP="$(_mcp_generic_expected)" \
   KNOX_BRIDGE_UP="${KNOX_BRIDGE_UP:-0}" STE_ROUTED="$STE_ROUTED" TESTSCOPE_EXPECTED="${TESTSCOPE_EXPECTED:-0}" python3 - <<'PY'
 import json, os
@@ -2022,6 +2028,7 @@ if os.environ.get("INTERCONNECTFORGE_EXPECTED") == "1": want.add("interconnectfo
 if os.environ.get("THERMALFORGE_EXPECTED") == "1": want.add("thermalforge")
 if os.environ.get("MAGNETICSFORGE_EXPECTED") == "1": want.add("magneticsforge")
 if os.environ.get("DROPFORGE_EXPECTED") == "1": want.add("dropforge")
+if os.environ.get("PCBFORGE_EXPECTED") == "1": want.add("pcbforge")
 if os.environ.get("BATTERYFORGE_EXPECTED") == "1": want.add("batteryforge")
 if os.environ.get("MXWP_UP") == "1": want.add("mx-white-paper")
 if os.environ.get("RAT"):           want.add("reportarchive")
@@ -2757,6 +2764,8 @@ PY
           if [ "${MAGNETICSFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS magneticsforge"; fi ;;
         dropforge)
           if [ "${DROPFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS dropforge"; fi ;;
+        pcbforge)
+          if [ "${PCBFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS pcbforge"; fi ;;
         batteryforge)
           if [ "${BATTERYFORGE_EXPECTED:-0}" = 1 ]; then UP_SVCS="$UP_SVCS batteryforge"; fi ;;
         # 심의 MCP(:9009/mcp)는 agent-server 에 내장이다 — 이 백엔드가 죽었다는 건 에이전트 서버가 죽은 것.
@@ -3215,6 +3224,9 @@ if [ "${MAGNETICSFORGE_EXPECTED:-0}" = 1 ]; then
 fi
 if [ "${DROPFORGE_EXPECTED:-0}" = 1 ]; then
   probe "dropforge :8752(API)" http://127.0.0.1:8752/api/health 0 "200"
+fi
+if [ "${PCBFORGE_EXPECTED:-0}" = 1 ]; then
+  probe "pcbforge :8745(API)" http://127.0.0.1:8745/api/health 0 "200"
 fi
 if [ "${BATTERYFORGE_EXPECTED:-0}" = 1 ]; then
   probe "batteryforge :8751(API)" http://127.0.0.1:8751/api/health 0 "200"
