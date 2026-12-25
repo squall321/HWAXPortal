@@ -24,7 +24,7 @@
 - [x] InterconnectForge — 첫 판은 git · Drive 게시본 같음(`3235a93`), 포털 main 에 있음(`8e7190aa`)
 - [x] InterconnectForge 새 판 — `d37f066`(12-25 12:38 UTC, `2b5dc08` 에 `.data` 링크에서 직전 판을 지키는 고침을 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · 등록은 그대로이고, 갱신이 실패하면 DB 까지 갱신 직전으로 되돌리게 바뀌었다
 - [x] ThermalForge — 첫 판은 git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`). 새 판은 아래 줄
-- [x] ThermalForge 새 판 — `f9d87f7`(12-25 12:13 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx 는 그대로이고 실행 이미지에 `mcp` 가 더해졌다. MCP 도구 16개(`/mcp`, 루프백만). 게이트웨이 등재와 update-all 기대 목록은 위 할 일 줄에 남아 있다
+- [x] ThermalForge 새 판 — `3fe558d`(12-25 12:51 UTC, 앞의 `f9d87f7` 에서 `.data` 를 링크로 이으면 갱신이 직전 판을 지우던 것을 고침). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx 는 그대로이고 실행 이미지에 `mcp` 가 더해졌다. MCP 도구 16개(`/mcp`, 루프백만). 게이트웨이 등재와 update-all 기대 목록은 위 할 일 줄에 남아 있다
 - [x] MagneticsForge — 첫 판은 git · Drive 게시본 같음(`9e1c549`), 포털 main 에 있음(`541f8d25`). 새 판은 아래 줄
 - [x] MagneticsForge 새 판 — `96be58a`(12-25 11:10 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 설치 스크립트 · 실행 이미지 재료 · 포트 · nginx 는 바뀐 것이 없다(http 기본값 600초(HP-79), 앱의 읽기 시한 180초). MCP 도구가 다섯에서 열여덟로 늘었고, 저장하는 여섯은 앱이 쓰기 표지를 달아 읽기 전용 토큰에서 게이트웨이가 막는다. 게이트웨이 `magneticsforge-file` 안내 · 변경 기록 · 받은 편지함의 커밋을 고쳤다
 - [x] BatteryForge — `06d1b08`(12-25 12:30 UTC, 첫 게시 `d37df4e` 에 LS-DYNA 미확인 안내를 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포털 main 은 `a3e632f6`
