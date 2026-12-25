@@ -27,7 +27,7 @@
 - [x] ThermalForge 새 판 — `f9d87f7`(12-25 12:13 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx 는 그대로이고 실행 이미지에 `mcp` 가 더해졌다. MCP 도구 16개(`/mcp`, 루프백만). 게이트웨이 등재와 update-all 기대 목록은 위 할 일 줄에 남아 있다
 - [x] MagneticsForge — 첫 판은 git · Drive 게시본 같음(`9e1c549`), 포털 main 에 있음(`541f8d25`). 새 판은 아래 줄
 - [x] MagneticsForge 새 판 — `96be58a`(12-25 11:10 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 설치 스크립트 · 실행 이미지 재료 · 포트 · nginx 는 바뀐 것이 없다(http 기본값 600초(HP-79), 앱의 읽기 시한 180초). MCP 도구가 다섯에서 열여덟로 늘었고, 저장하는 여섯은 앱이 쓰기 표지를 달아 읽기 전용 토큰에서 게이트웨이가 막는다. 게이트웨이 `magneticsforge-file` 안내 · 변경 기록 · 받은 편지함의 커밋을 고쳤다
-- [x] BatteryForge — `d37df4e`(12-25 12:18 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포털 main 은 `a3e632f6`
+- [x] BatteryForge — `06d1b08`(12-25 12:30 UTC, 첫 게시 `d37df4e` 에 LS-DYNA 미확인 안내를 더한 판). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포털 main 은 `a3e632f6`
 - [x] PCBForge(12-25 더함 · 8745) — `9cca027`(12-25 12:18 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 도구 20개. 이름표 · 영역 · 부른 사람 · 로고는 먼저 해 두었다
   - 받는 스크립트 · 점검 · 올리기 길 둘은 게시를 본 뒤 BatteryForge 변경 위에 얹었다
   - 12-25 20:00 UTC 까지 게시 커밋이 오지 않으면 이번에는 뺀다(그쪽 세션이 12-25 11:56 UTC 무렵 청함). 가지는 다음 판까지 둔다
@@ -39,6 +39,8 @@
 ## cae00
 - [x] 받은 편지함 한 장 — `2026-12-25-forges.md`, 확인 명령은 dev 에서 돌려 봄
 - [x] 새 포지 일곱의 git · Drive 를 12-25 12:18 UTC 에 읽어 모두 같은 것을 보고, 편지함 글을 일곱 앱 기준으로 고쳐 썼다
+- [x] 게시된 일곱 판의 등록(`register_hwax.py --apply`)을 임시 폴더의 포털 · 게이트웨이 사본에 차례로 돌려 봄 — 타일 · 권한 · 주소 · 게이트웨이 등재가 서로 부딪히지 않는다. DropForge 타일이 색 이름 때문에 빠지던 것을 찾아 포털을 고쳤다(FR-17)
+- [ ] InterconnectForge 가 `.data` 링크에서 직전 판을 지키는 판을 내면 안내문의 링크 문단에 더한다
 - [ ] 게시 마감(12-25 20:00 UTC) 뒤 한 번 더 — 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고, 바뀐 커밋이 있으면 편지함 글을 맞춘다
   - 새 판을 기다리는 것은 Interconnect · Thermal · Magnetics · Battery · PCB 다섯이다. Package 는 불확실하고 Drop 은 끝났다. StepForge · DynaForge · DocForge 는 새 판을 내지 않는다(12-25 09:30 UTC 무렵 총괄 세션이 전해 옴 — 사용자가 계정 한도가 풀린 뒤에 한다고 했다).
   - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
