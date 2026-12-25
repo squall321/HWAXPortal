@@ -35,4 +35,6 @@
 ## cae00
 - [x] 받은 편지함 한 장 — `2026-12-25-forges.md`, 확인 명령은 dev 에서 돌려 봄
 - [ ] 게시 마감(12-25 20:00 UTC) 뒤 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고 편지함 글을 고쳐 쓴다 — DropForge 포함(사용자가 총괄 세션에서 「DropForge도 이번 업데이트에 넣고 포털 세션에 알려줘」 라고 했다고 전해 옴)
+  - 새 판을 기다리는 것은 Interconnect · Thermal · Magnetics · Battery · PCB 다섯이다. Package 는 불확실하고 Drop 은 끝났다. StepForge · DynaForge · DocForge 는 새 판을 내지 않는다(12-25 09:30 UTC 무렵 총괄 세션이 전해 옴 — 사용자가 계정 한도가 풀린 뒤에 한다고 했다).
+  - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
 - [x] CLAUDE.md 문서 표에 이 폴더
