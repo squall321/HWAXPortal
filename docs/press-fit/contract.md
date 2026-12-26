@@ -2,7 +2,7 @@
 
 이 문서가 세 쪽이 주고받는 꼴의 정본이다. 받은 계획서 v1.0(사내 숫자가 있어 이 리포에 싣지 않는다)의 제안 형식 셋을 실제 앱 구조에 맞춰 고친 것이다. 왜 그렇게 고쳤는지는 `context-notes.md`.
 
-판: **1.1** (2026-12-27 — StepForge 세션의 답을 받아 §3 을 다듬음). 칸을 더하면 1.x, 뜻을 바꾸거나 빼면 2.0.
+판: **1.2** (2026-12-27 — 앱 다섯의 실제 파일을 읽어 §2.2 를 바로잡고, §2.4 와 누르기 설정의 `part_uid` 를 더함. 1.1 은 StepForge 세션의 답으로 §3 을 다듬은 판). 칸을 더하면 1.x, 뜻을 바꾸거나 빼면 2.0.
 
 ## 1. 누가 무엇을 내나
 
@@ -31,27 +31,39 @@ DynaForge 안에서는 앞의 셋을 한 벌의 **`flatpart/1` 보기**로 모�
 
 | `flatpart/1` 칸 | InterconnectForge | BatteryForge | ThermalForge | MagneticsForge | PCBForge |
 |---|---|---|---|---|---|
-| `part_uid` · `part_rev` | `item` · `version` | `id` · `version` | `id` · `version` | `id` · `version` | `id` · `version` |
-| `source_sha256` | 묶음 파일 지문 | 묶음 파일 지문 | `files[].sha256` | `digest` | `odb.sha256` |
+| `part_uid` · `part_rev` | `report.json` 의 `manifest` 안 `item` · `version`(과제 적용의 번호. FPCB 자체의 판은 `assembly_version`). 물성 JSON 은 `id` · `version` | `id` · `version` | `id` · `version` | `id` · `version` | `id` · `version` |
+| `source_sha256` | 묶음 파일 지문 | 묶음 파일 지문 | `files[].sha256` | `digest`(앞 12자리) | `odb.sha256` |
 | 층 순서 | 아래→위 | 아래→위 | 아래→위 | 아래→위 | **위→아래. 뒤집는다** |
-| 층 두께 단위 | mm | mm | **µm. 바꾼다** | mm | mm |
+| 층 두께 단위 | mm | mm | 물성 JSON 과 명세는 mm. **등록 본문만 µm. 바꾼다** | mm | mm |
 | `thickness_basis` | 없음 → extra | 없음 → extra | 고상 TIM: `thickness`=자유 · `gap`=설치. 액상 TIM: `gap`=설치. PCM · 그라파이트: 없음 → extra | 없음 → extra | 없음 → extra(솔더레지스트까지 단단해 보통 눌리지 않는다) |
-| `through_thickness` | 없음 → extra | 누름 계산 곡선(계산값 → `assumed`) | 고상 TIM `curve`(압축률 % · **kPa**) | 없음 → extra(`curve` 는 투자율이다. 읽지 않는다) | 없음 |
-| `tolerance_mm` | 층별 | 층별 | 부품 단위 `tol` | 층별 `tol [아래, 위]` | 없음 |
-| `field_status` | `confirmed` · `unverified` | `unconfirmed` | 값마다 `source` · `confirmed` | `unconfirmed` · `estimated` | `origin.confirmed` · `unchecked` |
+| `through_thickness` | 없음 → extra | 누름 계산 곡선(계산값 → `assumed`) | 고상 TIM `curve`. 물성 JSON 은 비 · MPa, 등록 본문은 압축률 % · **kPa** | 없음 → extra(`curve` 는 투자율이다. 읽지 않는다) | 없음 |
+| `tolerance_mm` | 묶음에 없음. 항목 JSON 에만 층별 | 전극 층에는 없음. 래핑 · 부착 테이프 · 셀의 최소와 최대 | 등록 본문의 `tol`. 단위가 종류마다 다르다(고상 TIM mm, 시트 · PCM %) | 개정 본문에만 층별 `tol [아래, 위]` | 없음 |
+| `field_status` | `confirmed` · `unverified` | `unconfirmed`(객체) | 값마다 `source` · `confirmed` | `unconfirmed` · `estimated` | 물성 JSON 의 `confirmed` · `unchecked`(글 목록) |
 | `bends[]` | 굽힘선 있음. 순서 · 열성형 여부는 extra | 없음 | 없음 | 반지름만(선 없음) | 없음 |
 | 단계 · `bonds.when` · `aging` · 상대 `part_uid` | 없음 → extra | 〃 | 〃(ThermalForge 의 `stage` 는 다른 뜻이라 쓰지 않는다) | 〃 | 〃 |
 
+- 읽은 판은 InterconnectForge `d460d71` · BatteryForge `108d012` · ThermalForge `8a91fa5` · MagneticsForge `ec489b2` · PCBForge `897b571` 이다. ThermalForge 와 MagneticsForge 의 등록 본문에는 `app` 이 없어, 같은 묶음의 다른 파일에 딸린 것으로만 읽는다.
 - 값이 앱의 어느 이름으로 오는지는 게시된 판의 실제 파일로 확인하고 읽는다. 이름이 바뀌어 못 읽으면 `missing` 이지 0 이 아니다.
 - **ThermalForge 의 고상 TIM 덱은 이미 설치 두께를 0 으로 옮긴 곡선을 쓴다.** 그 덱의 재료에 초기응력을 더하면 두 번 센다. 이런 부품은 초기응력을 적지 않고 `already_installed` 로 표시한다.
 - **InterconnectForge 의 FPCB 는 굽힘 초기응력을 이미 만들어 낸다**(`fpcb_flat.k` · `fpcb.k` · `fpcb_stress.k` 의 번호가 같다). DynaForge 가 다시 계산하지 않고 그 응력을 옮겨 쓴다.
-- **PCBForge 의 휨 초기응력도 이미 있다**(기준 형상 또는 응력). 휨의 부호는 낱말(볼록 · 오목)로 옮기지 않고 「부품면(TOP) 쪽 높이가 +」 인 높이값으로 옮긴다.
+- **PCBForge 의 휨 초기응력도 이미 있다**(솔리드는 기준 형상, 적층 셸은 초기응력). 휨의 부호는 낱말(볼록 · 오목)로 옮기지 않고 「부품면(TOP) 쪽 높이가 +」 인 높이값으로 옮긴다.
 - 자기 차폐 시트는 MagneticsForge 가 낸다. ThermalForge 에는 그런 종류가 없다.
 
 ### 2.3 눌림에 꼭 필요한 최소 칸
 `part_uid` · `thickness_basis` · 층별 두께 · 눌리는 층의 압축 곡선(또는 겉보기 압축 탄성계수). 곡선 대신 탄성계수를 쓰면 `assumptions` 에 「직선으로 봤다. 큰 압축에서 힘을 작게 본다」 가 들어간다.
 
 압축 곡선 CSV 의 머리글은 `compressive_strain,pressure_MPa` 다. 첫 줄은 `0,0`, 두 칸 모두 늘어나기만 해야 한다. 곡선의 끝을 넘는 압축은 늘려 읽지 않고 거절한다.
+
+### 2.4 보기에만 있는 칸(1.2)
+앱이나 사람이 적을 의무는 없다. DynaForge 가 옮기며 채운다.
+
+| 칸 | 뜻 |
+|---|---|
+| `through_thickness[].curve` · `modulus_MPa` · `curve_sha256` | 누름 법칙. 점 목록(변형률, MPa)이나 직선. 곡선 파일이면 지문까지 |
+| `through_thickness[].pressed: false` | 이 층은 눌리지 않는다고 사람이나 앱이 적은 것 |
+| `bends[].name` | 앱이 붙인 굽힘 이름 |
+| `already_installed` | 앱의 덱이 이미 설치 두께에서 시작한다. 누르지 않고 얇은 층으로 둔다 |
+| `own_prestress` | 앱이 제 초기응력을 만들어 두었다. 그 파일 이름과 까닭. 누르는 응력을 더하지 않는다 |
 
 ## 3. `setinstall/1` — StepForge 가 내는 설치 정보
 
@@ -103,6 +115,7 @@ DynaForge 안에서는 앞의 셋을 한 벌의 **`flatpart/1` 보기**로 모�
 응력    σ = −p · (n ⊗ n)
 ```
 
+- 설정 파일의 칸은 `model` · `drawn` · `source` · `setinstall` · `part_map[{part, pid}]` · `seats[{name, hard, order, normal}]` · `layers[{pid, part_uid, role, law, method, free_thickness_mm}]` · `limits` · `output` 이다. `part_uid` 는 부품 앱의 번호이고 이력에 그대로 남는다. 설치 정보의 번호와 다르면 경고하고 둘 다 적는다. `free_thickness_mm` 는 `drawn: installed` 에서만 쓴다.
 - 손계산 확인값 — 0.05(1.0 MPa) · 0.30(0.5 MPa) · 0.05(1.0 MPa) 를 높이 0.30 에 넣으면 p 0.142857 MPa, 압축률 14.2857 % · 28.5714 % · 14.2857 %.
 - `C ≤ 0` 인 자리는 누르지 않고 틈으로 적는다.
 - 자리는 두 길로 얻는다. `source: deck`(덱 메시에서 법선으로 줄을 긋는다. 기본) 또는 `source: setinstall`(§3 의 CSV). 둘 다 있으면 자리 높이를 견줘 차이를 리포트에 적는다.

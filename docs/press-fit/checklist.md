@@ -7,7 +7,8 @@
 - [ ] A — StepForge 자리 · 순서 · 겹침 → `setinstall/1`
 - [ ] B — DynaForge `pressmap` · `prestressgate`
 - [ ] C — DynaForge `relaxbundle` · `relaxjudge` · `statetransfer`
-- [ ] D — DynaForge `flatpart/1` 보기 · 검사기 · 앱 읽개 · 누르기 설정
+- [x] D — DynaForge `flatpart/1` 보기 · 검사기 · 앱 읽개 · 누르기 설정(가지 `pf-flatpart-1227` `84edb197`, 부분 시험만 — 전체 회귀는 합친 뒤)
+- [x] 계약 1.2 — 앱 다섯의 실제 파일에서 다른 점을 §2.2 에 옮김
 - [ ] 이어 보기 — 합성 CAD → `setinstall` → `pressmap` → 관문
 - [ ] 두 리포의 전체 회귀
 - [ ] 게시(사용자 승인 뒤)
