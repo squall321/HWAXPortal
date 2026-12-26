@@ -55,8 +55,8 @@
 - [x] BatteryForge 새 판(`cbc6473`)으로 공개 배터리 STEP 다섯을 원본 그대로 다시 읽었다(FR-24) — 다섯 다 끝까지 읽히고, 읽은 크기가 파일 이름에 적힌 크기와 같다
 - [ ] 챗으로 시험 — dev 의 Claude API 키가 401 로 거절되고 사내 LLM 도 dev 에 없어 챗이 답하지 못한다(앱 탓이 아니다, 사람 몫)
 - [x] 새 판 넷을 dev 에 올려 갱신 앞뒤 DB 의 줄을 하나씩 견줌 — 옛 줄이 하나도 바뀌지 않았다(Thermal 46 · Magnetics 32건 · PCB 142 · Battery 169줄). 새 도구 넷은 게이트웨이가 읽기 · 쓰기를 맞게 가린다(쓰기는 `magneticsforge_save_material`). 새 판이 낸 STEP · 덱을 `forge_step_to_step_forge` · `forge_deck_to_dynaforge` 로 보내 봄(Thermal · Magnetics · PCB)
-- [ ] InterconnectForge `3ea0ee6` 을 dev 에 올려 같은 것을 봄 — 첫 시도는 디스크가 밀려 설치 검사가 거짓으로 멈췄다(FR-29). 백업이 끝나면 다시 건다
-- [ ] 「포털 점검용」 자료를 지운다
+- [x] InterconnectForge `3ea0ee6` 을 dev 에 올려 같은 것을 봄(12-26 05:40 UTC) — 항목 76 · 개정 160줄이 그대로다. 첫 시도는 디스크가 밀려 설치 검사가 거짓으로 멈췄다(FR-29). 실행 이미지를 미리 읽어 두고 다시 거니 87초에 끝났다. `interconnectforge_properties` 는 읽기로 부르고, STEP 하나를 StepForge 로 보내 봤다
+- [x] 「포털 점검용」 자료를 여섯 앱에서 지움(12-26 05:39 UTC) — 사례와 공개 CAD 는 남겼다
 - [ ] 포털 토큰으로 REST 올리기(스크립트) — 새 토큰이 있어야 한다
 - [x] DynaForge 자동 로그인 — 사용자 승인으로 허브의 공유 비밀을 새 값으로 바꾸고 허브를 다시 띄웠다(12-25 21:50 UTC, FR-25). 타일을 누르면 로그인된 대시보드가 바로 열린다. StepForge 타일도 그대로 열린다
 
@@ -65,7 +65,7 @@
 - [x] 새 포지 일곱의 git · Drive 를 12-25 12:18 UTC 에 읽어 모두 같은 것을 보고, 편지함 글을 일곱 앱 기준으로 고쳐 썼다
 - [x] 게시된 일곱 판의 등록(`register_hwax.py --apply`)을 임시 폴더의 포털 · 게이트웨이 사본에 차례로 돌려 봄 — 타일 · 권한 · 주소 · 게이트웨이 등재가 서로 부딪히지 않는다. DropForge 타일이 색 이름 때문에 빠지던 것을 찾아 포털을 고쳤다(FR-17)
 - [x] InterconnectForge 가 `.data` 링크에서 직전 판을 지키는 판(`d37f066`)을 내 안내문의 링크 문단에 더했다
-- [x] 게시 마감 뒤 한 번 더 — **12-26 05:03 UTC 에 대조 끝.** Package `49e674a` · Interconnect `3ea0ee6` · Thermal `838f272` · Magnetics `2b66364` · PCB `3f622ce` · Battery `830bc6a` · Drop `e90d323` 이 모두 git main = Drive `latest/RELEASE` 다. StepForge `87716778` · DynaForge `3403ddd3`(뒤의 `9a07af4b` 는 계획 문서뿐)은 그대로다(마감은 12-25 20:00 → 12-26 05:30 UTC 로 늘었다. 05:35 UTC 에 본다, FR-19) — 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고, 바뀐 커밋이 있으면 편지함 글을 맞춘다
+- [x] 게시 마감 뒤 한 번 더 — **12-26 05:03 UTC 에 대조 끝, 마감 뒤 05:35 UTC 에 다시 봐도 같다.** Package `49e674a` · Interconnect `3ea0ee6` · Thermal `838f272` · Magnetics `2b66364` · PCB `3f622ce` · Battery `830bc6a` · Drop `e90d323` 이 모두 git main = Drive `latest/RELEASE` 다. StepForge `87716778` · DynaForge `3403ddd3`(뒤의 `9a07af4b` 는 계획 문서뿐)은 그대로다(마감은 12-25 20:00 → 12-26 05:30 UTC 로 늘었다. 05:35 UTC 에 본다, FR-19) — 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고, 바뀐 커밋이 있으면 편지함 글을 맞춘다
   - 새 판을 기다리는 것은 Interconnect · Thermal · Magnetics · Battery · PCB 다섯이다. Package 는 `e818113` 이 나왔고 더 낼지는 모른다. Drop 은 끝났다. StepForge · DynaForge · DocForge 는 새 판을 내지 않는다(12-25 09:30 UTC 무렵 총괄 세션이 전해 옴 — 사용자가 계정 한도가 풀린 뒤에 한다고 했다).
   - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
   - (12-26 00:02 UTC) DynaForge 가 `3403ddd3`(코드 `955c7dc5` · Drive `dist-20261225-235740Z`)으로 바뀌었다. Drive 파일 열 개를 해시 목록과 대조했고 dev 도 이 판이다. 편지함 `2026-12-23.md` · `2026-12-25-forges.md` 를 고쳤다. 마지막 대조는 이 커밋으로 본다.
