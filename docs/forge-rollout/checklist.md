@@ -74,6 +74,7 @@
   - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
   - (12-26 00:02 UTC) DynaForge 가 `3403ddd3`(코드 `955c7dc5` · Drive `dist-20261225-235740Z`)으로 바뀌었다. Drive 파일 열 개를 해시 목록과 대조했고 dev 도 이 판이다. 편지함 `2026-12-23.md` · `2026-12-25-forges.md` 를 고쳤다. 마지막 대조는 이 커밋으로 본다.
 - [x] CLAUDE.md 문서 표에 이 폴더
+- [x] ThermalForge 넷째 판 — `8a4ec8d`(12-26 10:59 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 앞 판을 내리는 자리(FR-32)와 계산 프로세스가 뜨는 시간(FR-29)을 고쳤다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다. 편지함의 받을 커밋은 아직 `05c192c` 다
 - [ ] 여섯 앱의 셋째 판(12-26 08:16 ~ 08:21 UTC 게시) — InterconnectForge `d460d71` · ThermalForge `05c192c` · MagneticsForge `3de31fa` · PCBForge `f61de6d` · BatteryForge `108d012` · DropForge `617bcb1`. git main = Drive 를 여섯 다 읽었다
   - [x] dev — Magnetics · PCB · Battery · Drop. 앞 셋은 DB 의 표마다 줄 수와 줄의 지문이 갱신 앞뒤로 같다. DropForge 는 목록 7건이 열린다
   - [x] dev — InterconnectForge `d460d71`(설치 592초 — 디스크가 바빴다). 표 여섯의 행이 앞뒤로 같고 포털로 목록이 열린다
