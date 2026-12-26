@@ -56,6 +56,7 @@
 - [ ] 챗으로 시험 — dev 의 Claude API 키가 401 로 거절되고 사내 LLM 도 dev 에 없어 챗이 답하지 못한다(앱 탓이 아니다, 사람 몫)
 - [x] 새 판 넷을 dev 에 올려 갱신 앞뒤 DB 의 줄을 하나씩 견줌 — 옛 줄이 하나도 바뀌지 않았다(Thermal 46 · Magnetics 32건 · PCB 142 · Battery 169줄). 새 도구 넷은 게이트웨이가 읽기 · 쓰기를 맞게 가린다(쓰기는 `magneticsforge_save_material`). 새 판이 낸 STEP · 덱을 `forge_step_to_step_forge` · `forge_deck_to_dynaforge` 로 보내 봄(Thermal · Magnetics · PCB)
 - [x] InterconnectForge `3ea0ee6` 을 dev 에 올려 같은 것을 봄(12-26 05:40 UTC) — 항목 76 · 개정 160줄이 그대로다. 첫 시도는 디스크가 밀려 설치 검사가 거짓으로 멈췄다(FR-29). 실행 이미지를 미리 읽어 두고 다시 거니 87초에 끝났다. `interconnectforge_properties` 는 읽기로 부르고, STEP 하나를 StepForge 로 보내 봤다
+- [x] InterconnectForge `02f1f06` 을 dev 에 올림(12-26 06:18 UTC) — 사용자가 「고친 판으로 올려줘」 라고 해 한 번 더 바뀌었다. 06:04 UTC 에 일곱 앱의 git = Drive 를 다시 봤다. 항목 76 · 개정 160줄이 그대로이고 API 는 커넥터 29개에 빈 `materials` 칸만 더한다. 첫 설치는 dev 메모리가 바닥나(다른 세션의 OpenRadioss 30 GB) 앱이 죽어 직전 판으로 돌아갔고, 다시 거니 116초에 끝났다
 - [x] 「포털 점검용」 자료를 여섯 앱에서 지움(12-26 05:39 UTC) — 사례와 공개 CAD 는 남겼다
 - [ ] 포털 토큰으로 REST 올리기(스크립트) — 새 토큰이 있어야 한다
 - [x] DynaForge 자동 로그인 — 사용자 승인으로 허브의 공유 비밀을 새 값으로 바꾸고 허브를 다시 띄웠다(12-25 21:50 UTC, FR-25). 타일을 누르면 로그인된 대시보드가 바로 열린다. StepForge 타일도 그대로 열린다
