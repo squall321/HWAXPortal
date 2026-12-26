@@ -77,7 +77,8 @@
 - [ ] 여섯 앱의 셋째 판(12-26 08:16 ~ 08:21 UTC 게시) — InterconnectForge `d460d71` · ThermalForge `05c192c` · MagneticsForge `3de31fa` · PCBForge `f61de6d` · BatteryForge `108d012` · DropForge `617bcb1`. git main = Drive 를 여섯 다 읽었다
   - [x] dev — Magnetics · PCB · Battery · Drop. 앞 셋은 DB 의 표마다 줄 수와 줄의 지문이 갱신 앞뒤로 같다. DropForge 는 목록 7건이 열린다
   - [x] dev — InterconnectForge `d460d71`(설치 592초 — 디스크가 바빴다). 표 여섯의 행이 앞뒤로 같고 포털로 목록이 열린다
-  - [ ] dev — ThermalForge `05c192c`. **첫 설치는 실패했다(12-26 08:39 UTC, rc=1 · 931초)** — 새 판 자체 시험의 열 계산이 240초 안에 차례를 얻지 못했다(FR-29 의 덧붙임, 디스크 대기 40% 넘음). 앞 판 `838f272` 이 그대로 떠 있고 표 넷의 행도 그대로다. 디스크가 한가할 때(`/proc/pressure/io` 의 full avg60 이 10 아래) `/data/svc/forges/ThermalForge` 의 `runtime.sif` 를 먼저 읽어 두고 `deploy-packageforge.sh ThermalForge` 를 한 번 더 돌린다. 끝나면 `/api/health` 의 판을 보고 `dbsnap.py` 로 견준 뒤 편지함 글 머리의 「확인 전」 을 고친다
+  - [x] dev — ThermalForge `05c192c`(12-26 09:11 UTC, 세 번째 설치에서 됨 · 72초). 첫 번째는 디스크가 바빠 자체 시험의 열 계산이 차례를 못 얻었고(FR-29), 두 번째는 자체 시험을 통과한 뒤 앞 판을 내리는 데서 멈췄다(FR-32). 표 넷의 행이 갱신 앞뒤로 같고 포털로 목록 21건이 모두 열린다
+  - [ ] 앞 판을 내리는 자리의 엇갈림(FR-32)은 여섯 앱의 `_service.sh` 몫이다 — 총괄 세션에 알림. 그때까지는 한 번 더 설치한다
   - [x] 편지함 글 — 받을 커밋, 5절 맨 위의 「고친 것과 남는 것」 표, 6절, 업데이트 이력
   - [ ] InterconnectForge 의 적층 표 읽기(`server/table.py`)와 폰 덱 단위는 `d460d71` 에서 그대로다 — 다음 판을 기다린다
   - [ ] BatteryForge `108d012` 도 쉼표로 나눈 글의 「두께,4,20 mm」 는 4 mm 로 읽는다(총괄에 알림)
