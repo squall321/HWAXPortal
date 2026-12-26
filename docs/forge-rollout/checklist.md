@@ -71,4 +71,9 @@
   - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
   - (12-26 00:02 UTC) DynaForge 가 `3403ddd3`(코드 `955c7dc5` · Drive `dist-20261225-235740Z`)으로 바뀌었다. Drive 파일 열 개를 해시 목록과 대조했고 dev 도 이 판이다. 편지함 `2026-12-23.md` · `2026-12-25-forges.md` 를 고쳤다. 마지막 대조는 이 커밋으로 본다.
 - [x] CLAUDE.md 문서 표에 이 폴더
-- [ ] 여섯 앱의 셋째 판(12-26, 총괄이 사용자 승인으로 게시 중이라고 알림) — DropForge `617bcb1` · MagneticsForge `12b7621` · BatteryForge `108d012` · InterconnectForge `d460d71` · PCBForge `f61de6d` · ThermalForge 는 시험 뒤. **총괄의 게시 완료 알림이 온 뒤에** FR-30 의 다섯 걸음(git main = Drive → dev 설치 → 자료 그대로인지 → 편지함 글의 표 · 5절 · 6절 · 업데이트 이력 → 알림). 글 머리의 「잠깐 멈춤」 문단을 지우고, PCBForge 는 저장된 모델이 모두 「옛 엔진」 이 된다고 적는다
+- [ ] 여섯 앱의 셋째 판(12-26 08:16 ~ 08:21 UTC 게시) — InterconnectForge `d460d71` · ThermalForge `05c192c` · MagneticsForge `3de31fa` · PCBForge `f61de6d` · BatteryForge `108d012` · DropForge `617bcb1`. git main = Drive 를 여섯 다 읽었다
+  - [x] dev — Magnetics · PCB · Battery · Drop. 앞 셋은 DB 의 표마다 줄 수와 줄의 지문이 갱신 앞뒤로 같다. DropForge 는 목록 7건이 열린다
+  - [ ] dev — InterconnectForge · ThermalForge(08:23 UTC 에 설치 시작). 끝나면 `dbsnap.py` 로 견주고 편지함 글 머리의 「확인 전」 을 고친다
+  - [x] 편지함 글 — 받을 커밋, 5절 맨 위의 「고친 것과 남는 것」 표, 6절, 업데이트 이력
+  - [ ] InterconnectForge 의 적층 표 읽기(`server/table.py`)와 폰 덱 단위는 `d460d71` 에서 그대로다 — 다음 판을 기다린다
+  - [ ] BatteryForge `108d012` 도 쉼표로 나눈 글의 「두께,4,20 mm」 는 4 mm 로 읽는다(총괄에 알림)
