@@ -258,6 +258,27 @@
         },
         {
           "app": "heax-kooremapper_mcp",
+          "needs_tool": "deck_overview",
+          "can": [
+            "덱 요지 — 「이 덱이 뭐야 · 돌려도 되나 · 왜 오래 걸리나」 는 deck_overview 부터 부르고 headline 과 findings 를 급한 차례로 전한다. 합격·불합격은 말하지 않는다."
+          ]
+        },
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "report_headline",
+          "can": [
+            "리포트 한눈에 — 「이 리포트 어때」 는 report_headline 부터 부르고 caveats 를 함께 말한다. 응력은 stress_unit 의 단위로 적는다(리포트마다 다를 수 있다)."
+          ]
+        },
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "campaign_overview",
+          "can": [
+            "캠페인 개요 — 「통과했어」 는 campaign_overview 부터 부른다. 「지금까지 센 런」 의 결론을 전체 통과로 옮겨 말하지 않고, 빠진 런과 caveats 를 함께 말한다."
+          ]
+        },
+        {
+          "app": "heax-kooremapper_mcp",
           "needs_tool": "compare_decks",
           "can": [
             "부품 조각 넣기 — run_operation 의 place_fragment 로 부품 앱이 낸 K 조각을 덱의 파트 자리에 넣고, compare_decks 로 원본과 견준다. 판정이 broken 이면 그 덱으로 해석하지 않고, check 면 줄마다 의도한 변경인지 사람에게 묻는다."

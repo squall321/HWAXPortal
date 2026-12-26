@@ -21,7 +21,7 @@ DynaForge 세션을 StepForge 개정에 묶어 두면, 그 세션의 해석 덱�
 
 ## 2. 그림자로 켜기(쓰기 0)
 
-0. (더한 날 12-24 · 고친 날 12-26) DynaForge 를 `dist-20261225-235740Z`([2026-12-23](2026-12-23.md))로 먼저 올린다. 켠 뒤에 올리면, 그 앞에 `main_deck_ambiguous` 로 막힌 세션은 세션에 무엇인가 바뀔 때까지 다시 보지 않는다.
+0. (더한 날 12-24 · 고친 날 12-26) DynaForge 를 `dist-20261226-083900Z`([2026-12-23](2026-12-23.md))로 먼저 올린다. 켠 뒤에 올리면, 그 앞에 `main_deck_ambiguous` 로 막힌 세션은 세션에 무엇인가 바뀔 때까지 다시 보지 않는다.
 1. DynaForge 가 도는 노드 — `platform/.env` 의 `KOORM_AUTO_SERVICE_EMAILS` 에 게이트웨이의 DynaForge 서비스 계정 → DynaForge 재기동. 비어 있으면 0 건으로 나온다.
 2. 게이트웨이 리포의 `service_tools.local.json` — `jobs.auto-pipeline.tools` 에 셋. 이미 있는 줄은 지우지 않는다.
    - `heax-kooremapper_mcp:auto_changes`
@@ -73,7 +73,7 @@ DynaForge 세션을 StepForge 개정에 묶어 두면, 그 세션의 해석 덱�
 | `deck_not_found` · `include_not_found` | 앞 세션에 그 덱이 없다 | 세션에서 파일을 지웠는지 본다 |
 | `apply_failed` · `apply_stuck` | 적용이 실패했거나 하루 넘게 안 끝났다 | DynaForge 에서 새 세션을 본다 |
 
-받을 판 — 포털 · 게이트웨이의 최신 main 이면 된다. DynaForge 는 `dist-20261225-235740Z`(고친 날 12-26), StepForge 는 D-720(12-14) 뒤 판이어야 하고 `dist-20261224-190028Z` 를 권한다(고친 날 12-25).
+받을 판 — 포털 · 게이트웨이의 최신 main 이면 된다. DynaForge 는 `dist-20261226-083900Z`(고친 날 12-26), StepForge 는 D-720(12-14) 뒤 판이어야 하고 `dist-20261224-190028Z` 를 권한다(고친 날 12-25).
 `deck_off_place` 줄은 포털과 게이트웨이를 12-25 뒤의 main 으로 함께 받아야 나온다.
 
 세션 · 과제 · 사람 이름과 주소는 적지 않는다. 수와 낱말만 돌려준다.

@@ -1465,7 +1465,7 @@ def test_DynaForge_운영_노드가_옛_판이어도_운영자를_만들고_새_
     p = one["personas"][0]
     assert not set(_DF_LATER) & {*p["writes"], *p["confirm"]}, "필수 칸에 두면 옛 판 노드에서 동기화가 통째로 멈춘다"
     reads = {o["needs_tool"] for o in p["optional"] if not (o.get("writes") or o.get("confirm"))}
-    assert reads == {"compare_decks"}, "읽기 도구의 선택 칸은 할 수 있는 일만 적는다"
+    assert reads == {"compare_decks", "deck_overview", "report_headline", "campaign_overview"}, "읽기 도구의 선택 칸은 할 수 있는 일만 적는다"
     assert {o["needs_tool"]: next(f for f in ("writes", "confirm") if [_native(n, p["apps"]) for n in o.get(f) or []] == [o["needs_tool"]]) for o in p["optional"] if o["needs_tool"] not in reads} == _DF_LATER
     # 관문(에이전트서버 _confirm_lists)은 선택 칸을 늘 읽는다 — 지우기는 도구가 서는 순간 카드다
     assert set(_DF_LATER) <= set(sync._gate_names(p))
@@ -1478,7 +1478,7 @@ def test_DynaForge_운영_노드가_옛_판이어도_운영자를_만들고_새_
     ask, sure = [_native(n, p["apps"]) for n in ask], [_native(n, p["apps"]) for n in sure]
     assert {t for t, f in _DF_LATER.items() if f == "writes"} <= set(ask) and {"delete_campaign", "auto_cancel"} <= set(sure)
     assert "session_lineage" in new["system_prompt"] and not {"session_lineage", "variant_candidates"} & {*ask, *sure}, "계보 · 변수 후보는 읽기다"
-    assert "compare_decks" in new["system_prompt"] and "compare_decks" not in {*ask, *sure}, "덱 비교는 읽기다"
+    assert all(t in new["system_prompt"] for t in reads) and not reads & {*ask, *sure}, "덱 비교 · 요지는 읽기다"
     for t in (*_DF_LATER, *reads):
         tm["map"].pop(t)
     notes: list[str] = []
