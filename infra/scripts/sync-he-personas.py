@@ -25,6 +25,9 @@ system_prompt 를 만든 뒤 AIDataHub REST(/api/agents)로 만들거나 고친�
 §6 이 실행마다(재기동 · 재프로비저닝을 마친 게이트웨이로) 불러 ⚠ 로 올린다. --apply 에서 저장 요청이 5xx 면 다시 읽어 저장됐는지 보고,
 저장됐으면 알리고 이어 간다(AIDataHub AD-21).
 
+정의에 이 박스에 없는 도구 이름이 있으면 그 운영자만 올리지 않고(✗) 나머지는 이어서 하며 3 으로 끝난다 — 전에는 하나만 틀려도 아무도 올라가지
+않았다(docs/request-1226). 2 는 게이트웨이를 못 읽은 것이고 1 은 저장 · 조회 실패다.
+
 정의는 git 의 he-team.json 에 이 박스의 덧씌우기 he-team.local.json(gitignore — cae00 이 이 박스에만 있는 앱의 운영자를 고친다)을 합친 것이다
 (docs/he-team-overlay). 미리보기 · --check 는 덧씌우기 줄을 먼저 찍는다 — 없으면 '· 덧씌우기 없음', 깨졌으면 '✗ 덧씌우기 … 를 버렸다'(기본 정의로 돈다).
 
@@ -127,8 +130,8 @@ def _with_optional(p: dict, by_app: dict) -> tuple[dict, list[str]]:
     """정본 한 명 → 붙어 있는 선택 앱의 칸을 이은 사본, 빠진 선택 앱.
 
     `needs_tool` 이 있으면 앱이 붙어 있고 그 도구도 낼 때만 잇는다(노출 이름 또는 접두 별칭) — 같은 앱 안에서 켜고 끄는 기능을 그 칸에
-    묶는다. MX 백서는 위키가 꺼진 박스에서 wiki_* 를 내지 않는다(MXWhitePaper MW-01) — 필수 칸에 두면 그 박스에서 동기화가 통째로
-    멈춘다(한 명이 걸리면 아무도 안 올라간다). 같은 앱을 apps 에 두 번 넣지 않는다(도구 수 · 라벨이 두 번 센다)."""
+    묶는다. MX 백서는 위키가 꺼진 박스에서 wiki_* 를 내지 않는다(MXWhitePaper MW-01) — 필수 칸에 두면 그 박스에서
+    그 운영자가 올라가지 않는다. 같은 앱을 apps 에 두 번 넣지 않는다(도구 수 · 라벨이 두 번 센다)."""
     q = {**p, "apps": list(p["apps"]), **{f: list(p[f]) for f in _LISTS}}
     absent: list[str] = []
     for o in p.get("optional") or []:
@@ -168,7 +171,7 @@ def plan(spec: dict, tmap: dict, notes: list[str] | None = None,
 
     out, skipped, errors = [], [], []
     for p in spec["personas"]:
-        key = p["key"]
+        key, before = p["key"], len(errors)
         grp = key.split("-")[1] if key.count("-") >= 2 else ""
         if not key.startswith("he-") or grp not in spec["groups"]:
             errors.append(f"{key}: 키는 he-<묶음>-<앱> 이고 묶음은 groups 에 있어야 한다")
@@ -227,6 +230,8 @@ def plan(spec: dict, tmap: dict, notes: list[str] | None = None,
         prompt = build_prompt(p, labels, len(tools), sorted(tool_map.items()))
         if len(prompt) > PROMPT_MAX:
             errors.append(f"{key}: system_prompt {len(prompt)}자 > {PROMPT_MAX}자 — 에이전트서버가 뒤를 자른다. 문구를 줄여라")
+        if len(errors) > before:
+            continue        # 이 운영자만 올리지 않는다 — 앱 하나가 도구 이름을 바꾸면 다른 운영자의 갱신까지 모두 막혔다(12-26, docs/request-1226)
         out.append({
             "agent_type": key,
             "name": p["name"],
@@ -417,14 +422,12 @@ def main() -> int:
     if errors:
         for e in errors:
             print(f"✗ {e}", file=sys.stderr)
-        if not args.show:
-            _report_agents(spec, tmap)
-        return 2
+        print("✗ 위 운영자는 올리지 않는다(AIDataHub 의 행은 그대로) — 정의의 이름을 이 박스 /tools-map 으로 고친다. 나머지는 이어서 한다", file=sys.stderr)
 
     if args.show:
         row = next((r for r in rows if r["agent_type"] == args.show), None)
         if not row:
-            print(f"✗ {args.show} 는 이 박스에서 만들 수 없다(정본에 없거나 건너뜀)", file=sys.stderr)
+            print(f"✗ {args.show} 는 이 박스에서 만들 수 없다(정본에 없거나 건너뛰었거나 정의가 틀렸다)", file=sys.stderr)
             return 2
         print(row["system_prompt"])
         print(f"\n({len(row['system_prompt'])}자)")
@@ -471,8 +474,9 @@ def main() -> int:
         return failed
 
     verb = "반영" if args.apply else "미리보기(--apply 로 반영)"
-    print(f"{verb} — 새로 {created} · 고침 {updated} · 그대로 {same} · 건너뜀 {len(skipped)}")
-    return 0
+    print(f"{verb} — 새로 {created} · 고침 {updated} · 그대로 {same} · 건너뜀 {len(skipped)}"
+          + (f" · 정의가 틀려 뺌 {len({e.split(':', 1)[0] for e in errors})}" if errors else ""))
+    return 3 if errors else 0
 
 
 if __name__ == "__main__":

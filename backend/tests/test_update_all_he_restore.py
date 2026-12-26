@@ -62,6 +62,7 @@ class _Hub:
         self.rows = {k: dict(v) for k, v in rows.items()}
         self.calls: list[tuple[str, str]] = []
         hub, tmap = self, _tmap()
+        self.tmap = tmap
 
         class H(http.server.BaseHTTPRequestHandler):
             def _send(self, code, obj):
@@ -220,6 +221,18 @@ def test_apply_뒤에도_다르면_알린다(tmp_path, serve):
     out = _run(tmp_path, hub, "0")
     assert "BAD:HE팀 운영자 페르소나 1명이 이 박스 판과 다르다(--apply 뒤에도) — 끝난 뒤 확인하고: python3 infra/scripts/sync-he-personas.py --apply" in out, out
     assert out.count(f"    ~ {KEY} 고친다: ") == 2 and "OK:" not in out, out
+
+
+def test_정의가_틀린_운영자만_빼고_나머지는_되돌린다(tmp_path, serve):
+    """이름 하나가 이 박스에 없으면(rc 3) 그 운영자만 알리고 빼며, 덮인 다른 운영자는 그대로 백업하고 되돌린다(12-26, docs/request-1226)."""
+    hub = serve(_dev_rows())
+    local = {"personas": {"he-calc-laminate": {"writes": ["gone_tool"]}}}
+    (tmp_path / "he-team.local.json").write_text(json.dumps(local), encoding="utf-8")
+    hub.tmap["map"]["laminate_x"] = "heax-laminate_analyzer_mcp"
+    out = _run(tmp_path, hub, "0")
+    assert "BAD:HE팀 운영자 1명의 정의에 이 박스에 없는 도구 이름이 있다" in out and "    ✗ he-calc-laminate: " in out, out
+    assert "OK:HE팀 운영자 페르소나 1명을 이 박스 판으로 되돌렸다" in out and out.count("BAD:") == 1, out
+    assert hub.writes() == [("PATCH", f"/api/agents/{KEY}")] and len(_backups(tmp_path)) == 1, hub.writes()
 
 
 def test_6_은_그대로다():

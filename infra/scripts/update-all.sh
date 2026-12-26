@@ -1383,6 +1383,13 @@ if [ -n "$AIDH_DIR" ] && [ -x "$AIDH_DIR/deploy/apptainer/sync-from-drive.sh" ];
   if [ "$_aidh_mrc" = 0 ] || [ "$_aidh_mrc" = 3 ]; then
     _hp_rc=0; _hp_out="$(python3 "$SELF_REPO/infra/scripts/sync-he-personas.py" 2>&1)" || _hp_rc=$?
     _hp_diff="$(printf '%s\n' "$_hp_out" | grep -E '^  [+~] ' || true)"
+    # 3 = 정의에 이 박스에 없는 도구 이름이 있는 운영자만 뺐다 — 알리고 나머지는 그대로 되돌린다(docs/request-1226)
+    if [ "$_hp_rc" = 3 ]; then
+      _hp_wrong="$(printf '%s\n' "$_hp_out" | grep -E '^✗ he-' || true)"
+      bad "HE팀 운영자 $(printf '%s\n' "$_hp_wrong" | cut -d: -f1 | sort -u | grep -c .)명의 정의에 이 박스에 없는 도구 이름이 있다 — 그 운영자만 빼고 나머지는 이어서 한다. he-team.json · he-team.local.json 의 이름을 /tools-map 으로 고친다"
+      printf '%s\n' "$_hp_wrong" | head -5 | sed 's/^/    /'
+      _hp_rc=0
+    fi
     if [ "$_hp_rc" != 0 ]; then
       bad "HE팀 운영자 페르소나 미리보기를 못 했다(rc $_hp_rc) — merge 가 이 박스 판을 덮었는지 모른다. 끝난 뒤: python3 infra/scripts/sync-he-personas.py"
       printf '%s\n' "$_hp_out" | grep -E '^✗' | head -5 | sed 's/^/    /'
@@ -1399,11 +1406,13 @@ if [ -n "$AIDH_DIR" ] && [ -x "$AIDH_DIR/deploy/apptainer/sync-from-drive.sh" ];
         bad "HE팀 운영자 페르소나 ${_hp_n}명이 이 박스 판과 다르다 — 백업 확인에서 멈춰(rc $_hp_brc · 위 줄) 저절로 되돌리지 않았다. 확인하고: python3 infra/scripts/sync-he-personas.py --apply"
       else
         _hp_arc=0; _hp_aout="$(python3 "$SELF_REPO/infra/scripts/sync-he-personas.py" --apply 2>&1)" || _hp_arc=$?
+        if [ "$_hp_arc" = 3 ]; then _hp_arc=0; fi          # 정의가 틀린 운영자만 뺀 것(위에서 알렸다)
         if [ "$_hp_arc" != 0 ]; then
           bad "HE팀 운영자 페르소나 --apply 가 실패했다(rc $_hp_arc) — 일부만 썼을 수 있다(되돌릴 판은 위 백업 줄). 끝난 뒤 확인하고: python3 infra/scripts/sync-he-personas.py --apply"
           printf '%s\n' "$_hp_aout" | grep -E '^✗' | head -5 | sed 's/^/    /'
         else
           _hp_vrc=0; _hp_vout="$(python3 "$SELF_REPO/infra/scripts/sync-he-personas.py" 2>&1)" || _hp_vrc=$?
+          if [ "$_hp_vrc" = 3 ]; then _hp_vrc=0; fi
           _hp_vdiff="$(printf '%s\n' "$_hp_vout" | grep -E '^  [+~] ' || true)"
           if [ "$_hp_vrc" != 0 ]; then
             bad "HE팀 운영자 페르소나 --apply 뒤 미리보기를 못 했다(rc $_hp_vrc) — 되돌렸는지 모른다. 끝난 뒤: python3 infra/scripts/sync-he-personas.py"

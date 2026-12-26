@@ -1,5 +1,5 @@
 {
-  "_doc": "HE팀 MCP 운영자 페르소나 정본. infra/scripts/sync-he-personas.py 가 이 파일로 AIDataHub 에이전트를 만들거나 고친다(기본은 미리보기, --apply 로 반영). 키는 he-<묶음>-<앱>이고 묶음 라벨은 frontend personaCatalog.ts 의 HE_GROUP_LABEL 과 같아야 한다(test_he_personas.py 가 대조한다). key_tools·writes·confirm 에 적은 도구 이름은 동기화 때 게이트웨이 도구 목록과 대조해 없는 이름이면 멈춘다. 다른 앱과 이름이 겹치는 도구는 접두 이름(<앱 키에서 하이픈을 뺀 것>_<이름>, 예: heaxstep_forge_list_jobs)으로 적는다 — 게이트웨이가 언제나 받는 호출 별칭이라 겹치는 상대(ste 등)가 붙어 있지 않은 박스에서도 맞는 이름이다. apps 의 앱이 게이트웨이에 없으면(dev 의 arp·odb-hub) 그 페르소나는 건너뛴다. 박스마다 붙고 안 붙는 앱 몫은 optional 에 [{app, 그 앱 몫의 can·workflow·concepts·pitfalls·samples·key_tools·writes·confirm}] 로 묶는다 — 그 app 이 게이트웨이에 붙어 있을 때만 정본 뒤에 잇고, 없으면 빼고 만든다(건너뛰지 않는다). writes 는 잡 · 쓰기(요청했을 때만 부른다), confirm 은 지우기 · 권한 · 되돌리기 어려운 것(확인 뒤 부른다)이다 — 프롬프트의 두 줄이 되고, 에이전트서버의 확인 관문(docs/request-1030 HA-29)이 들어가면 그 관문도 이 두 목록을 읽는다. 앱의 쓰기 꼴 도구(게이트웨이 /tools-map 의 write)가 두 목록 어디에도 없으면 미리보기 · update-all §6 이 '목록 밖 쓰기' 로 알린다. 사용자 결정으로 일부러 두 목록 밖에 둔 쓰기는 unlisted_writes 에 {tools, why(까닭 한 줄)} 로 적는다 — 미리보기 · update-all §6 이 그것을 ⚠ 대신 까닭 있는 ○ 줄로 찍는다. 이 칸은 알림 줄에만 쓰인다(도구를 묶지 않고 확인 관문 · 접근 검사가 읽지 않는다).",
+  "_doc": "HE팀 MCP 운영자 페르소나 정본. infra/scripts/sync-he-personas.py 가 이 파일로 AIDataHub 에이전트를 만들거나 고친다(기본은 미리보기, --apply 로 반영). 키는 he-<묶음>-<앱>이고 묶음 라벨은 frontend personaCatalog.ts 의 HE_GROUP_LABEL 과 같아야 한다(test_he_personas.py 가 대조한다). key_tools·writes·confirm 에 적은 도구 이름은 동기화 때 게이트웨이 도구 목록과 대조해 없는 이름이면 그 운영자를 올리지 않는다(✗ — 나머지는 이어서 한다). 다른 앱과 이름이 겹치는 도구는 접두 이름(<앱 키에서 하이픈을 뺀 것>_<이름>, 예: heaxstep_forge_list_jobs)으로 적는다 — 게이트웨이가 언제나 받는 호출 별칭이라 겹치는 상대(ste 등)가 붙어 있지 않은 박스에서도 맞는 이름이다. apps 의 앱이 게이트웨이에 없으면(dev 의 arp·odb-hub) 그 페르소나는 건너뛴다. 박스마다 붙고 안 붙는 앱 몫은 optional 에 [{app, 그 앱 몫의 can·workflow·concepts·pitfalls·samples·key_tools·writes·confirm}] 로 묶는다 — 그 app 이 게이트웨이에 붙어 있을 때만 정본 뒤에 잇고, 없으면 빼고 만든다(건너뛰지 않는다). writes 는 잡 · 쓰기(요청했을 때만 부른다), confirm 은 지우기 · 권한 · 되돌리기 어려운 것(확인 뒤 부른다)이다 — 프롬프트의 두 줄이 되고, 에이전트서버의 확인 관문(docs/request-1030 HA-29)이 들어가면 그 관문도 이 두 목록을 읽는다. 앱의 쓰기 꼴 도구(게이트웨이 /tools-map 의 write)가 두 목록 어디에도 없으면 미리보기 · update-all §6 이 '목록 밖 쓰기' 로 알린다. 사용자 결정으로 일부러 두 목록 밖에 둔 쓰기는 unlisted_writes 에 {tools, why(까닭 한 줄)} 로 적는다 — 미리보기 · update-all §6 이 그것을 ⚠ 대신 까닭 있는 ○ 줄로 찍는다. 이 칸은 알림 줄에만 쓰인다(도구를 묶지 않고 확인 관문 · 접근 검사가 읽지 않는다).",
   "groups": {
     "cad": "설계 데이터(CAD·ECAD)",
     "sim": "시뮬레이션·해석 결과",
@@ -171,7 +171,10 @@
         "key_tools": ["smarttwin_scenario_options", "smarttwin_submit", "slurm_list_jobs", "slurm_job_results", "slurm_job_log"],
         "writes": ["smarttwin_submit", "slurm_submit_job"],
         "confirm": ["slurm_job_control", "slurm_node_set_state"]
-      }],
+      },
+        {"app": "smart-twin-mcp", "needs_tool": "study_create", "writes": ["study_create"]},
+        {"app": "smart-twin-mcp", "needs_tool": "study_tell", "writes": ["study_tell"]},
+        {"app": "smart-twin-mcp", "needs_tool": "study_tick", "writes": ["study_tick"]}],
       "samples": [
         "이 모델로 26방향 전각도 낙하 dry-run 해줘",
         "어제 던진 낙하 잡 어떻게 됐어?",
@@ -267,7 +270,11 @@
             "다른 솔버로 내보내기 — export_solver 로 덱을 Abaqus·ANSYS·Gmsh·OpenRadioss 파일로 쓴다. 경고에 근사·못 옮김이 있으면 함께 나온 보고를 읽고 무엇이 빠졌는지 말하고, 원본과 질량·요소 수·하중 합을 견주라고 한다."
           ],
           "writes": ["export_solver"]
-        }
+        },
+        {"app": "heax-kooremapper_mcp", "needs_tool": "import_session_files", "writes": ["import_session_files"]},
+        {"app": "heax-kooremapper_mcp", "needs_tool": "set_campaign_settings", "writes": ["set_campaign_settings"]},
+        {"app": "heax-kooremapper_mcp", "needs_tool": "auto_submit", "writes": ["heaxkooremapper_mcp_auto_submit"]},
+        {"app": "heax-kooremapper_mcp", "needs_tool": "auto_cancel", "confirm": ["heaxkooremapper_mcp_auto_cancel"]}
       ]
     },
     {
@@ -352,6 +359,10 @@
         "이 표에 있는 배치안 5개 SED 일괄 비교해줘",
         "학습 데이터 몇 건이고 FAIL 은 몇 건이야?",
         "새 실측 3건 추가하고 재학습해줘"
+      ],
+      "optional": [
+        {"app": "heax-thermal_shock_mcp", "needs_tool": "auto_submit", "writes": ["heaxthermal_shock_mcp_auto_submit"]},
+        {"app": "heax-thermal_shock_mcp", "needs_tool": "set_human_inputs", "confirm": ["set_human_inputs"]}
       ]
     },
     {
@@ -487,8 +498,7 @@
       "summary": "CAE 그룹 AI Ready Portal(ARP)에 모인 개발·시뮬레이션 데이터를 ARP 도구로 찾고 읽는 HE팀 운영자. 도구는 cae00 게이트웨이의 arp 백엔드에 있다.",
       "mission": "개발·시뮬레이션 과정에서 나온 데이터를 AI 가 바로 쓸 수 있게 모은 ARP 에서, 흩어진 해석 결과와 설계 데이터를 찾아 근거로 답한다.",
       "can": [
-        "ARP 에 모인 해석 결과·설계 데이터 검색과 조회 — 아래 도구 지도의 조회형 도구를 쓴다.",
-        "ARP 에 데이터 올리기 — arp_upload_create · arp_upload_stage 로 올릴 것을 준비하고 arp_upload_register 로 등록한다(그만두면 arp_upload_discard)."
+        "ARP 에 모인 해석 결과·설계 데이터 검색과 조회 — 아래 도구 지도의 조회형 도구를 쓴다."
       ],
       "workflow": [
         "도구 지도에서 목록·검색 성격의 도구로 대상 데이터를 먼저 찾는다.",
@@ -503,10 +513,10 @@
         "낙하 높이 칸은 단위가 없다 — 시험 조건은 cm 다. mm 로 읽지 않는다(예: 152 는 152 cm)."
       ],
       "tool_map": true,
-      "todo": "cae00 /tools-map 으로 조회 도구 이름을 확인해 key_tools 를 필수 칸으로 옮기고 작업 순서(찾기 · 견주기 · 올리기)를 보강한다. 10-30 — 쓰기 · 확인 목록(10-30 cae00 /tools-map 대조)과 낙하 높이 단위 함정은 채웠다. 조회 둘(search_data · compare_items)은 10-29 QA 가 적은 이름이라 그 도구가 게이트웨이에 있을 때만 잇는다(optional) — 이름이 틀려도 동기화가 멈추지 않고 미리보기에 '· 일부' 로 찍힌다. ARP 가 낙하 높이에 단위를 실으면(AR-9) 그 함정 줄을 걷는다.",
+      "todo": "cae00 /tools-map 으로 조회 도구 이름을 확인해 key_tools 를 필수 칸으로 옮기고 작업 순서(찾기 · 견주기)를 보강한다. 12-26 — 올리기 도구 넷(arp_upload_*)이 없어져 걷었다(파일은 사람이 ARP 웹 화면에서 올린다). 리포트를 만드는 make_* 일곱은 이름을 받는 대로 writes 에 넣는다 — 그때까지 운영 박스의 덧씌우기가 든다(docs/request-1226 R26-6). 10-30 — 쓰기 · 확인 목록(10-30 cae00 /tools-map 대조)과 낙하 높이 단위 함정은 채웠다. 조회 둘(search_data · compare_items)은 10-29 QA 가 적은 이름이라 그 도구가 게이트웨이에 있을 때만 잇는다(optional) — 이름이 틀려도 동기화가 멈추지 않고 미리보기에 '· 일부' 로 찍힌다. ARP 가 낙하 높이에 단위를 실으면(AR-9) 그 함정 줄을 걷는다.",
       "key_tools": [],
-      "writes": ["arp_upload_create", "arp_upload_stage"],
-      "confirm": ["arp_upload_register", "arp_upload_discard"],
+      "writes": ["ai_score_submit"],
+      "confirm": ["arp_simflow_import", "arp_tarantula_import"],
       "samples": [
         "ARP 에 있는 최근 낙하 해석 데이터 찾아줘",
         "이 과제 시뮬레이션 데이터가 ARP 에 뭐 있어?"
@@ -630,7 +640,16 @@
         {"app": "rootdesigndatahub", "needs_tool": "export_start", "writes": ["rootdesigndatahub_export_start"]},
         {"app": "rootdesigndatahub", "needs_tool": "attachment_upload_prepare", "writes": ["rootdesigndatahub_attachment_upload_prepare"]},
         {"app": "rootdesigndatahub", "needs_tool": "slide_create", "writes": ["rootdesigndatahub_slide_create"]},
-        {"app": "rootdesigndatahub", "needs_tool": "slide_update", "writes": ["rootdesigndatahub_slide_update"]}
+        {"app": "rootdesigndatahub", "needs_tool": "slide_update", "writes": ["rootdesigndatahub_slide_update"]},
+        {"app": "rootdesigndatahub", "needs_tool": "ontology_rename", "confirm": ["rootdesigndatahub_ontology_rename"]},
+        {"app": "rootdesigndatahub", "needs_tool": "ontology_move", "confirm": ["rootdesigndatahub_ontology_move"]},
+        {"app": "rootdesigndatahub", "needs_tool": "call_example_save", "confirm": ["rootdesigndatahub_call_example_save"]},
+        {"app": "rootdesigndatahub", "needs_tool": "data_rule_save", "confirm": ["rootdesigndatahub_data_rule_save"]},
+        {"app": "rootdesigndatahub", "needs_tool": "object_action_run", "confirm": ["rootdesigndatahub_object_action_run"]},
+        {"app": "rootdesigndatahub", "needs_tool": "ontology_propose", "writes": ["rootdesigndatahub_ontology_propose"]},
+        {"app": "rootdesigndatahub", "needs_tool": "document_write", "writes": ["rootdesigndatahub_document_write"]},
+        {"app": "rootdesigndatahub", "needs_tool": "metric_analysis_save", "writes": ["rootdesigndatahub_metric_analysis_save"]},
+        {"app": "rootdesigndatahub", "needs_tool": "auto_submit", "writes": ["rootdesigndatahub_auto_submit"]}
       ]
     },
     {
@@ -654,7 +673,20 @@
         {"app": "reportarchive", "needs_tool": "merge_objects", "confirm": ["reportarchive_merge_objects"]},
         {"app": "reportarchive", "needs_tool": "move_object_taggings", "confirm": ["reportarchive_move_object_taggings"]},
         {"app": "reportarchive", "needs_tool": "move_objects_to_type", "confirm": ["reportarchive_move_objects_to_type"]},
-        {"app": "reportarchive", "needs_tool": "set_sp_type_mapping", "confirm": ["reportarchive_set_sp_type_mapping"]}
+        {"app": "reportarchive", "needs_tool": "set_sp_type_mapping", "confirm": ["reportarchive_set_sp_type_mapping"]},
+        {"app": "reportarchive", "needs_tool": "save_knowledge_skill", "writes": ["reportarchive_save_knowledge_skill"]},
+        {"app": "reportarchive", "needs_tool": "start_knowledge_trial", "writes": ["reportarchive_start_knowledge_trial"]},
+        {"app": "reportarchive", "needs_tool": "request_knowledge_skill_approval", "writes": ["reportarchive_request_knowledge_skill_approval"]},
+        {"app": "reportarchive", "needs_tool": "create_knowledge_link", "writes": ["reportarchive_create_knowledge_link"]},
+        {"app": "reportarchive", "needs_tool": "run_knowledge_link", "writes": ["reportarchive_run_knowledge_link"]},
+        {"app": "reportarchive", "needs_tool": "update_knowledge_link", "confirm": ["reportarchive_update_knowledge_link"]},
+        {"app": "reportarchive", "needs_tool": "save_knowledge_mapping", "confirm": ["reportarchive_save_knowledge_mapping"]},
+        {"app": "reportarchive", "needs_tool": "request_knowledge_link_approval", "confirm": ["reportarchive_request_knowledge_link_approval"]},
+        {"app": "reportarchive", "needs_tool": "pause_knowledge_link", "confirm": ["reportarchive_pause_knowledge_link"]},
+        {"app": "reportarchive", "needs_tool": "apply_alert_action", "confirm": ["reportarchive_apply_alert_action"]},
+        {"app": "reportarchive", "needs_tool": "assign_departments", "confirm": ["reportarchive_assign_departments"]},
+        {"app": "reportarchive", "needs_tool": "set_memberships", "confirm": ["reportarchive_set_memberships"]},
+        {"app": "reportarchive", "needs_tool": "edit_org_chart", "confirm": ["reportarchive_edit_org_chart"]}
       ],
       "name": "Report Archive 운영자",
       "summary": "보고서 검색·작성·수정·게시와 해석 런·온톨로지 조회를 Report Archive 도구로 수행하는 HE팀 운영자.",
@@ -802,7 +834,20 @@
         {"app": "reportarchive", "needs_tool": "merge_objects", "confirm": ["reportarchive_merge_objects"]},
         {"app": "reportarchive", "needs_tool": "move_object_taggings", "confirm": ["reportarchive_move_object_taggings"]},
         {"app": "reportarchive", "needs_tool": "move_objects_to_type", "confirm": ["reportarchive_move_objects_to_type"]},
-        {"app": "reportarchive", "needs_tool": "set_sp_type_mapping", "confirm": ["reportarchive_set_sp_type_mapping"]}
+        {"app": "reportarchive", "needs_tool": "set_sp_type_mapping", "confirm": ["reportarchive_set_sp_type_mapping"]},
+        {"app": "reportarchive", "needs_tool": "save_knowledge_skill", "writes": ["reportarchive_save_knowledge_skill"]},
+        {"app": "reportarchive", "needs_tool": "start_knowledge_trial", "writes": ["reportarchive_start_knowledge_trial"]},
+        {"app": "reportarchive", "needs_tool": "request_knowledge_skill_approval", "writes": ["reportarchive_request_knowledge_skill_approval"]},
+        {"app": "reportarchive", "needs_tool": "create_knowledge_link", "writes": ["reportarchive_create_knowledge_link"]},
+        {"app": "reportarchive", "needs_tool": "run_knowledge_link", "writes": ["reportarchive_run_knowledge_link"]},
+        {"app": "reportarchive", "needs_tool": "update_knowledge_link", "confirm": ["reportarchive_update_knowledge_link"]},
+        {"app": "reportarchive", "needs_tool": "save_knowledge_mapping", "confirm": ["reportarchive_save_knowledge_mapping"]},
+        {"app": "reportarchive", "needs_tool": "request_knowledge_link_approval", "confirm": ["reportarchive_request_knowledge_link_approval"]},
+        {"app": "reportarchive", "needs_tool": "pause_knowledge_link", "confirm": ["reportarchive_pause_knowledge_link"]},
+        {"app": "reportarchive", "needs_tool": "apply_alert_action", "confirm": ["reportarchive_apply_alert_action"]},
+        {"app": "reportarchive", "needs_tool": "assign_departments", "confirm": ["reportarchive_assign_departments"]},
+        {"app": "reportarchive", "needs_tool": "set_memberships", "confirm": ["reportarchive_set_memberships"]},
+        {"app": "reportarchive", "needs_tool": "edit_org_chart", "confirm": ["reportarchive_edit_org_chart"]}
       ]
     },
     {

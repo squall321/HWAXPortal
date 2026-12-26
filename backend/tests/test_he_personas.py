@@ -87,10 +87,9 @@ FAKE_MAP = {
         # 올리기 넷은 10-30 cae00 /tools-map
         "search_data": "arp",
         "compare_items": "arp",
-        "arp_upload_create": "arp",
-        "arp_upload_stage": "arp",
-        "arp_upload_register": "arp",
-        "arp_upload_discard": "arp",
+        "ai_score_submit": "arp",
+        "arp_simflow_import": "arp",
+        "arp_tarantula_import": "arp",
     },
     "areas": {"predict_sed": "calc", "arp_search": "knowledge"},
     "area_meta": [
@@ -332,7 +331,7 @@ def test_선택_앱이_붙은_박스에서는_지금과_같게_만든다():
     sync = _sync()
     one = _one("he-sim-smarttwin")
     p = one["personas"][0]
-    assert p["apps"] == ["smart-twin-mcp"] and [o["app"] for o in p.get("optional") or []] == ["smart-twin-cluster"], (
+    assert p["apps"] == ["smart-twin-mcp"] and [o["app"] for o in p.get("optional") or [] if not o.get("needs_tool")] == ["smart-twin-cluster"], (
         "클러스터는 선택 앱이다 — 필수 apps 에 두면 붙지 않은 박스에서 운영자 전체가 건너뛰어진다")
     _mcp_only, both = _smarttwin_maps()
     notes: list[str] = []
@@ -551,6 +550,10 @@ _SP0472_WRITES = frozenset({
     "relation_add", "relation_propose", "relation_update", "object_years", "object_watch", "view_save", "metric_home",
     "metric_alert_save", "metric_recompute", "insight_manage", "filestore_gc", "export_start", "attachment_upload_prepare",
     "slide_create", "slide_update"})
+# 0.4.128(12-23)까지 더해진 쓰기 아홉(12-26 요청 — docs/request-1226 R26-5). 정의 · 객체를 통째로 옮기거나 이 설치의 모두에게 걸리는 것은 confirm 이다.
+_SP04128_CONFIRM = frozenset({"ontology_rename", "ontology_move", "call_example_save", "data_rule_save", "object_action_run"})
+_SP04128_WRITES = frozenset({"ontology_propose", "document_write", "metric_analysis_save", "auto_submit"})
+_SP_CONFIRM, _SP_WRITES = _SP0472_CONFIRM | _SP04128_CONFIRM, _SP0472_WRITES | _SP04128_WRITES
 
 
 def _onto_map(hubs: tuple[str, ...], *, sp0472: bool = True) -> dict:
@@ -561,7 +564,7 @@ def _onto_map(hubs: tuple[str, ...], *, sp0472: bool = True) -> dict:
                                   # 쓰기 · 잡(10-30 cae00 /tools-map — docs/request-1030 HP-53)
                                   "object_create", "object_update", "objects_delete", "object_merge", "datasource_sync",
                                   "bundle_import", "job_apply",
-                                  *(sorted(_SP0472_CONFIRM | _SP0472_WRITES) if sp0472 else ())),
+                                  *(sorted(_SP_CONFIRM | _SP_WRITES) if sp0472 else ())),
             "failuretrace": ("object_resolve", "objects_list", "objects_summary", "graph_neighbors"),
             "caegroupdatahub": ("object_resolve", "objects_list", "objects_summary")}
     return {"map": {f"{h}_{t}": h for h in hubs for t in core[h]}, "areas": {}, "area_meta": [],
@@ -596,7 +599,7 @@ def test_HP20_코어_온톨로지_운영자는_정본_허브를_몰고_붙은_�
 _HP53 = {
     "he-cad-odbhub": ({"run_checklist", "run_analysis", "run_compare", "run_curvature", "create_modified_odb",
                        "import_modified_odb"}, set()),
-    "he-data-arp": ({"arp_upload_create", "arp_upload_stage"}, {"arp_upload_register", "arp_upload_discard"}),
+    "he-data-arp": ({"ai_score_submit"}, {"arp_simflow_import", "arp_tarantula_import"}),     # 12-26 — 올리기 넷이 없어졌다
     "he-data-coreontology": ({"rootdesigndatahub_object_create", "rootdesigndatahub_object_update"},
                              {"rootdesigndatahub_objects_delete", "rootdesigndatahub_object_merge",
                               "rootdesigndatahub_datasource_sync", "rootdesigndatahub_bundle_import",
@@ -633,10 +636,11 @@ def test_HP53_ARP_운영자는_낙하_높이를_cm_로_읽는다():
     assert rows[0]["response_config"]["key_tools"] == ["arp_search_data", "arp_compare_items"], "조회 도구가 있는 박스에서는 입구 도구로 잇는다"
     prompt = rows[0]["system_prompt"]
     assert line in prompt
-    assert "arp_upload_register 로 등록한다" in prompt.split("## 기본 작업 순서", 1)[0], "할 수 있는 일에 올리기도 적는다 — 조회만 하는 운영자로 읽혔다"
+    assert "arp_upload" not in prompt and not any("arp_upload" in x for x in [*p["can"], *p["writes"], *p["confirm"]]), \
+        "없어진 올리기 도구 — 이름 하나가 남으면 그 운영자가 올라가지 않는다(12-26, docs/request-1226)"
     state = prompt.split("## 상태를 바꾸는 도구", 1)[1]
-    assert "arp_upload_create" in state.split("되돌리기 어렵다", 1)[0], "올리기 준비는 요청했을 때만"
-    assert "arp_upload_register" in state.split("되돌리기 어렵다", 1)[1], "등록은 공유 저장소로 나간다 — 확인 뒤"
+    assert "ai_score_submit" in state.split("되돌리기 어렵다", 1)[0], "점수 내기는 요청했을 때만"
+    assert "arp_simflow_import" in state.split("되돌리기 어렵다", 1)[1], "가져오기는 공유 저장소로 들어간다 — 확인 뒤"
 
 
 def test_HP53_ARP_조회_도구_이름이_다른_박스에서도_동기화가_멈추지_않는다():
@@ -644,7 +648,7 @@ def test_HP53_ARP_조회_도구_이름이_다른_박스에서도_동기화가_�
     이름 하나만 틀려도 그 박스 동기화가 운영자 전부를 멈춘다(context-notes C-8 과 같은 까닭) — 그 도구가 있을 때만 잇고 없으면 '· 일부' 로."""
     sync = _sync()
     one = _one("he-data-arp")
-    up = {"arp_upload_create", "arp_upload_stage", "arp_upload_register", "arp_upload_discard"}
+    up = {"ai_score_submit", "arp_simflow_import", "arp_tarantula_import"}
     both = ["arp_search_data", "arp_compare_items"]
     for reads, want in (({"search_data", "compare_items"}, both),
                         ({"arp_search_data", "arp_compare_items"}, both),   # 앱이 접두를 붙여 낸다
@@ -808,15 +812,15 @@ def test_SP0472_허브_쓰기는_도구마다_있을_때만_붙는_칸이다():
     p = _one("he-data-coreontology")["personas"][0]
     mine = [o for o in p["optional"] if o["app"] == "rootdesigndatahub"]
     by_tool = {o["needs_tool"]: o for o in mine}
-    assert len(by_tool) == len(mine) == 42, "도구 하나에 칸 하나 — 칸에 여럿을 묶으면 needs_tool 은 있는데 다른 이름이 없는 판에서 멈춘다"
-    assert set(by_tool) == _SP0472_CONFIRM | _SP0472_WRITES and not _SP0472_CONFIRM & _SP0472_WRITES
+    assert len(by_tool) == len(mine) == 51, "도구 하나에 칸 하나 — 칸에 여럿을 묶으면 needs_tool 은 있는데 다른 이름이 없는 판에서 멈춘다"
+    assert set(by_tool) == _SP_CONFIRM | _SP_WRITES and not _SP_CONFIRM & _SP_WRITES
     for t, o in by_tool.items():
-        fld = "confirm" if t in _SP0472_CONFIRM else "writes"
+        fld = "confirm" if t in _SP_CONFIRM else "writes"
         assert {k: v for k, v in o.items() if k not in ("app", "needs_tool")} == {fld: [f"rootdesigndatahub_{t}"]}, t
     names = {n for src in [p, *p["optional"]] for fld in _TOOL_FIELDS for n in src.get(fld) or []}
     assert not [n for n in names if n.endswith("extension_call")], "확장 부르기는 읽기(GET)에도 쓴다 — 넣으면 확장 조회마다 카드가 선다"
     gate = _sync()._gate_names(p)
-    assert (_SP0472_CONFIRM | _SP0472_WRITES) <= set(gate), "관문은 접두를 뗀 꼴로도 건다 — 형제 허브(failuretrace_ …)의 같은 도구까지"
+    assert (_SP_CONFIRM | _SP_WRITES) <= set(gate), "관문은 접두를 뗀 꼴로도 건다 — 형제 허브(failuretrace_ …)의 같은 도구까지"
 
 
 def test_SP0472_허브가_옛_판이면_빼고_만들고_새_판이면_두_줄에_나눠_싣는다():
@@ -835,8 +839,8 @@ def test_SP0472_허브가_옛_판이면_빼고_만들고_새_판이면_두_줄�
     (r,), skipped, errors = sync.plan(one, _onto_map(hubs), notes)
     assert not errors and not skipped and not notes, (errors, skipped, notes)
     ask, sure = _state_lists(r["system_prompt"])
-    assert set(ask) == {f"rootdesigndatahub_{t}" for t in _SP0472_WRITES | {"object_create", "object_update"}}, ask
-    assert "rootdesigndatahub_lineage_repin" in sure and set(sure) >= {f"rootdesigndatahub_{t}" for t in _SP0472_CONFIRM}, sure
+    assert set(ask) == {f"rootdesigndatahub_{t}" for t in _SP_WRITES | {"object_create", "object_update"}}, ask
+    assert "rootdesigndatahub_lineage_repin" in sure and set(sure) >= {f"rootdesigndatahub_{t}" for t in _SP_CONFIRM}, sure
     assert len(r["system_prompt"]) <= sync.PROMPT_MAX
     # 판 사이(제안은 있고 다시 고정은 없다) — 있는 것만 붙는다
     tm = _onto_map(hubs, sp0472=False)
@@ -853,7 +857,7 @@ def test_SP0472_목록_밖_쓰기는_관문과_같은_셈으로_형제_허브를
     one = _one("he-data-coreontology")
     hubs = ("rootdesigndatahub", "failuretrace", "caegroupdatahub")
     sp = sorted({"object_create", "object_update", "objects_delete", "object_merge", "bundle_import", "job_apply"}
-                | _SP0472_CONFIRM | _SP0472_WRITES)
+                | _SP_CONFIRM | _SP_WRITES)
     tm = _onto_map(hubs)
     tm["map"].update({f"{h}_{t}": h for h in hubs for t in sp})
     tm.update(write=sorted(f"{h}_{t}" for h in hubs for t in sp), routine_read=[])
@@ -946,16 +950,59 @@ def _name_error_map() -> dict:
     return {**mcp_only, "map": {k: v for k, v in mcp_only["map"].items() if k != "list_recent_jobs"}}
 
 
-def test_HP51_정본_이름_오류로_멈춰도_운영자_앱_줄은_찍는다(monkeypatch, capsys):
-    """이름 하나가 이 게이트웨이에 없으면 계획 오류로 멈춘다(rc 2). '!' 는 계획과 상관이 없다 — 같이 사라지면 update-all 에는 '미리보기를 못
+def test_HP51_정본_이름_오류가_있어도_운영자_앱_줄은_찍는다(monkeypatch, capsys):
+    """이름 하나가 이 게이트웨이에 없으면 그 운영자를 올리지 않는다(rc 3). '!' 는 계획과 상관이 없다 — 같이 사라지면 update-all 에는 '미리보기를 못
     했다' 만 남고, 그 박스에서 운영자 앱이 없다는 것을 알 길이 다시 없어진다(종전 동작)."""
     rows = {"he-doc-reportarchive": _op_row("he-doc-reportarchive", ["reportarchive"])}
     rc, out, err = _run_main(monkeypatch, capsys, _FakeHub(_name_error_map(), rows))
-    assert rc == 2 and "✗ he-sim-smarttwin: key_tools 에 이 앱에 없는 도구 — list_recent_jobs" in err, (out, err)
+    assert rc == 3 and "✗ he-sim-smarttwin: key_tools 에 이 앱에 없는 도구 — list_recent_jobs" in err, (out, err)
     assert "  ! 운영자 앱이 이 게이트웨이에 없다 — he-doc-reportarchive: reportarchive · 챗에서 고르면 그 앱 도구 없이 답한다" in out, out
     # --show 는 프롬프트 하나를 찍는 손 명령이다 — 알림을 섞지 않는다
     rc, out, _err = _run_main(monkeypatch, capsys, _FakeHub(_name_error_map(), rows), "--show", "he-sim-smarttwin")
     assert rc == 2 and "  ! " not in out, out
+
+
+def test_R26_이름이_틀린_운영자만_빼고_나머지는_올린다(monkeypatch, capsys):
+    """운영 박스에서 ARP 가 올리기 도구 넷을 없앤 뒤 StepForge · DynaForge · ODB 운영자의 갱신까지 모두 막혔다(12-26, docs/request-1226)."""
+    p = _one("he-calc-thermalshock")["personas"][0]
+    app = p["apps"][0]
+    tm = _name_error_map()
+    tm = {**tm, "map": {**tm["map"], **{_native(n, p["apps"]): app for fld in _TOOL_FIELDS for n in p[fld]}}}
+    hub = _FakeHub(tm, {})
+    rc, out, err = _run_main(monkeypatch, capsys, hub, "--apply")
+    assert rc == 3 and [c for c in hub.calls if c[0] in ("POST", "PATCH")] == [("POST", "agents")], (out, err, hub.calls)
+    assert "  + he-calc-thermalshock 새로 만든다" in out and "he-sim-smarttwin 새로" not in out, out
+    assert "반영 — 새로 1 · 고침 0 · 그대로 0" in out and "정의가 틀려 뺌 1" in out, out
+    assert "✗ he-sim-smarttwin: key_tools 에 이 앱에 없는 도구 — list_recent_jobs" in err and "✗ 위 운영자는 올리지 않는다" in err, err
+
+
+def test_R26_열충격_새_쓰기는_도구가_있을_때만_붙는다():
+    sync, one = _sync(), _one("he-calc-thermalshock")
+    p = one["personas"][0]
+    new = {"auto_submit": "writes", "set_human_inputs": "confirm"}      # 사람 값은 앱 설명이 「사람의 확인을 받고 부른다」 고 적었다
+    assert {o["needs_tool"]: next(f for f in ("writes", "confirm") if o.get(f)) for o in p["optional"]} == new
+    tm, warns = _write_map("he-calc-thermalshock", set(new), set()), []
+    (r,), skipped, errors = sync.plan(one, tm, None, warns)
+    ask, sure = _state_lists(r["system_prompt"])
+    assert not errors and not skipped and warns == [] and "heaxthermal_shock_mcp_auto_submit" in ask and "set_human_inputs" in sure, (errors, warns)
+    for t in new:
+        tm["map"].pop(t)
+    (r,), skipped, errors = sync.plan(one, tm)
+    assert not errors and not skipped and "auto_submit" not in r["system_prompt"], "옛 판 앱이어도 운영자는 만든다"
+
+
+def test_R26_RA_새_쓰기는_두_운영자가_같은_쪽에_둔다():
+    """DocForge 운영자는 RA 가 붙은 박스에서 RA 도구도 든다 — 한쪽에만 적으면 그 박스에서 다른 쪽이 「목록 밖 쓰기」 로 선다(12-26 — 각 9개)."""
+    def side(key):
+        p = _one(key)["personas"][0]
+        return {_native(n, ["reportarchive"]): f for src in [p, *(p.get("optional") or [])] for f in ("writes", "confirm") for n in src.get(f) or []}
+    ra, doc = side("he-doc-reportarchive"), side("he-doc-docforge")
+    new = {**dict.fromkeys(("save_knowledge_skill", "start_knowledge_trial", "request_knowledge_skill_approval", "create_knowledge_link",
+                            "run_knowledge_link"), "writes"),
+           **dict.fromkeys(("update_knowledge_link", "save_knowledge_mapping", "request_knowledge_link_approval", "pause_knowledge_link",
+                            "apply_alert_action", "assign_departments", "set_memberships", "edit_org_chart"), "confirm")}
+    assert all(ra.get(t) == doc.get(t) == f for t, f in new.items()), {t: (ra.get(t), doc.get(t)) for t in new}
+    assert {t: f for t, f in doc.items() if t in ra} == ra, "RA 운영자의 쓰기는 DocForge 운영자도 같은 쪽에 든다"
 
 
 def test_HP51_행_조회가_실패해_멈춰도_운영자_앱_줄은_찍는다(monkeypatch, capsys):
@@ -1408,7 +1455,8 @@ def test_L23_DynaForge_캠페인_쓰기는_writes_에_있다():
 # 12-14 큰 판(130 → 135)과 12-20 판(135 → 140)의 새 쓰기 다섯, 12-24 판(140 → 141)의 솔버 내보내기 하나. 운영 노드의 DynaForge 는 사람이 올려 update-all 보다 늦을 수 있다 — 필수 칸에 두면 그동안
 # '이 앱에 없는 도구' 로 운영자 모두의 동기화가 멈추므로, 도구마다 있을 때만 붙는 선택 칸(needs_tool)에 둔다(docs/cad-revision-loop RL-D29).
 _DF_LATER = {"update_campaign": "writes", "delete_campaign": "confirm", "derive_session_from_carryover": "writes",
-             "deck_variants": "writes", "promote_variant": "writes", "export_solver": "writes"}
+             "deck_variants": "writes", "promote_variant": "writes", "export_solver": "writes",
+             "import_session_files": "writes", "set_campaign_settings": "writes", "auto_submit": "writes", "auto_cancel": "confirm"}
 
 
 def test_DynaForge_운영_노드가_옛_판이어도_운영자를_만들고_새_판이면_새_쓰기가_붙는다():
@@ -1418,21 +1466,23 @@ def test_DynaForge_운영_노드가_옛_판이어도_운영자를_만들고_새_
     assert not set(_DF_LATER) & {*p["writes"], *p["confirm"]}, "필수 칸에 두면 옛 판 노드에서 동기화가 통째로 멈춘다"
     reads = {o["needs_tool"] for o in p["optional"] if not (o.get("writes") or o.get("confirm"))}
     assert reads == {"compare_decks"}, "읽기 도구의 선택 칸은 할 수 있는 일만 적는다"
-    assert {o["needs_tool"]: next(f for f in ("writes", "confirm") if o.get(f) == [o["needs_tool"]]) for o in p["optional"] if o["needs_tool"] not in reads} == _DF_LATER
+    assert {o["needs_tool"]: next(f for f in ("writes", "confirm") if [_native(n, p["apps"]) for n in o.get(f) or []] == [o["needs_tool"]]) for o in p["optional"] if o["needs_tool"] not in reads} == _DF_LATER
     # 관문(에이전트서버 _confirm_lists)은 선택 칸을 늘 읽는다 — 지우기는 도구가 서는 순간 카드다
-    assert all(sync._gate_names(p).get(t) == t for t in _DF_LATER)
+    assert set(_DF_LATER) <= set(sync._gate_names(p))
     tm = _write_map("he-sim-dynaforge", set(_DF_LATER), set())
     tm["map"].update(dict.fromkeys(reads, "heax-kooremapper_mcp"))
     warns: list[str] = []
     (new,), skipped, errors = sync.plan(one, tm, None, warns)
     ask, sure = _state_lists(new["system_prompt"])
     assert not errors and not skipped and not [w for w in warns if not w.startswith("○ ")], (errors, skipped, warns)
-    assert {t for t, f in _DF_LATER.items() if f == "writes"} <= set(ask) and "delete_campaign" in sure
+    ask, sure = [_native(n, p["apps"]) for n in ask], [_native(n, p["apps"]) for n in sure]
+    assert {t for t, f in _DF_LATER.items() if f == "writes"} <= set(ask) and {"delete_campaign", "auto_cancel"} <= set(sure)
     assert "session_lineage" in new["system_prompt"] and not {"session_lineage", "variant_candidates"} & {*ask, *sure}, "계보 · 변수 후보는 읽기다"
     assert "compare_decks" in new["system_prompt"] and "compare_decks" not in {*ask, *sure}, "덱 비교는 읽기다"
     for t in (*_DF_LATER, *reads):
         tm["map"].pop(t)
     notes: list[str] = []
+    sync.LOOSE_SHOW = 99                                    # 알림 줄이 앞 여덟에서 자르지 않게 — 여기서는 이름을 다 본다
     (old,), skipped, errors = sync.plan(one, tm, notes)
     assert not errors and not skipped and len(notes) == 1 and all(t in notes[0] for t in (*_DF_LATER, *reads)), (errors, skipped, notes)
     assert not [t for t in (*_DF_LATER, *reads, "session_lineage", "variant_candidates") if t in old["system_prompt"]], "없는 도구를 프롬프트가 말하지 않는다"
