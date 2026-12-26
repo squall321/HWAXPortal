@@ -67,7 +67,7 @@
 - [x] 게시된 일곱 판의 등록(`register_hwax.py --apply`)을 임시 폴더의 포털 · 게이트웨이 사본에 차례로 돌려 봄 — 타일 · 권한 · 주소 · 게이트웨이 등재가 서로 부딪히지 않는다. DropForge 타일이 색 이름 때문에 빠지던 것을 찾아 포털을 고쳤다(FR-17)
 - [x] InterconnectForge 가 `.data` 링크에서 직전 판을 지키는 판(`d37f066`)을 내 안내문의 링크 문단에 더했다
 - [ ] **전체 업데이트 앞 — 허브 앱 이미지 셋이 Drive 에서 옛 판이다**(12-26 09:10 UTC `drive-drift.sh heax`). `hwax-risk` · `laminate-analyzer-mcp` · `paper-ingest` 는 dev 가 main 끝으로 지었는데 Drive 에는 그 앞 판이 있다. 이대로 cae00 이 받으면 허브가 열쇠를 견주고 이 셋을 띄우지 않는다. `cd ~/claude/DocForge && SLUG=<앱> bash scripts/drive-push-sif.sh` 로 올린다(사람 확인이 드는 일). 라미네이트 · 논문 업로드는 `--dry-run` 을 통과했다
-  - [ ] `hwax-risk` 는 응력 단위 고침(가지 `wt1226/dyna-unit` `55f7677`, 전체 시험 4,949 통과)을 main 에 합치고 허브가 새로 지은 뒤에 한 번만 올린다
+  - [x] `hwax-risk` — 응력 단위 고침을 main 에 합쳤고(`55f7677` · 전체 시험 4,949 통과) dev 허브가 09:15 UTC 에 새로 지었다. 이미지 안의 파일이 main 과 같고 dev 에서 새 판으로 떠 있다. `--dry-run` 도 통과했다
 - [x] (12-26 08:55 UTC) DynaForge 가 `dist-20261226-083900Z`(코드 `a932befa`)로 또 바뀌었다 — 편지함 `2026-12-23.md` · `2026-12-23-revision-follow.md` 를 고쳤다. 아래 줄들의 DynaForge 판은 그때의 기록이다
 - [x] 게시 마감 뒤 한 번 더 — **12-26 05:03 UTC 에 대조 끝, 마감 뒤 05:35 UTC 에 다시 봐도 같다.** Package `49e674a` · Interconnect `3ea0ee6` · Thermal `838f272` · Magnetics `2b66364` · PCB `3f622ce` · Battery `830bc6a` · Drop `e90d323` 이 모두 git main = Drive `latest/RELEASE` 다. StepForge `87716778` · DynaForge `3403ddd3`(뒤의 `9a07af4b` 는 계획 문서뿐)은 그대로다(마감은 12-25 20:00 → 12-26 05:30 UTC 로 늘었다. 05:35 UTC 에 본다, FR-19) — 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고, 바뀐 커밋이 있으면 편지함 글을 맞춘다
   - 새 판을 기다리는 것은 Interconnect · Thermal · Magnetics · Battery · PCB 다섯이다. Package 는 `e818113` 이 나왔고 더 낼지는 모른다. Drop 은 끝났다. StepForge · DynaForge · DocForge 는 새 판을 내지 않는다(12-25 09:30 UTC 무렵 총괄 세션이 전해 옴 — 사용자가 계정 한도가 풀린 뒤에 한다고 했다).
