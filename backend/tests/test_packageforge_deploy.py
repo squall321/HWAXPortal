@@ -46,7 +46,7 @@ def run_block(root, forge, src, *targets, **env):
 set -euo pipefail
 hr() { :; }
 ok() { echo OK; }
-hwax_skip() { echo OFF; }
+hwax_skip() { echo OFF; echo "$2" >&2; }
 skip() { echo FAILED; }
 mark_stale() { echo STALE; }
 probe() { echo "PROBE $2"; }
@@ -54,6 +54,9 @@ hostname() { echo "${HOST_TEST:-dev}"; }
 """
     script += "\n".join(line for line in src.splitlines() if line.startswith(("WANT=", "want() ", f"{forge.dir}=")))
     # 빌드 쪽 find_repo는 호출자 지정 경로와 기본 형제 경로만 쓴다.
+    if src == DEPLOY:       # 켜고 끄기를 infra/.env 에서도 읽는 구획 — 읽는 함수까지 원문 그대로
+        reader, loop = src.index("_envv() {"), src.index("for _fk in ")
+        script += "\n" + src[reader:src.index("\n}\n", reader) + 3] + src[loop:src.index("\ndone\n", loop) + 6]
     script = 'find_repo() { echo "${1:-$PARENT/$2}"; }\n' + script + "\n" + block
     if src == DEPLOY:
         script += next(line for line in src.splitlines() if f'probe "{forge.id} /api' in line)
@@ -119,6 +122,23 @@ def test_install_only_on_target_or_existing_release(box, forge):
     custom = box / "custom"
     (custom / ".data/hwax/current").mkdir(parents=True)
     assert f"DEPLOY {forge.name} {custom}\n" in run_block(box, forge, DEPLOY, **{forge.dir: str(custom)}).stdout
+
+
+def test_switch_is_read_from_infra_env_when_the_environment_is_silent(box, forge):
+    """운영 노드에서 도는 앱 — 값이 infra/.env 에만 있어도 이 서버에 다시 깔지 않는다(docs/request-1226). 환경이 이긴다."""
+    conf = box / "HWAXPortal/infra/.env"
+    conf.write_text(f'{forge.on}=1\nexport {forge.on}="0"   # 운영 노드에서 돈다\n')
+    for args in ([], [forge.id]):
+        r = run_block(box, forge, DEPLOY, *args, HOST_TEST="cae00")
+        assert r.returncode == 0 and r.stdout.strip() == "OFF" and f"운영 노드에서 돈다({forge.on}=0)" in r.stderr, r
+    assert "DEPLOY" in run_block(box, forge, DEPLOY, HOST_TEST="cae00", **{forge.on: "1"}).stdout
+    conf.write_text(f"{forge.on}=1\n")
+    assert "DEPLOY" in run_block(box, forge, DEPLOY).stdout                      # dev 라도 켠다고 적었으면 깐다
+    assert run_block(box, forge, DEPLOY, HOST_TEST="cae00", **{forge.on: "0"}).stdout.strip() == "OFF"
+    conf.write_text(f"{forge.on}=2\n")
+    assert run_block(box, forge, DEPLOY, HOST_TEST="cae00").stdout.strip() == "FAILED"
+    conf.write_text(f"# {forge.on}=0\n")
+    assert "DEPLOY" in run_block(box, forge, DEPLOY, HOST_TEST="cae00").stdout    # 주석은 값이 아니다
 
 
 @pytest.mark.parametrize(("result", "status"), [("3", "STALE"), ("1", "FAILED"), ("17", "FAILED")])
@@ -231,6 +251,9 @@ def test_deploy_script_updates_local_checkout_only_by_fast_forward(tmp_path, for
     conf.mkdir()
     deploy(expected=3)
     conf.rmdir()
+    conf.write_text(f"{forge.dir}={disk}\n{forge.on}=0\n")
+    deploy()
+    assert not disk.exists()                              # infra/.env 의 0 — 손으로 불러도 깔지 않는다
     conf.write_text(f"{forge.dir}={disk}   # 다른 디스크\n")
     deploy()
     assert (disk / "version").read_text() == "v3" and git(app, "rev-parse", "HEAD") == local

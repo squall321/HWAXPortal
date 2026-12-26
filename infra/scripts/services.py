@@ -193,8 +193,11 @@ def _if_env_state(svc: dict, *, warn: bool = True) -> tuple[bool, str]:
             return False, "PartManager/deploy/hwax/.env 없음"
     if svc.get("name") in ("packageforge", "interconnectforge", "thermalforge", "magneticsforge", "dropforge", "pcbforge", "batteryforge"):
         key = f"{svc['name'].upper()}_ENABLED"
-        if os.environ.get(key) == "0":
-            return False, f"{key}=0"
+        try:
+            if (os.environ.get(key) or _infra_value(key)) == "0":      # 환경 > infra/.env — deploy-all 과 같은 차례(운영 노드에서 도는 앱)
+                return False, f"{key}=0"
+        except InfraEnvUnreadable as exc:
+            return False, f"infra/.env 를 읽지 못해 {key} 를 모른다({exc})"
         root = resolve_dir(svc)
         if not root or not (root / ".data/hwax/current").is_dir():
             return False, f"{svc['discover']}/.data/hwax/current 없음"

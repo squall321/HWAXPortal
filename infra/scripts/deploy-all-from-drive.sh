@@ -8,6 +8,7 @@
 #   ./infra/scripts/deploy-all-from-drive.sh --remote=MyDrive # use a specific rclone remote alias
 #   MXWP_DIR=~/Projects/MXWhitePaper ./infra/scripts/deploy-all-from-drive.sh   # override a repo path
 #   PACKAGEFORGE_ENABLED=0 또는 1 로 PackageForge 자동 설치 여부를 지정한다(기본은 cae00·기설치·명시 요청).
+#       환경이 먼저, 없으면 포털 infra/.env 를 읽는다. 0 이면 「운영 노드에서 돈다」 를 찍고 건너뛴다(이름을 대고 불러도). 아래 여섯도 같다.
 #   INTERCONNECTFORGE_ENABLED 는 InterconnectForge 에, THERMALFORGE_ENABLED 는 ThermalForge 에 같은 뜻이다.
 #   MAGNETICSFORGE_ENABLED 는 MagneticsForge 에 같은 뜻이다.
 #   DROPFORGE_ENABLED 는 DropForge 에, BATTERYFORGE_ENABLED 는 BatteryForge 에 같은 뜻이다.
@@ -292,11 +293,18 @@ else: print("timeout\t%s" % d.get("waited_s"))' 2>/dev/null)" || _sum="?"
 # caused the 502 / JSON / CSS-MIME issues). Set NO_RESTART=1 to only start what's down.
 RESTART="${NO_RESTART:-0}"
 
+# 부품 앱 일곱의 <앱>_ENABLED — 환경이 먼저, 없으면 포털 infra/.env(다른 배포 옵션과 같은 차례). 앱이 운영 노드에서 도는 박스는 infra/.env 에 0 을
+# 적어 둔다. 환경만 보던 때는 그 값이 없는 셸에서 돌리면 같은 앱을 이 서버에 다시 깔아 운영 노드 통로와 포트가 부딪혔다(docs/request-1226).
+for _fk in PACKAGEFORGE INTERCONNECTFORGE MAGNETICSFORGE DROPFORGE PCBFORGE BATTERYFORGE THERMALFORGE; do
+  _fk="${_fk}_ENABLED"
+  [ -n "${!_fk:-}" ] || printf -v "$_fk" '%s' "$(_envv "$PORTAL_DIR/infra/.env" "$_fk")"
+done
+
 _pf_rc=
 # 포털이 타일과 라우트의 변경을 읽기 전에 PackageForge를 등록한다.
 if want packageforge; then
   if [ "${PACKAGEFORGE_ENABLED:-}" = 0 ]; then
-    hwax_skip "PackageForge" "PACKAGEFORGE_ENABLED=0" "이 서버에서 운영하려면 PACKAGEFORGE_ENABLED=1 로 실행한다"
+    hwax_skip "PackageForge" "운영 노드에서 돈다(PACKAGEFORGE_ENABLED=0)" "이 서버에서 운영하려면 infra/.env(또는 환경)의 PACKAGEFORGE_ENABLED 를 1 로 둔다"
   elif [ "$RESTART" = 1 ]; then
     hwax_skip "PackageForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
   elif [ -n "${PACKAGEFORGE_ENABLED:-}" ] && [ "$PACKAGEFORGE_ENABLED" != 1 ]; then
@@ -321,7 +329,7 @@ _icf_rc=
 # InterconnectForge도 타일과 라우트를 등록하므로 포털보다 먼저 처리한다. 조건은 PackageForge와 같다.
 if want interconnectforge; then
   if [ "${INTERCONNECTFORGE_ENABLED:-}" = 0 ]; then
-    hwax_skip "InterconnectForge" "INTERCONNECTFORGE_ENABLED=0" "이 서버에서 운영하려면 INTERCONNECTFORGE_ENABLED=1 로 실행한다"
+    hwax_skip "InterconnectForge" "운영 노드에서 돈다(INTERCONNECTFORGE_ENABLED=0)" "이 서버에서 운영하려면 infra/.env(또는 환경)의 INTERCONNECTFORGE_ENABLED 를 1 로 둔다"
   elif [ "$RESTART" = 1 ]; then
     hwax_skip "InterconnectForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
   elif [ -n "${INTERCONNECTFORGE_ENABLED:-}" ] && [ "$INTERCONNECTFORGE_ENABLED" != 1 ]; then
@@ -346,7 +354,7 @@ _mf_rc=
 # MagneticsForge도 타일과 라우트를 등록하므로 포털보다 먼저 처리한다. 조건은 PackageForge와 같다.
 if want magneticsforge; then
   if [ "${MAGNETICSFORGE_ENABLED:-}" = 0 ]; then
-    hwax_skip "MagneticsForge" "MAGNETICSFORGE_ENABLED=0" "이 서버에서 운영하려면 MAGNETICSFORGE_ENABLED=1 로 실행한다"
+    hwax_skip "MagneticsForge" "운영 노드에서 돈다(MAGNETICSFORGE_ENABLED=0)" "이 서버에서 운영하려면 infra/.env(또는 환경)의 MAGNETICSFORGE_ENABLED 를 1 로 둔다"
   elif [ "$RESTART" = 1 ]; then
     hwax_skip "MagneticsForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
   elif [ -n "${MAGNETICSFORGE_ENABLED:-}" ] && [ "$MAGNETICSFORGE_ENABLED" != 1 ]; then
@@ -371,7 +379,7 @@ _df_rc=
 # DropForge도 타일과 라우트를 등록하므로 포털보다 먼저 처리한다. 조건은 PackageForge와 같다.
 if want dropforge; then
   if [ "${DROPFORGE_ENABLED:-}" = 0 ]; then
-    hwax_skip "DropForge" "DROPFORGE_ENABLED=0" "이 서버에서 운영하려면 DROPFORGE_ENABLED=1 로 실행한다"
+    hwax_skip "DropForge" "운영 노드에서 돈다(DROPFORGE_ENABLED=0)" "이 서버에서 운영하려면 infra/.env(또는 환경)의 DROPFORGE_ENABLED 를 1 로 둔다"
   elif [ "$RESTART" = 1 ]; then
     hwax_skip "DropForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
   elif [ -n "${DROPFORGE_ENABLED:-}" ] && [ "$DROPFORGE_ENABLED" != 1 ]; then
@@ -396,7 +404,7 @@ _pcb_rc=
 # PCBForge도 타일과 라우트를 등록하므로 포털보다 먼저 처리한다. 조건은 PackageForge와 같다.
 if want pcbforge; then
   if [ "${PCBFORGE_ENABLED:-}" = 0 ]; then
-    hwax_skip "PCBForge" "PCBFORGE_ENABLED=0" "이 서버에서 운영하려면 PCBFORGE_ENABLED=1 로 실행한다"
+    hwax_skip "PCBForge" "운영 노드에서 돈다(PCBFORGE_ENABLED=0)" "이 서버에서 운영하려면 infra/.env(또는 환경)의 PCBFORGE_ENABLED 를 1 로 둔다"
   elif [ "$RESTART" = 1 ]; then
     hwax_skip "PCBForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
   elif [ -n "${PCBFORGE_ENABLED:-}" ] && [ "$PCBFORGE_ENABLED" != 1 ]; then
@@ -421,7 +429,7 @@ _btf_rc=
 # BatteryForge도 타일과 라우트를 등록하므로 포털보다 먼저 처리한다. 조건은 PackageForge와 같다.
 if want batteryforge; then
   if [ "${BATTERYFORGE_ENABLED:-}" = 0 ]; then
-    hwax_skip "BatteryForge" "BATTERYFORGE_ENABLED=0" "이 서버에서 운영하려면 BATTERYFORGE_ENABLED=1 로 실행한다"
+    hwax_skip "BatteryForge" "운영 노드에서 돈다(BATTERYFORGE_ENABLED=0)" "이 서버에서 운영하려면 infra/.env(또는 환경)의 BATTERYFORGE_ENABLED 를 1 로 둔다"
   elif [ "$RESTART" = 1 ]; then
     hwax_skip "BatteryForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
   elif [ -n "${BATTERYFORGE_ENABLED:-}" ] && [ "$BATTERYFORGE_ENABLED" != 1 ]; then
@@ -446,7 +454,7 @@ _tf_rc=
 # ThermalForge도 같은 순서와 조건으로 처리한다.
 if want thermalforge; then
   if [ "${THERMALFORGE_ENABLED:-}" = 0 ]; then
-    hwax_skip "ThermalForge" "THERMALFORGE_ENABLED=0" "이 서버에서 운영하려면 THERMALFORGE_ENABLED=1 로 실행한다"
+    hwax_skip "ThermalForge" "운영 노드에서 돈다(THERMALFORGE_ENABLED=0)" "이 서버에서 운영하려면 infra/.env(또는 환경)의 THERMALFORGE_ENABLED 를 1 로 둔다"
   elif [ "$RESTART" = 1 ]; then
     hwax_skip "ThermalForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
   elif [ -n "${THERMALFORGE_ENABLED:-}" ] && [ "$THERMALFORGE_ENABLED" != 1 ]; then

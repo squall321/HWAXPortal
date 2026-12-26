@@ -63,6 +63,11 @@ def test_forge_needs_a_deployed_release(portal, monkeypatch, name, repo, folder,
     (portal / "infra/.env").rmdir()
     monkeypatch.setenv(f"{name.upper()}_ENABLED", "0")
     assert not svc["enabled_here"](app)
+    # 끄기도 환경에 없으면 infra/.env 를 본다 — 운영 노드로 옮긴 앱의 옛 설치본을 되살리지 않는다
+    monkeypatch.delenv(f"{name.upper()}_ENABLED")
+    assert svc["enabled_here"](app)
+    (portal / "infra/.env").write_text(f"{name.upper()}_ENABLED=0\n")
+    assert not svc["enabled_here"](app)
 
 
 def _block(begin, end):
