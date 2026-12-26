@@ -29,6 +29,7 @@
 - [x] ThermalForge — 첫 판은 git · Drive 게시본 같음(`b38288b`), 포털 main 에 있음(`5b5d2670`). 새 판은 아래 줄
 - [x] ThermalForge 새 판 — `3fe558d`(12-25 12:51 UTC, 앞의 `f9d87f7` 에서 `.data` 를 링크로 이으면 갱신이 직전 판을 지우던 것을 고침). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx 는 그대로이고 실행 이미지에 `mcp` 가 더해졌다. MCP 도구 16개(`/mcp`, 루프백만). 게이트웨이 등재와 update-all 기대 목록은 위 할 일 줄에 남아 있다
 - [x] ThermalForge 새 판 — `7af2d62`(12-25 22:10 UTC, 부품마다 모델링 방식을 견주고 고르기). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다
+- [x] ThermalForge 새 판 — `838f272`(12-26 04:31 UTC, 물성 JSON과 덱 명세). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다. `calculate` 에 task `properties`, `export` 에 `options` 가 늘었고 둘 다 읽기만 한다
   - 첫 판의 결함 — VC 의 L1 덱(고르게 편 기둥)이 41 ~ 46 % 무겁다. 그쪽 `df68097` 이 고쳤고 둘째 판에 들어간다(게시는 그 세션의 사용자 승인 뒤 — `5821ea9` 는 게시하지 않고, 편 기둥의 탄성계수까지 고친 커밋을 다시 알린다고 했다). 안내문 5절에 적었다. 편 기둥의 탄성계수는 두 판 다 벽의 값 그대로라(덱을 지어 확인 — 117 GPa, 넓이 몫 8.5 %) 구조 모델에는 쓰지 말라고 적고 그 세션에 알렸다. 둘째 판이 올라오면 그 글을 「받은 뒤 다시 만든다」로 줄인다
 - [x] MagneticsForge — 첫 판은 git · Drive 게시본 같음(`9e1c549`), 포털 main 에 있음(`541f8d25`). 새 판은 아래 줄
 - [x] MagneticsForge 새 판 — `96be58a`(12-25 11:10 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 설치 스크립트 · 실행 이미지 재료 · 포트 · nginx 는 바뀐 것이 없다(http 기본값 600초(HP-79), 앱의 읽기 시한 180초). MCP 도구가 다섯에서 열여덟로 늘었고, 저장하는 여섯은 앱이 쓰기 표지를 달아 읽기 전용 토큰에서 게이트웨이가 막는다. 게이트웨이 `magneticsforge-file` 안내 · 변경 기록 · 받은 편지함의 커밋을 고쳤다
