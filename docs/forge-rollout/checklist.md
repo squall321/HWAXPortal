@@ -71,3 +71,4 @@
   - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
   - (12-26 00:02 UTC) DynaForge 가 `3403ddd3`(코드 `955c7dc5` · Drive `dist-20261225-235740Z`)으로 바뀌었다. Drive 파일 열 개를 해시 목록과 대조했고 dev 도 이 판이다. 편지함 `2026-12-23.md` · `2026-12-25-forges.md` 를 고쳤다. 마지막 대조는 이 커밋으로 본다.
 - [x] CLAUDE.md 문서 표에 이 폴더
+- [ ] 여섯 앱의 셋째 판(12-26, 총괄이 사용자 승인으로 게시 중이라고 알림) — DropForge `617bcb1` · MagneticsForge `12b7621` · BatteryForge `108d012` · InterconnectForge `d460d71` · PCBForge `f61de6d` · ThermalForge 는 시험 뒤. **총괄의 게시 완료 알림이 온 뒤에** FR-30 의 다섯 걸음(git main = Drive → dev 설치 → 자료 그대로인지 → 편지함 글의 표 · 5절 · 6절 · 업데이트 이력 → 알림). 글 머리의 「잠깐 멈춤」 문단을 지우고, PCBForge 는 저장된 모델이 모두 「옛 엔진」 이 된다고 적는다
