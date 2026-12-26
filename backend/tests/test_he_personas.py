@@ -1416,22 +1416,26 @@ def test_DynaForge_운영_노드가_옛_판이어도_운영자를_만들고_새_
     one = _one("he-sim-dynaforge")
     p = one["personas"][0]
     assert not set(_DF_LATER) & {*p["writes"], *p["confirm"]}, "필수 칸에 두면 옛 판 노드에서 동기화가 통째로 멈춘다"
-    assert {o["needs_tool"]: next(f for f in ("writes", "confirm") if o.get(f) == [o["needs_tool"]]) for o in p["optional"]} == _DF_LATER
+    reads = {o["needs_tool"] for o in p["optional"] if not (o.get("writes") or o.get("confirm"))}
+    assert reads == {"compare_decks"}, "읽기 도구의 선택 칸은 할 수 있는 일만 적는다"
+    assert {o["needs_tool"]: next(f for f in ("writes", "confirm") if o.get(f) == [o["needs_tool"]]) for o in p["optional"] if o["needs_tool"] not in reads} == _DF_LATER
     # 관문(에이전트서버 _confirm_lists)은 선택 칸을 늘 읽는다 — 지우기는 도구가 서는 순간 카드다
     assert all(sync._gate_names(p).get(t) == t for t in _DF_LATER)
     tm = _write_map("he-sim-dynaforge", set(_DF_LATER), set())
+    tm["map"].update(dict.fromkeys(reads, "heax-kooremapper_mcp"))
     warns: list[str] = []
     (new,), skipped, errors = sync.plan(one, tm, None, warns)
     ask, sure = _state_lists(new["system_prompt"])
     assert not errors and not skipped and not [w for w in warns if not w.startswith("○ ")], (errors, skipped, warns)
     assert {t for t, f in _DF_LATER.items() if f == "writes"} <= set(ask) and "delete_campaign" in sure
     assert "session_lineage" in new["system_prompt"] and not {"session_lineage", "variant_candidates"} & {*ask, *sure}, "계보 · 변수 후보는 읽기다"
-    for t in _DF_LATER:
+    assert "compare_decks" in new["system_prompt"] and "compare_decks" not in {*ask, *sure}, "덱 비교는 읽기다"
+    for t in (*_DF_LATER, *reads):
         tm["map"].pop(t)
     notes: list[str] = []
     (old,), skipped, errors = sync.plan(one, tm, notes)
-    assert not errors and not skipped and len(notes) == 1 and all(t in notes[0] for t in _DF_LATER), (errors, skipped, notes)
-    assert not [t for t in (*_DF_LATER, "session_lineage", "variant_candidates") if t in old["system_prompt"]], "없는 도구를 프롬프트가 말하지 않는다"
+    assert not errors and not skipped and len(notes) == 1 and all(t in notes[0] for t in (*_DF_LATER, *reads)), (errors, skipped, notes)
+    assert not [t for t in (*_DF_LATER, *reads, "session_lineage", "variant_candidates") if t in old["system_prompt"]], "없는 도구를 프롬프트가 말하지 않는다"
 
 
 @pytest.mark.parametrize(("key", "added", "left"), [("he-sim-dynaforge", _DF_L23, set()), ("he-cad-stepforge", _SF_L23, _SF_PORTAL_ONLY)])

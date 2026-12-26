@@ -64,4 +64,5 @@
 - [ ] 게시 마감 뒤 한 번 더(마감은 12-25 20:00 → 12-26 05:30 UTC 로 늘었다. 05:35 UTC 에 본다, FR-19) — 새 포지 일곱과 StepForge · DynaForge 의 git · Drive · 포털 main 을 대조하고, 바뀐 커밋이 있으면 편지함 글을 맞춘다
   - 새 판을 기다리는 것은 Interconnect · Thermal · Magnetics · Battery · PCB 다섯이다. Package 는 `e818113` 이 나왔고 더 낼지는 모른다. Drop 은 끝났다. StepForge · DynaForge · DocForge 는 새 판을 내지 않는다(12-25 09:30 UTC 무렵 총괄 세션이 전해 옴 — 사용자가 계정 한도가 풀린 뒤에 한다고 했다).
   - StepForge `87716778` · DynaForge `29b997f7` 은 그 시각의 origin/main 과 같고, 편지함 `2026-12-23-stepforge.md` · `2026-12-23.md` 의 판과도 같다. 편지함에 아직 나가지 않는 기능은 적혀 있지 않다. 마감 뒤에는 기존 판이 그대로인지만 본다. Drive 의 두 판은 그때 읽는다.
+  - (12-26 00:02 UTC) DynaForge 가 `3403ddd3`(코드 `955c7dc5` · Drive `dist-20261225-235740Z`)으로 바뀌었다. Drive 파일 열 개를 해시 목록과 대조했고 dev 도 이 판이다. 편지함 `2026-12-23.md` · `2026-12-25-forges.md` 를 고쳤다. 마지막 대조는 이 커밋으로 본다.
 - [x] CLAUDE.md 문서 표에 이 폴더
