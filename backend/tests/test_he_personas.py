@@ -185,9 +185,11 @@ def test_다른_앱과_이름이_겹치는_도구는_접두_이름으로_적는�
     assert len({tuple(p["apps"]) for p in personas}) == len(personas), "앱 묶음을 같이 쓰는 페르소나가 생겼다 — 아래 판정을 다시 본다"
     owners: dict[str, set[str]] = {}
     for p in personas:
+        # 부품 앱(native_prefix)은 원래 이름이 앱 이름으로 시작해 겹칠 수 없다 — 접두를 떼고 세면 packageforge_upload_instructions 가 겹친 것이 된다
+        pre = [] if p.get("native_prefix") else p["apps"]
         for fld in _TOOL_FIELDS:
             for name in p[fld]:
-                owners.setdefault(_native(name, p["apps"]), set()).add(p["key"])
+                owners.setdefault(_native(name, pre), set()).add(p["key"])
     # 겹치는 이름 = 두 페르소나(= 서로 다른 앱)가 같이 적은 이름 + ste 가 내놓는 이름
     shared = {n for n, who in owners.items() if len(who) > 1} | _STE_NATIVE | _CAE00_PREFIXED
     bare = [f"{p['key']}.{fld}: {name}" for p in personas for fld in _TOOL_FIELDS for name in p[fld]
@@ -1233,6 +1235,46 @@ def test_C15_거꾸로_점검은_관문처럼_다른_앱의_같은_꼬리_읽기
     assert rows and not errors, errors
     assert warns == ["읽기를 쓰기로 he-cad-stepforge: 2개 — other_set_admin ← set_admin, ste_cancel_job ← heaxstep_forge_cancel_job"
                      "(게이트웨이가 읽기로 확인했다 — 확인 관문이 조회마다 카드를 세운다, 맞는지 본다)"], warns
+
+
+_PART_APPS = {"he-cad-packageforge": "packageforge", "he-cad-interconnectforge": "interconnectforge", "he-cad-thermalforge": "thermalforge",
+              "he-cad-magneticsforge": "magneticsforge", "he-cad-pcbforge": "pcbforge", "he-cad-batteryforge": "batteryforge",
+              "he-sim-dropforge": "dropforge"}
+
+
+def test_R267_부품_앱_일곱은_앱마다_운영자_하나이고_이름이_앱_이름으로_시작한다():
+    """native_prefix 는 '적은 이름이 별칭이 아니라 원래 이름' 이라는 말이다 — 접두가 없는 이름이 섞이면 관문이 그 이름을 접두 없이 건다."""
+    ps = {p["key"]: p for p in _load()["personas"]}
+    for key, app in _PART_APPS.items():
+        p = ps[key]
+        assert p["apps"] == [app] and p["native_prefix"] is True, key
+        named = [*p["key_tools"], *p["writes"], *p["confirm"], *(p.get("unlisted_writes") or {"tools": []})["tools"]]
+        assert named and all(n.startswith(app + "_") for n in named), key
+    assert {k for k, p in ps.items() if p.get("native_prefix")} == set(_PART_APPS), "다른 앱에 달면 접두 별칭으로 적은 이름의 맨 이름이 관문에서 빠진다"
+    # 저장을 확정하는 도구는 늘 확인을 받는다
+    for key in ("he-cad-packageforge", "he-cad-interconnectforge", "he-cad-thermalforge", "he-cad-magneticsforge", "he-cad-pcbforge"):
+        assert f"{_PART_APPS[key]}_commit" in ps[key]["confirm"], key
+    assert "dropforge_delete" in ps["he-sim-dropforge"]["confirm"]
+
+
+def test_R267_부품_앱의_이름은_접두를_떼지_않아_남의_읽기_도구에_걸리지_않는다():
+    """thermalforge_report 를 별칭으로 보고 접두를 떼면 꼬리 report 가 inspect_report 에 걸려, 형상 점검 결과를 볼 때마다 확인 카드가 섰다(12-26)."""
+    sync = _sync()
+    one = _one("he-cad-thermalforge")
+    p = one["personas"][0]
+    named = [n for fld in _TOOL_FIELDS for n in p[fld]]
+    tm = {"map": {**dict.fromkeys(named, "thermalforge"), "inspect_report": "heax-step_forge", "carryover_report": "heax-step_forge"},
+          "areas": {}, "area_meta": [], "apps": [{"app": "thermalforge", "label": "ThermalForge"}],
+          "write": [*p["writes"], *p["confirm"], "thermalforge_preview"], "routine_read": ["inspect_report", "carryover_report"]}
+    warns: list[str] = []
+    rows, _s, errors = sync.plan(one, tm, None, warns)
+    assert rows and not errors and [w for w in warns if not w.startswith("○ ")] == [], (errors, warns)
+    assert "report" not in sync._gate_names(p) and "thermalforge_report" in sync._gate_names(p)
+    # 표지가 없으면 종전 셈이다 — 이 시험이 표지를 보고 있음을 보인다
+    p.pop("native_prefix")
+    warns = []
+    sync.plan(one, tm, None, warns)
+    assert any(w.startswith("읽기를 쓰기로 he-cad-thermalforge: 2개") for w in warns), warns
 
 
 def test_C15_거꾸로_점검은_앱이_없는_운영자의_목록도_본다():

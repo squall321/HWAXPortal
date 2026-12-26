@@ -26,5 +26,7 @@
 - [x] 새 쓰기 도구 — DynaForge 4 · ThermalShock 2 · 정본 허브 9 · Report Archive 와 DocForge(지식 연계) · SmartTwin 3. StepForge 6 은 이미 있었다(R26-4)
 - [x] `sync-he-personas.py` — 이름이 틀린 운영자만 빼고 나머지를 올린다(끝 코드 3). update-all §3 도 이어 간다
 - [x] 게이트웨이 읽기 목록에 Report Archive `get_knowledge_link`(게이트웨이 `18844f5`)
-- [ ] 부품 앱 일곱의 운영자를 둘지 — 사용자 결정(R26-7)
+- [x] 부품 앱 일곱의 운영자 — 앱마다 하나씩(R26-7 · R26-10, 사용자 결정 12-26). `he-cad-{packageforge,interconnectforge,thermalforge,magneticsforge,pcbforge,batteryforge}` · `he-sim-dropforge`
+- [x] 관문과 미리보기가 부품 앱의 이름에서 접두를 떼지 않게 한다 — `native_prefix`(R26-11, 에이전트 서버도 같은 셈)
+- [x] dev 에 반영하고 미리보기에서 「목록 밖 쓰기」 · 「읽기를 쓰기로」 가 0 인지 본다
 - [ ] cae00 — 받은 뒤 미리보기를 보고 덧씌우기에서 뺄 것을 뺀다(받은 편지함 2026-12-26 2절)

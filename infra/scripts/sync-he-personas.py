@@ -254,7 +254,9 @@ def _gate_names(p: dict) -> dict[str, str]:
     """확인 관문(에이전트서버 _confirm_lists)이 이 운영자에게서 읽는 이름 → 정본에 적힌 이름. 선택 앱의 목록도 넣고, 접두 별칭(<앱 키에서 하이픈을
     뺀 것>_<이름>)은 접두를 뗀 꼴도 넣는다 — 관문과 같은 셈이다(소문자)."""
     opts = p.get("optional") or []
-    pre = [str(a).replace("-", "").lower() + "_" for a in [*p.get("apps", []), *(o["app"] for o in opts)] if a]
+    # native_prefix — 도구의 원래 이름이 이미 앱 이름으로 시작하는 앱(부품 앱)은 떼지 않는다. 떼면 thermalforge_report 의 'report' 가 inspect_report 에도 걸린다.
+    own = [] if p.get("native_prefix") is True else p.get("apps", [])
+    pre = [str(a).replace("-", "").lower() + "_" for a in [*own, *(o["app"] for o in opts)] if a]
     out: dict[str, str] = {}
     for n in [*p.get("writes", []), *p.get("confirm", []), *(x for o in opts for x in [*(o.get("writes") or []), *(o.get("confirm") or [])])]:
         low = n.strip().lower()
@@ -276,7 +278,7 @@ def _unlisted(p: dict) -> tuple[dict[str, str], str, str]:
     why = u.get("why")
     if not isinstance(why, str) or not why.strip():
         return {}, "", "why(까닭 한 줄)가 비었다"
-    return _gate_names({"apps": p.get("apps") or [], "writes": u["tools"], "confirm": []}), why.strip(), ""
+    return _gate_names({"apps": p.get("apps") or [], "native_prefix": p.get("native_prefix"), "writes": u["tools"], "confirm": []}), why.strip(), ""
 
 
 def _warn_readish(spec: dict, read_ok: set, warns: list[str]) -> None:
