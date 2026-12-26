@@ -1,0 +1,140 @@
+# 억지끼움 · 초기응력 계약 — 부품 앱 · StepForge · DynaForge 사이
+
+이 문서가 세 쪽이 주고받는 꼴의 정본이다. 받은 계획서 v1.0(사내 숫자가 있어 이 리포에 싣지 않는다)의 제안 형식 셋을 실제 앱 구조에 맞춰 고친 것이다. 왜 그렇게 고쳤는지는 `context-notes.md`.
+
+판: **1.1** (2026-12-27 — StepForge 세션의 답을 받아 §3 을 다듬음). 칸을 더하면 1.x, 뜻을 바꾸거나 빼면 2.0.
+
+## 1. 누가 무엇을 내나
+
+| 넘기는 것 | 내는 쪽 | 받는 쪽 | 꼴 |
+|---|---|---|---|
+| 부품의 층 · 물성 · 판 | 부품 앱 | DynaForge | 앱이 **이미 내는** `report.json`(또는 `manifest.json`) + 물성 JSON. 새 파일을 만들지 않는다 |
+| 앱이 모르는 것(단계 · 두께 기준 · 붙는 때 · 경과 시간 · 짝 부품) | 사람 | DynaForge | `extra` — `flatpart/1` 의 칸 이름을 그대로 쓴 부분 JSON |
+| 앱이 없는 부품(테이프 · 폼 · 시트) | 사람 | DynaForge | 손으로 쓴 `flatpart/1` JSON |
+| 자리 높이 · 지나는 층 · 순서 · 겹침 | StepForge | DynaForge | `setinstall/1`(§3) |
+| 초기응력의 이력 | DynaForge | 덱 관문 · 사람 | `prestress.manifest/1`(§5) |
+
+DynaForge 안에서는 앞의 셋을 한 벌의 **`flatpart/1` 보기**로 모아 쓴다. 이 보기는 받는 쪽이 만드는 것이고, 앱이 낼 의무는 없다.
+
+## 2. `flatpart/1` 보기
+
+### 2.1 공통 규칙
+- 단위는 mm · N · MPa · s · °C. 칸 이름에 단위를 붙인다. 앱이 µm · kPa 로 주면 옮길 때 바꾸고 원래 값과 단위를 `field_status` 의 출처에 적는다.
+- 층은 **아래에서 위로**(−z → +z). 1 이 맨 아래다.
+- `thickness_basis` 는 `free`(자유) 또는 `installed`(설치). **앱에서도 extra 에서도 얻지 못하면 거절한다.** 겹침이 있다고 자유로, 없다고 설치로 짐작하지 않는다.
+- 모르는 칸은 비우고 `field_status` 에 `missing`. 대신 쓴 값은 `assumed` 와 무엇으로 대신했는지. 앱이 확인된 값이라고 한 것만 `confirmed`.
+- 앱의 값과 extra 의 값이 다르면 **멈추고 둘 다 보여 준다.** 어느 쪽도 조용히 이기지 않는다. extra 는 앱이 비운 칸만 채운다.
+- `_` 로 시작하는 칸은 주석이라 읽지 않는다. 모르는 칸은 무시하지 않고 경고한다.
+- 파일 지문이 적힌 파일은 실제 바이트와 견주고, 다르면 받지 않는다.
+
+### 2.2 앱별로 어디서 읽나
+
+| `flatpart/1` 칸 | InterconnectForge | BatteryForge | ThermalForge | MagneticsForge | PCBForge |
+|---|---|---|---|---|---|
+| `part_uid` · `part_rev` | `item` · `version` | `id` · `version` | `id` · `version` | `id` · `version` | `id` · `version` |
+| `source_sha256` | 묶음 파일 지문 | 묶음 파일 지문 | `files[].sha256` | `digest` | `odb.sha256` |
+| 층 순서 | 아래→위 | 아래→위 | 아래→위 | 아래→위 | **위→아래. 뒤집는다** |
+| 층 두께 단위 | mm | mm | **µm. 바꾼다** | mm | mm |
+| `thickness_basis` | 없음 → extra | 없음 → extra | 고상 TIM: `thickness`=자유 · `gap`=설치. 액상 TIM: `gap`=설치. PCM · 그라파이트: 없음 → extra | 없음 → extra | 없음 → extra(솔더레지스트까지 단단해 보통 눌리지 않는다) |
+| `through_thickness` | 없음 → extra | 누름 계산 곡선(계산값 → `assumed`) | 고상 TIM `curve`(압축률 % · **kPa**) | 없음 → extra(`curve` 는 투자율이다. 읽지 않는다) | 없음 |
+| `tolerance_mm` | 층별 | 층별 | 부품 단위 `tol` | 층별 `tol [아래, 위]` | 없음 |
+| `field_status` | `confirmed` · `unverified` | `unconfirmed` | 값마다 `source` · `confirmed` | `unconfirmed` · `estimated` | `origin.confirmed` · `unchecked` |
+| `bends[]` | 굽힘선 있음. 순서 · 열성형 여부는 extra | 없음 | 없음 | 반지름만(선 없음) | 없음 |
+| 단계 · `bonds.when` · `aging` · 상대 `part_uid` | 없음 → extra | 〃 | 〃(ThermalForge 의 `stage` 는 다른 뜻이라 쓰지 않는다) | 〃 | 〃 |
+
+- 값이 앱의 어느 이름으로 오는지는 게시된 판의 실제 파일로 확인하고 읽는다. 이름이 바뀌어 못 읽으면 `missing` 이지 0 이 아니다.
+- **ThermalForge 의 고상 TIM 덱은 이미 설치 두께를 0 으로 옮긴 곡선을 쓴다.** 그 덱의 재료에 초기응력을 더하면 두 번 센다. 이런 부품은 초기응력을 적지 않고 `already_installed` 로 표시한다.
+- **InterconnectForge 의 FPCB 는 굽힘 초기응력을 이미 만들어 낸다**(`fpcb_flat.k` · `fpcb.k` · `fpcb_stress.k` 의 번호가 같다). DynaForge 가 다시 계산하지 않고 그 응력을 옮겨 쓴다.
+- **PCBForge 의 휨 초기응력도 이미 있다**(기준 형상 또는 응력). 휨의 부호는 낱말(볼록 · 오목)로 옮기지 않고 「부품면(TOP) 쪽 높이가 +」 인 높이값으로 옮긴다.
+- 자기 차폐 시트는 MagneticsForge 가 낸다. ThermalForge 에는 그런 종류가 없다.
+
+### 2.3 눌림에 꼭 필요한 최소 칸
+`part_uid` · `thickness_basis` · 층별 두께 · 눌리는 층의 압축 곡선(또는 겉보기 압축 탄성계수). 곡선 대신 탄성계수를 쓰면 `assumptions` 에 「직선으로 봤다. 큰 압축에서 힘을 작게 본다」 가 들어간다.
+
+압축 곡선 CSV 의 머리글은 `compressive_strain,pressure_MPa` 다. 첫 줄은 `0,0`, 두 칸 모두 늘어나기만 해야 한다. 곡선의 끝을 넘는 압축은 늘려 읽지 않고 거절한다.
+
+## 3. `setinstall/1` — StepForge 가 내는 설치 정보
+
+묶음(zip) 하나에 `setinstall.json` 과 CSV 들. **같은 과제 판 · 같은 앱 빌드 · 같은 인자로 두 번 내면 바이트까지 같다** — 만든 시각을 본문에 넣지 않고, zip 안의 시각은 1980-01-01 로 고정한다.
+
+```jsonc
+{
+  "schema": "setinstall/1",
+  "set_ref": {"project": "…", "revision": "…", "cad_sha256": "…", "fold_state": {"fold_angle_deg": null}, "stage": null},
+  "units": {"length": "mm", "volume": "mm3", "area": "mm2"},
+  "made_by": {"app": "step_forge", "commit": "…"},
+  "parts": [
+    {"key": "P1", "name": "…", "path": "…", "material": "…", "role": "hard|soft|thin|unknown", "role_source": "ledger|name|person",
+     "body": "solid|sheet", "sheet_thickness_mm": null, "part_uid": null, "deck_pids": [], "thickness_basis": null}
+  ],
+  "columns": {"file": "columns.csv", "sha256": "…", "grid_mm": 0.2, "grid_source": "person|part_size", "count": 0,
+              "truncated": false, "truncated_note": null},
+  "overlaps": [
+    {"a": "P1", "b": "P2", "volume_mm3": 0.0, "max_normal_depth_mm": 0.0, "p90_normal_depth_mm": 0.0, "area_mm2": 0.0,
+     "field_volume_mm3": 0.0, "file": "overlap_P1_P2.csv", "sha256": "…"}
+  ],
+  "order": [{"region": 1, "bottom_to_top": ["P1", "P2"], "columns": 120, "method": "ledger|outside|midplane|person"}],
+  "seats": [{"region": 1, "hard_below": "P1", "hard_above": "P5", "seat_height_mm": {"min": 0, "p50": 0, "max": 0},
+             "drawn_thickness_mm": 0.35, "press_mm": {"min": 0, "p50": 0.05, "max": 0}}],
+  "unresolved": [{"type": "fully_buried|order_cycle|no_hard_below|no_hard_above|role_unknown|sheet_thickness_unknown", "parts": ["P3"], "columns": 12, "question": "…"}],
+  "field_status": {"…": {"status": "confirmed|assumed|missing", "source": "…"}}
+}
+```
+
+- **`columns.csv`** — 한 줄이 「한 자리의 한 층」 이다. 머리글은 `column,x,y,z,nx,ny,nz,layer,part,enter_mm,leave_mm`.
+  - `(x, y, z)` 는 그 자리의 기준점, `(nx, ny, nz)` 는 아래에서 위로 향하는 단위 법선이다. `enter_mm` · `leave_mm` 은 기준점에서 법선을 따라 잰 거리다. 자리의 여러 줄은 `x … nz` 가 같다.
+  - `layer` 는 1 부터이고 아래에서 위로 센다. 겹쳐 그려져 `leave` 가 다음 층의 `enter` 보다 커도 그대로 적는다.
+  - `part` 는 `parts[].key` 다. **`key` 는 이 묶음 안에서만 쓰는 번호**이고, 부품을 가리키는 유일한 열쇠는 `path` 다(같은 이름의 부품이 흔하다). 자리 높이 · 눌림량은 여기서 계산할 수 있으므로 CSV 에 따로 적지 않는다.
+  - 시트 바디(`body: sheet`)는 형상이 중간면 하나라 들어감과 나옴이 없다. 셸 두께의 절반씩 벌린 값을 적고 그 두께를 `sheet_thickness_mm` 에 적는다. 두께를 모르면 그 부품이 낀 자리는 `unresolved` 다.
+  - 격자 간격은 사람이 주거나 부품 크기에 대한 비율로 정하고 `grid_source` 에 적는다. 다 못 쟀으면 `truncated: true` 와 어디까지 쟀는지를 `truncated_note` 에 적는다.
+- **겹침 CSV** — 머리글 `x,y,z,nx,ny,nz,depth_mm`. 깊이는 법선 방향이다. StepForge 의 기존 「침투」 값(2V/A)과 이름을 나눈다(`normal_depth`).
+- `role` 이 `hard` 인 부품 둘 사이가 자리다. `soft` 는 눌리고, `thin` 은 두께가 그대로인 채 따라 움직인다(FPCB · 그라파이트 · 금속 시트). 층 장부에도 이름에도 근거가 없으면 `unknown` 이고, 그 부품이 낀 자리는 `unresolved` 로 간다. **짐작해서 `soft` 로 두지 않는다.**
+- `part_uid` · `deck_pids` · `thickness_basis` · `stage` 는 아는 만큼만 적고 모르면 `null` 이다.
+- 완전히 묻힌 부품과 순서가 고리를 이루는 자리는 판정하지 않고 `unresolved` 에 적는다.
+
+## 4. DynaForge 의 누르기 — `pressmap`
+
+자리 하나(단단한 면과 다음 단단한 면 사이)에서 같은 압력 p 가 모든 층을 지난다고 본다.
+
+```
+눌림량  C = Σ t_i(자유) − H
+압력    Σ t_i · ε_i(p) = C       (thin 은 ε = 0)
+설치 자리  z' = z_아래 + Σ_{j<i} t_j(1 − ε_j) + s · t_i(1 − ε_i),   s = 층 안에서의 자리(0 ~ 1)
+응력    σ = −p · (n ⊗ n)
+```
+
+- 손계산 확인값 — 0.05(1.0 MPa) · 0.30(0.5 MPa) · 0.05(1.0 MPa) 를 높이 0.30 에 넣으면 p 0.142857 MPa, 압축률 14.2857 % · 28.5714 % · 14.2857 %.
+- `C ≤ 0` 인 자리는 누르지 않고 틈으로 적는다.
+- 자리는 두 길로 얻는다. `source: deck`(덱 메시에서 법선으로 줄을 긋는다. 기본) 또는 `source: setinstall`(§3 의 CSV). 둘 다 있으면 자리 높이를 견줘 차이를 리포트에 적는다.
+- `drawn: free` 면 그려진 메시가 자유 형상이고 누른 메시를 새로 낸다. `drawn: installed` 면 그려진 메시가 설치 형상이고, 자유 두께로 부풀린 **자유 메시**를 같은 요소 · 절점 번호로 낸다. 기준을 적지 않으면 거절한다.
+- 거절 — 정한 압력 상한(기본 5 MPa) 초과, 눌린 두께가 자유 두께의 30 % 미만, 야코비안 하한 미만, 곡선 끝을 넘음, 순서를 정하지 못한 자리, 단단한 것끼리의 겹침. 하나라도 걸리면 **덱을 내지 않고 리포트만** 낸다.
+- 응력을 적는 법은 둘이고 한 요소에 **하나만** 쓴다.
+  - `stress` — `*INITIAL_STRESS_SOLID`.
+  - `refgeom` — `*INITIAL_FOAM_REFERENCE_GEOMETRY` 에 자유 좌표를 적고 재료의 기준 형상 스위치를 켠다.
+- 적힌 응력을 솔버가 재료마다 어떻게 받아들이는지는 **아직 확인하지 못했다**(dev 의 LS-DYNA 사용권이 끝나 있다). 재료 표에 `verified: false` 로 두고, 리포트와 이력에 그렇게 적는다.
+
+### 끝 코드(새 기능만)
+0 됨 · 1 입력이 틀림 · 2 내부 오류 · 3 대상이 없음 · 4 한도를 넘거나 다루지 못해 거절 · 5 낸 것이 자체 검사에 걸림. 0 이 아니면 결과 덱을 남기지 않는다. 이미 있는 기능의 끝 코드는 바꾸지 않는다.
+
+## 5. `prestress.manifest/1`
+
+DynaForge 가 초기응력 파일 옆에 `<이름>.prestress.json` 으로 남긴다. 만든 시각은 넣지 않는다(같은 입력이면 같은 바이트).
+
+| 칸 | 내용 |
+|---|---|
+| `schema` · `state` | `prestress.manifest/1` · `pressed` → `relaxed` → `applied` |
+| `made_by` | 도구 이름 · KooRemapper 판 |
+| `inputs` | 덱 · 설치 정보 · 설정 파일 · 부품 앱 파일마다 `{name, sha256}` |
+| `materials[]` | `mid`, 카드 지문 `card_sha256`(주석 · 빈칸을 뺀 카드 글의 지문), 쓴 법칙(`modulus_MPa` 또는 곡선 지문), `verified` |
+| `parts[]` | `pid`, `part_uid`(모르면 null), `method`(`stress` · `refgeom`), 요소 수, 자유 두께 · 누른 두께 · 풀린 두께(중앙값), 압력(최소 · 중앙 · 최대), 넓이, 법선 힘 |
+| `mesh` | 초기응력을 가진 요소의 연결과 좌표 지문. 메시가 바뀌면 관문이 잡는다 |
+| `outputs` | 낸 파일마다 `{name, sha256}` |
+| `counts` | `written` · `in_deck` · `read_by_solver`(모르면 null) |
+| `assumptions[]` | `{field, used, why, effect}` |
+| `judge` | 이완 판정(`relaxjudge` 의 결과). 풀지 않았으면 null |
+
+## 6. 관문이 막는 것
+초기응력 요소 수가 이력과 다름(파일이 빠짐) · 재료 카드 지문이 다름 · 메시 지문이 다름 · 설치 정보의 지문이 다름(`stale`) · 같은 요소에 응력이 두 번 · 한 요소에 응력과 기준 형상이 함께 · 적분점 수와 요소 정식이 안 맞음 · 가정이 있는데 이력에 없음.
+
+## 7. 파일이 오가는 길
+이미 있는 길만 쓴다. 부품 앱 → DynaForge 는 게이트웨이 `forge_deck_to_dynaforge`, StepForge → DynaForge 는 `artifact_to_dynaforge_session`. 새 길을 만들지 않는다.

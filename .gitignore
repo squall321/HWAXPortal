@@ -100,3 +100,6 @@ infra/personas/he-team.local.*.json
 infra/hooks/post-update.d/*.local.sh
 # db-sync 박스 목록 — 주소 · 계정이 든 박스 파일(공개 리포라 추적하지 않는다, 꼴은 infra/boxes.yaml.example — docs/data-migration D5)
 infra/boxes.yaml
+
+# 초기응력 · 억지끼움 요청서 원문 — 사내 측정값이 있어 공개 리포에 싣지 않는다(docs/press-fit)
+docs/press-fit/source/
