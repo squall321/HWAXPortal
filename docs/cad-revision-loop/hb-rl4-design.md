@@ -68,6 +68,7 @@ ask 길의 `morph_basis` · KMM 레시피 변수(owner `pykoocae`) · 후보 50 
 
 - `design_decks_evaluate` 는 처음에 `profile` 이 필요하다. `profile` 없이 부르면 새로 내지 않고 이미 낸 것만 거둔다. 한 번에 낼 해석 수는 기본 4 · 위끝 20 이다 — 후보 하나가 26 이나 162 방향의 해석이다. 남은 수를 답이 말한다.
 - 같은 덱 · profile · 캠페인은 한 번만 낸다. `draft` 덱은 `include_draft` 를 줄 때만 낸다.
+- (12-26) `auto_check` 의 막힘이 `human_input` 뿐인 후보는 `wait_person`(후보 · 세션 · 까닭, 앞 10 · 전체 수 `wait_person_total`)에 남기고 다음 후보를 낸다. 한도와 `left` 에 세지 않는다. 다른 막힘(박스 · 권한)이 하나라도 있으면 거기서 멈춘다. DynaForge 12-26 저녁 판의 부착 검토가 후보마다 다르게 걸리기 때문이다(RL-D48).
 - KPI 는 `auto_result.kpis`(캠페인 기준을 준 실행만)에 StepForge 의 질량 차를 `mass_delta_g` 로 더한 것이다. 캠페인이 없으면 KPI 가 비므로 연구에 적지 않고 그렇다고 말한다.
 - 코어 시간은 DynaForge 가 주지 않는다 — `core_h_from: unknown` 으로 적는다(0 이 아니라 모름).
 - `study_tell` 한 번의 인자는 90,000바이트에서 나눈다. SmartTwin MCP 가 인자를 환경변수로도 넘겨 128 KiB 를 넘으면 서버 오류로 끝난다.
