@@ -120,6 +120,19 @@ def test_shipped_changelog_parses_and_has_entries():
 
 
 # ── 라우트 ───────────────────────────────────────────────────────────────────
+def test_실린_이력에_같은_칸이_두_번_나오는_항목이_없다():
+    """병합하다 '- date:' 줄 하나가 빠지면 두 항목이 하나로 붙고, YAML 은 뒤의 title · items 로 말없이 덮는다(12-26 에 한 번 났다)."""
+    def walk(node):
+        if isinstance(node, yaml.MappingNode):
+            keys = [k.value for k, _ in node.value]
+            assert len(keys) == len(set(keys)), f"{node.start_mark.line + 1}줄 항목에 같은 칸이 두 번 — {keys}"
+        for child in getattr(node, "value", []) if not isinstance(node, yaml.ScalarNode) else []:
+            for n in child if isinstance(child, tuple) else (child,):
+                walk(n)
+
+    walk(yaml.compose(__import__("pathlib").Path(Settings().resolve("config/changelog.yaml")).read_text(encoding="utf-8")))
+
+
 def test_route_requires_login_and_filters_by_since(tmp_path):
     """비로그인은 401, 로그인하면 since 이후만. latest 는 **전체**의 최신이다."""
     from fastapi.testclient import TestClient
