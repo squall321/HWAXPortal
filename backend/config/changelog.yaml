@@ -22,6 +22,14 @@
 
 entries:
   - date: 2026-12-27
+    title: 새 앱 셋을 열고, 준비 중인 앱 일곱을 「곧 공개」로 올렸습니다(개발 서버)
+    tag: 배포
+    items:
+      - "ComputerForge, SiliconForge, VirtualDeviceForge를 앱 화면에서 바로 엽니다. 순서대로 컴퓨터 구조, 반도체 칩, 가상 기기를 다룹니다."
+      - "PowerForge, DisplayForge, CameraForge, ActuatorForge, SpeakerForge, SensorForge, ShieldingForge는 아직 화면이 없어 「곧 공개」로 보입니다."
+      - "SiliconForge의 도구 13개와 VirtualDeviceForge의 도구 14개를 챗과 Claude에서 쓸 수 있습니다."
+      - "기술 — 지금은 개발 서버에만 있습니다. 포트는 8746 · 8747 · 8748이고 8749 · 8753~8758을 준비 중인 앱에 잡아 두었습니다. 「곧 공개」 타일은 infra/scripts/forge-coming-tiles.py --apply로 서버마다 더합니다. 추적 파일에는 새 앱의 id를 적지 않습니다."
+  - date: 2026-12-27
     title: PackageForge · PCBForge · MagneticsForge 새 판 — 구조 후보를 한꺼번에 견주고, 부품 모서리의 변형률을 봅니다
     tag: 배포
     items:

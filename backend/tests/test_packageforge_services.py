@@ -15,6 +15,7 @@ FORGES = [("packageforge", "PackageForge", "PF_DIR", 8741), ("interconnectforge"
           ("magneticsforge", "MagneticsForge", "MF_DIR", 8744), ("dropforge", "DropForge", "DF_DIR", 8752),
           ("pcbforge", "PCBForge", "PCB_DIR", 8745),
           ("batteryforge", "BatteryForge", "BTF_DIR", 8751)]
+VDF = ("virtualdeviceforge", "VirtualDeviceForge", "VDF_DIR", 8748)     # 설치본 판정은 같다. deploy-all · update-all 에는 아직 없다(GitHub 저장소가 없다)
 
 
 @pytest.fixture
@@ -24,13 +25,13 @@ def portal(tmp_path, monkeypatch):
     shutil.copy(INFRA / "services.yaml", root / "infra")
     shutil.copy(INFRA / "scripts/services.py", root / "infra/scripts")
     monkeypatch.setenv("HOME", str(tmp_path))
-    for name, _repo, folder, _port in FORGES:
+    for name, _repo, folder, _port in [*FORGES, VDF]:
         monkeypatch.delenv(folder, raising=False)
         monkeypatch.delenv(f"{name.upper()}_ENABLED", raising=False)
     return root
 
 
-@pytest.mark.parametrize(("name", "repo", "folder", "port"), FORGES)
+@pytest.mark.parametrize(("name", "repo", "folder", "port"), [*FORGES, VDF])
 def test_forge_needs_a_deployed_release(portal, monkeypatch, name, repo, folder, port):
     svc = runpy.run_path(str(portal / "infra/scripts/services.py"))
     app, = (item for item in svc["load"]() if item["name"] == name)
@@ -68,6 +69,20 @@ def test_forge_needs_a_deployed_release(portal, monkeypatch, name, repo, folder,
     assert svc["enabled_here"](app)
     (portal / "infra/.env").write_text(f"{name.upper()}_ENABLED=0\n")
     assert not svc["enabled_here"](app)
+
+
+def test_배포_스크립트가_없는_앱은_자리를_적은_박스에서만_다룬다(portal, monkeypatch):
+    """ComputerForge · SiliconForge(dev 만) — 형제 폴더에 리포가 있어도 infra/.env 에 자리가 없으면 띄우지 않는다."""
+    svc = runpy.run_path(str(portal / "infra/scripts/services.py"))
+    for name, repo, key, port in (("computerforge", "ComputerForge", "CPF_DIR", 8746), ("siliconforge", "SiliconForge", "SLF_DIR", 8747)):
+        monkeypatch.delenv(key, raising=False)
+        app, = (item for item in svc["load"]() if item["name"] == name)
+        (portal.parent / repo).mkdir()
+        assert not svc["enabled_here"](app)
+        (portal / "infra/.env").write_text(f"{key}={portal.parent / 'svc' / repo}\n")
+        assert svc["enabled_here"](app) and svc["resolve_dir"](app) == (portal.parent / "svc" / repo).resolve()
+        assert f":{port}/" in app["health"] and app["start"].count(f"--port {port}") == 1 and "-sTCP:LISTEN" in app["stop"]
+        (portal / "infra/.env").unlink()
 
 
 def _block(begin, end):

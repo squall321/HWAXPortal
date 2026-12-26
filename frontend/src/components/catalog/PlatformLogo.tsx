@@ -182,6 +182,81 @@ function Glyph({ id }: { id: string }) {
           <path d="M18 18v7M22 14v5" opacity="0.55" />
         </g>
       );
+    case 'computerforge': // 모니터 안의 켜기 표시
+      return (
+        <g {...stroke}>
+          <rect x="14" y="15" width="28" height="19" rx="2.5" />
+          <path d="M22 41h12M28 34v7" />
+          <path d="M28 19.5v5M24.7 21.5a4.7 4.7 0 1 0 6.6 0" />
+        </g>
+      );
+    case 'siliconforge': // 네 칸으로 나뉜 다이
+      return (
+        <g {...stroke}>
+          <rect x="16" y="16" width="24" height="24" rx="1.5" />
+          <path d="M28 16v24M16 26h12M28 31h12" />
+          <path d="M20 12v4M28 12v4M36 12v4M20 40v4M28 40v4M36 40v4" opacity="0.55" />
+        </g>
+      );
+    case 'virtualdeviceforge': // 핀이 나온 칩과 자료표의 줄
+      return (
+        <g {...stroke}>
+          <rect x="20" y="14" width="16" height="28" rx="2" />
+          <path d="M14 20h6M14 28h6M14 36h6M36 20h6M36 28h6M36 36h6" />
+          <path d="M24 22h8M24 28h8M24 34h5" opacity="0.55" />
+        </g>
+      );
+    case 'powerforge': // 전압을 바꾸는 번개
+      return (
+        <g {...stroke}>
+          <path d="M30 14 20 30h8l-2 12 10-16h-8z" />
+        </g>
+      );
+    case 'displayforge': // 화소가 켜진 패널
+      return (
+        <g {...stroke}>
+          <rect x="14" y="16" width="28" height="24" rx="2.5" />
+          <path d="M20 22h4v4h-4zM28 22h4v4h-4zM24 30h4v4h-4zM32 30h4v4h-4z" />
+        </g>
+      );
+    case 'cameraforge': // 렌즈
+      return (
+        <g {...stroke}>
+          <path d="M14 20h7l3-4h8l3 4h7v20H14z" />
+          <circle cx="28" cy="29" r="6.5" />
+          <circle cx="28" cy="29" r="2.2" opacity="0.55" />
+        </g>
+      );
+    case 'actuatorforge': // 앞뒤로 미는 축
+      return (
+        <g {...stroke}>
+          <rect x="14" y="20" width="14" height="16" rx="2" />
+          <path d="M28 28h13M37 24l4 4-4 4" />
+          <path d="M18 24v8M23 24v8" opacity="0.55" />
+        </g>
+      );
+    case 'speakerforge': // 울리는 진동판
+      return (
+        <g {...stroke}>
+          <path d="M15 24h5l8-7v22l-8-7h-5z" />
+          <path d="M33 23.5a7 7 0 0 1 0 9M37 19.5a12.5 12.5 0 0 1 0 17" />
+        </g>
+      );
+    case 'sensorforge': // 재는 눈금
+      return (
+        <g {...stroke}>
+          <path d="M15 36a13 13 0 0 1 26 0z" />
+          <path d="M28 36l6-7M28 23v3M18.8 26.8l2.1 2.1M37.2 26.8l-2.1 2.1" />
+        </g>
+      );
+    case 'shieldingforge': // 회로를 덮는 금속 뚜껑
+      return (
+        <g {...stroke}>
+          <path d="M16 36V22l5-4h14l5 4v14M13 36h30" />
+          <path d="M22 36v-6h12v6" opacity="0.55" />
+          <path d="M16 22h24" />
+        </g>
+      );
     default:
       return <circle cx="28" cy="28" r="8" {...stroke} />;
   }

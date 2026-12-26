@@ -76,6 +76,10 @@ HEAXHub 가 띄우지 않고 스스로 뜨는 포지(웹은 허브에 proxy 엔�
 | 8743 | ThermalForge 화면 · API · MCP(`/mcp`, 한 포트) | 운영 | `ThermalForge/deploy/hwax/_service.sh` |
 | 8744 | MagneticsForge 화면 · API · MCP(한 포트) | 운영 | `MagneticsForge/deploy/hwax/_service.sh` |
 | 8745 | PCBForge 화면 · API · OData · MCP(한 포트) | 운영 | `PCBForge/deploy/hwax/_service.sh` |
+| 8746 | **ComputerForge** 화면 · API(한 포트) | dev 만(12-26 — 배포 스크립트가 아직 없다) | `infra/services.yaml` |
+| 8747 | **SiliconForge** 화면 · API · MCP(한 포트) | dev 만(12-26 — 배포 스크립트가 아직 없다) | `infra/services.yaml` |
+| 8748 | VirtualDeviceForge 화면 · API · MCP(한 포트) | dev 만(12-26 — GitHub 저장소가 아직 없다) | `VirtualDeviceForge/deploy/hwax/_service.sh` |
+| 8749 · 8753 ~ 8758 | PowerForge · DisplayForge · CameraForge · ActuatorForge · SpeakerForge · SensorForge · ShieldingForge(이 차례) | **예약**(12-26 — 계획 문서만 있다) | `ComputerForge/docs/forges.md` |
 | 8751 | BatteryForge 화면 · API · MCP(한 포트) | 운영 | `BatteryForge/deploy/hwax/_service.sh` |
 | 8752 | DropForge 화면 · API · MCP(한 포트) | 운영 | `DropForge/deploy/hwax/_service.sh` |
 

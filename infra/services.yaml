@@ -354,6 +354,40 @@ services:
     expect: 200
     tier: 10
 
+  - name: virtualdeviceforge
+    host: local
+    discover: VirtualDeviceForge
+    update: false
+    start: ./deploy/hwax/start.sh
+    stop: ./deploy/hwax/stop.sh
+    health: http://127.0.0.1:8748/api/health
+    expect: 200
+    tier: 10
+
+  # 배포 스크립트가 아직 없는 개발 중인 앱 둘 — infra/.env 에 자리(CPF_DIR · SLF_DIR)를 적은 박스(dev)에서만 다룬다. 앱이 deploy/hwax 를
+  # 갖추면 위의 형제와 같은 꼴로 바꾼다. SiliconForge 는 옆 폴더의 ComputerForge 를 읽으므로 둘을 나란히 둔다(docs/forge-rollout FR-34).
+  - name: computerforge
+    host: local
+    discover: ComputerForge
+    if_env: CPF_DIR
+    update: false
+    start: 'COMPUTERFORGE_RELEASE="$(git rev-parse --short HEAD)" exec python3.10 -m uvicorn server.main:app --host 127.0.0.1 --port 8746 --no-access-log'
+    stop: 'p="$(lsof -t -iTCP@127.0.0.1:8746 -sTCP:LISTEN || true)"; [ -z "$p" ] || kill $p'
+    health: http://127.0.0.1:8746/api/health
+    expect: 200
+    tier: 10
+
+  - name: siliconforge
+    host: local
+    discover: SiliconForge
+    if_env: SLF_DIR
+    update: false
+    start: 'SILICONFORGE_RELEASE="$(git rev-parse --short HEAD)" exec python3.10 -m uvicorn server.main:app --host 127.0.0.1 --port 8747 --no-access-log'
+    stop: 'p="$(lsof -t -iTCP@127.0.0.1:8747 -sTCP:LISTEN || true)"; [ -z "$p" ] || kill $p'
+    health: http://127.0.0.1:8747/api/health
+    expect: 200
+    tier: 10
+
   # 앱 배포 스크립트가 DB 이행을 먼저 리허설한다. 설치한 박스만 전체 기동에 포함한다.
   - name: partmanager
     host: local

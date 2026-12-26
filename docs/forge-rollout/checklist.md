@@ -88,3 +88,12 @@
   - [x] 편지함 글 — 받을 커밋, 5절 맨 위의 「고친 것과 남는 것」 표, 6절, 업데이트 이력
   - [ ] InterconnectForge 의 적층 표 읽기(`server/table.py`)와 폰 덱 단위는 `d460d71` 에서 그대로다 — 다음 판을 기다린다
   - [ ] BatteryForge `108d012` 도 쉼표로 나눈 글의 「두께,4,20 mm」 는 4 mm 로 읽는다(총괄에 알림)
+
+## 새로 짓는 포지 등록(12-26, FR-34)
+- [x] VirtualDeviceForge · ComputerForge · SiliconForge — dev 에 깔고 타일 · 권한 · 길 · 감시에 넣었다. 포털을 거쳐 로그인 없이 부르면 세 앱의 401 이 온다
+- [x] 게이트웨이 — SiliconForge 13개 · VirtualDeviceForge 14개 도구(880 → 907). ComputerForge 는 MCP 가 없다
+- [x] PowerForge · DisplayForge · CameraForge · ActuatorForge · SpeakerForge · SensorForge · ShieldingForge — 「곧 공개」 타일
+- [x] 임시 포털(시험 계정)로 앱 화면을 찍어 봄 — 셋은 열리고 일곱은 「곧 공개」. 권한이 없는 사람에게는 보이지 않는다
+- [ ] 사용자 — 로그인한 화면에서 세 앱을 한 번씩 열어 본다
+- [ ] 사용자 — 세 앱의 GitHub 리포를 만든다. 그 뒤 첫 판 게시 → cae00 편지함
+- [ ] ComputerForge · SiliconForge 의 배포 스크립트(그 앱 세션 몫). 생기면 `services.yaml` 의 항목을 그 스크립트로 바꾼다

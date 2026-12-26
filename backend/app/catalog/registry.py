@@ -106,6 +106,8 @@ class CatalogRegistry:
             s.status = "available"
             return
         if s.integration_type == "external-url" and not from_route:
+            if s.status == "coming_soon" and not s.hide_unless_routed:
+                return      # 준비 중이라고 스스로 적은 타일(만드는 중인 앱) — 주소가 없는 것이 맞아 경고하지 않는다
             # 주소 없는 외부 타일은 정직하게 끈다 — 두면 화면이 `/<id>/` 로 열어 SPA 로 떨어지고 조용히 깨진다.
             # 사내 주소는 systems.local.yaml(gitignore)에 둔다 — 새 박스·새 클론에서 여기로 온다.
             s.status = "coming_soon"
