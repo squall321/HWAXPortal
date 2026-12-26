@@ -22,6 +22,15 @@
 
 entries:
   - date: 2026-12-26
+    title: 부품 앱에서 만든 STEP과 덱을 AI로 StepForge · DynaForge에 보냅니다
+    tag: 연결
+    items:
+      - "「이 배터리 STEP을 StepForge로 보내줘」, 「이 커넥터 덱을 DynaForge로 보내줘」라고 하면 됩니다. PackageForge · InterconnectForge · ThermalForge · MagneticsForge · BatteryForge · PCBForge에서 됩니다."
+      - "본인 권한으로 받아 본인 이름으로 넣습니다. StepForge에서는 새 과제의 담당자가 되고, DynaForge에서는 내 세션이 생깁니다. StepForge 과제는 StepForge를 쓰는 사람이 모두 봅니다."
+      - "묶음 파일이면 STEP만, 또는 덱과 덱이 부르는 파일만 골라 넣고 무엇을 두고 왔는지 알려 줍니다. 같은 이름의 과제나 다른 내용의 파일이 있으면 아무것도 쓰지 않습니다."
+      - "웹 챗에서는 보내기 전에 확인 카드가 뜹니다. 개인 Claude는 다시 연결하면 새 도구가 보입니다."
+      - "기술 — 게이트웨이 883be47의 forge_step_to_step_forge · forge_deck_to_dynaforge, 에이전트 서버 7aee850. 설정은 없습니다."
+  - date: 2026-12-26
     title: DynaForge 새 판 — 부품 앱이 만든 조각을 폰 덱에 넣고, 고친 덱을 원본과 견줍니다
     tag: 배포
     items:
