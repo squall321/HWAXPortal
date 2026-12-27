@@ -5,11 +5,13 @@
 - [x] 계약 1.1(`contract.md`) · 계획 · 결정 기록
 - [x] 두 리포의 주인 세션에 알림 — 겹치는 일 없음, 답을 계약 1.1 에 반영(PF-9 · PF-10)
 - [ ] A — StepForge 자리 · 순서 · 겹침 → `setinstall/1`
-- [ ] B — DynaForge `pressmap` · `prestressgate`
+- [x] B — DynaForge `pressmap` · `prestressgate`(가지 `pf-pressmap-1227` `a0953ca2`, `tools/regress` 423개 통과 — 나눠 돌림)
+- [x] 계약 1.3 — 만들며 나온 칸과 관문의 한계
 - [ ] C — DynaForge `relaxbundle` · `relaxjudge` · `statetransfer`
 - [x] D — DynaForge `flatpart/1` 보기 · 검사기 · 앱 읽개 · 누르기 설정(가지 `pf-flatpart-1227` `84edb197`, 부분 시험만 — 전체 회귀는 합친 뒤)
 - [x] 계약 1.2 — 앱 다섯의 실제 파일에서 다른 점을 §2.2 에 옮김
-- [ ] 이어 보기 — 합성 CAD → `setinstall` → `pressmap` → 관문
+- [x] 이어 보기(손계산 견본) — StepForge 가 합성 CAD 에서 낸 묶음 + 손으로 쓴 부품 정보 → 설정 → `pressmap` → 관문. 0.142857 MPa · 14.2857 / 28.5714 % · 20.5714 N(손계산과 같음). 응력 한 장 · 응력 파일 · 재료 카드 · 눌린 절점을 하나씩 바꾸면 관문이 모두 5 로 막는다
+- [ ] 합친 가지에서 이완 덱까지 이어 보기
 - [ ] 두 리포의 전체 회귀
 - [ ] 게시(사용자 승인 뒤)
 - [ ] 운영 클러스터에서 재료별 확인(VR-01) — 사람 몫

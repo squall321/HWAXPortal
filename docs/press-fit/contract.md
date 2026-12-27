@@ -2,7 +2,7 @@
 
 이 문서가 세 쪽이 주고받는 꼴의 정본이다. 받은 계획서 v1.0(사내 숫자가 있어 이 리포에 싣지 않는다)의 제안 형식 셋을 실제 앱 구조에 맞춰 고친 것이다. 왜 그렇게 고쳤는지는 `context-notes.md`.
 
-판: **1.2** (2026-12-27 — 앱 다섯의 실제 파일을 읽어 §2.2 를 바로잡고, §2.4 와 누르기 설정의 `part_uid` 를 더함. 1.1 은 StepForge 세션의 답으로 §3 을 다듬은 판). 칸을 더하면 1.x, 뜻을 바꾸거나 빼면 2.0.
+판: **1.3** (2026-12-27 — `pressmap` · 관문을 만들며 나온 것을 §4 ~ §6 에 더함. 1.2 는 앱 다섯의 실제 파일을 읽어 §2.2 를 바로잡고, §2.4 와 누르기 설정의 `part_uid` 를 더함. 1.1 은 StepForge 세션의 답으로 §3 을 다듬은 판). 칸을 더하면 1.x, 뜻을 바꾸거나 빼면 2.0.
 
 ## 1. 누가 무엇을 내나
 
@@ -115,10 +115,13 @@ DynaForge 안에서는 앞의 셋을 한 벌의 **`flatpart/1` 보기**로 모�
 응력    σ = −p · (n ⊗ n)
 ```
 
-- 설정 파일의 칸은 `model` · `drawn` · `source` · `setinstall` · `part_map[{part, pid}]` · `seats[{name, hard, order, normal}]` · `layers[{pid, part_uid, role, law, method, free_thickness_mm}]` · `limits` · `output` 이다. `part_uid` 는 부품 앱의 번호이고 이력에 그대로 남는다. 설치 정보의 번호와 다르면 경고하고 둘 다 적는다. `free_thickness_mm` 는 `drawn: installed` 에서만 쓴다.
+- 설정 파일의 칸은 `model` · `drawn` · `source` · `setinstall` · `part_map[{part, pid}]` · `seats[{name, hard, order, normal}]` · `layers[{pid, part_uid, role, law, method, free_thickness_mm}]` · `limits` · `output` · `extra_gap_mm` · `blend_mm` · `flatten_includes` 다. `extra_gap_mm` 는 그만큼 더 눌러 위 단단한 면과 틈을 남기고, `blend_mm` 는 덮이지 않은 곁으로 그 거리까지 눌림을 줄여 간다. 둘 다 `drawn: free` 에서만 쓴다. `part_uid` 는 부품 앱의 번호이고 이력에 그대로 남는다. 설치 정보의 번호와 다르면 경고하고 둘 다 적는다. `free_thickness_mm` 는 `drawn: installed` 에서만 쓴다.
 - 손계산 확인값 — 0.05(1.0 MPa) · 0.30(0.5 MPa) · 0.05(1.0 MPa) 를 높이 0.30 에 넣으면 p 0.142857 MPa, 압축률 14.2857 % · 28.5714 % · 14.2857 %.
 - `C ≤ 0` 인 자리는 누르지 않고 틈으로 적는다.
 - 자리는 두 길로 얻는다. `source: deck`(덱 메시에서 법선으로 줄을 긋는다. 기본) 또는 `source: setinstall`(§3 의 CSV). 둘 다 있으면 자리 높이를 견줘 차이를 리포트에 적는다.
+- 설치 정보의 아래 · 위는 StepForge 가 고른 방향이라 덱의 `hard: [아래, 위]` 와 반대일 수 있다. 반대면 뒤집어 읽는다.
+- 설치 정보에 `deck_pids` 가 비어 있으면(StepForge 는 덱을 등록한 과제에서만 안다) `part_map` 이 꼭 있어야 한다.
+- 누른 뒤 남은 겹침을 다시 재고, 0.001 mm 를 넘으면 경고한다. 거절하지는 않는다(곡면 메시의 처짐이 이만큼은 난다).
 - `drawn: free` 면 그려진 메시가 자유 형상이고 누른 메시를 새로 낸다. `drawn: installed` 면 그려진 메시가 설치 형상이고, 자유 두께로 부풀린 **자유 메시**를 같은 요소 · 절점 번호로 낸다. 기준을 적지 않으면 거절한다.
 - 거절 — 정한 압력 상한(기본 5 MPa) 초과, 눌린 두께가 자유 두께의 30 % 미만, 야코비안 하한 미만, 곡선 끝을 넘음, 순서를 정하지 못한 자리, 단단한 것끼리의 겹침. 하나라도 걸리면 **덱을 내지 않고 리포트만** 낸다.
 - 응력을 적는 법은 둘이고 한 요소에 **하나만** 쓴다.
@@ -137,17 +140,21 @@ DynaForge 가 초기응력 파일 옆에 `<이름>.prestress.json` 으로 남긴
 |---|---|
 | `schema` · `state` | `prestress.manifest/1` · `pressed` → `relaxed` → `applied` |
 | `made_by` | 도구 이름 · KooRemapper 판 |
-| `inputs` | 덱 · 설치 정보 · 설정 파일 · 부품 앱 파일마다 `{name, sha256}` |
-| `materials[]` | `mid`, 카드 지문 `card_sha256`(주석 · 빈칸을 뺀 카드 글의 지문), 쓴 법칙(`modulus_MPa` 또는 곡선 지문), `verified` |
+| `inputs` | 덱 · 설치 정보 · 설정 파일 · 부품 앱 파일마다 `{role, name, sha256}`. 설치 정보는 묶음을 다시 압축해도 같은 `json_sha256` 도 적는다 |
+| `materials[]` | `mid`, 카드 지문 `card_sha256`(주석 · 빈칸 · 카드 뒤에 덧붙은 글을 뺀 지문), 쓴 법칙(`modulus_MPa` 또는 곡선 지문), `verified` |
 | `parts[]` | `pid`, `part_uid`(모르면 null), `method`(`stress` · `refgeom`), 요소 수, 자유 두께 · 누른 두께 · 풀린 두께(중앙값), 압력(최소 · 중앙 · 최대), 넓이, 법선 힘 |
-| `mesh` | 초기응력을 가진 요소의 연결과 좌표 지문. 메시가 바뀌면 관문이 잡는다 |
-| `outputs` | 낸 파일마다 `{name, sha256}` |
+| `mesh` | 초기응력을 가진 요소의 연결과 좌표 지문. 메시가 바뀌면 관문이 잡는다. 좌표를 몇 mm 까지 반올림해 견줬는지 `rounding_mm` 에 적는다 |
+| `outputs` | 낸 파일마다 `{name, sha256, lines_sha256}`. `lines_sha256` 은 줄 끝을 뺀 글의 지문이다 |
 | `counts` | `written` · `in_deck` · `read_by_solver`(모르면 null) |
 | `assumptions[]` | `{field, used, why, effect}` |
 | `judge` | 이완 판정(`relaxjudge` 의 결과). 풀지 않았으면 null |
 
 ## 6. 관문이 막는 것
 초기응력 요소 수가 이력과 다름(파일이 빠짐) · 재료 카드 지문이 다름 · 메시 지문이 다름 · 설치 정보의 지문이 다름(`stale`) · 같은 요소에 응력이 두 번 · 한 요소에 응력과 기준 형상이 함께 · 적분점 수와 요소 정식이 안 맞음 · 가정이 있는데 이력에 없음.
+
+경고만 하고 막지 않는 것 — 요소 수가 같은데 초기응력 파일의 글이 다름(값을 손으로 고쳤을 수 있다) · `*INITIAL_STRESS_SOLID_SET` 으로 적힌 응력.
+
+관문이 잡지 못하는 것 — 재질이 가리키는 `*DEFINE_CURVE` 의 점만 바뀐 경우. 재료 곡선을 고쳤으면 `pressmap` 부터 다시 한다.
 
 ## 7. 파일이 오가는 길
 이미 있는 길만 쓴다. 부품 앱 → DynaForge 는 게이트웨이 `forge_deck_to_dynaforge`, StepForge → DynaForge 는 `artifact_to_dynaforge_session`. 새 길을 만들지 않는다.
