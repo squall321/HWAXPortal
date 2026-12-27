@@ -605,6 +605,14 @@
           ],
           "writes": ["export_solver"]
         },
+        {
+          "app": "heax-kooremapper_mcp",
+          "needs_tool": "create_pressmap_config",
+          "can": [
+            "억지끼움 — check_pressfit_files 로 설치 정보(StepForge 의 setinstall 묶음)와 부품 정보를 보고, create_pressmap_config 로 누르기 설정을 세션에 남긴다. needs 로 돌아온 값은 지어내지 않고 사람에게 묻는다. 만들 때 미리 보인 압력·압축률과 assumptions 를 함께 말한다."
+          ],
+          "writes": ["create_pressmap_config"]
+        },
         {"app": "heax-kooremapper_mcp", "needs_tool": "import_session_files", "writes": ["import_session_files"]},
         {"app": "heax-kooremapper_mcp", "needs_tool": "set_campaign_settings", "writes": ["set_campaign_settings"]},
         {"app": "heax-kooremapper_mcp", "needs_tool": "auto_submit", "writes": ["heaxkooremapper_mcp_auto_submit"]},
