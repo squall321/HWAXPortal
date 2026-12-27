@@ -78,17 +78,22 @@
   - [x] dev — 넷 다 첫 설치에서 됐다(Package 65초 · Thermal 77초 · Magnetics 58초 · PCB 30초). DB 의 표마다 줄 수와 줄의 지문이 갱신 앞뒤로 같고(PackageForge 는 빈 표 `proposal_events` 하나가 새로 생긴다) 포털을 거쳐 목록이 열린다. 새 도구 일곱이 게이트웨이에 저절로 올랐다(도구 921)
   - [x] 편지함 글 — 받을 커밋, 머리, 2절, 5절 맨 위 표, 6절의 MagneticsForge, 업데이트 이력
 - [x] PackageForge 넷째 판 — `489d7c1`(12-27 00:35 UTC 게시, 사용자 승인 「그래 올려」). git main = Drive `latest/RELEASE` 를 읽었다. dev 8741 이 이 판으로 답하고 게이트웨이 도구 20개, DB 는 갱신 앞뒤로 표 17개의 행이 같다(빈 표 `component_records` 하나가 는다). 편지함 · 업데이트 이력 · 게이트웨이 올리기 길 `packageforge-die`
-- [ ] InterconnectForge · DropForge · BatteryForge 의 다음 판 — 게시하면 편지함의 커밋이 또 옛것이 된다. 게시한 날 바로 이 줄의 순서(FR-30)로 고친다
+- [x] InterconnectForge · DropForge · BatteryForge 의 다음 판 — 게시하면 편지함의 커밋이 또 옛것이 된다. 게시한 날 바로 이 줄의 순서(FR-30)로 고친다 → 12-27 에 넷을 게시하고 그날 편지함을 고쳤다(아래 네 줄)
+- [x] ThermalForge 여섯째 판 — `e1b110d`(12-27 10:42 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. StepForge 가 부품과 함께 준 `warning` 을 보이고 과제 목록을 120초까지 기다린다. DB · 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다. dev 8743 이 이 판으로 답하고 자료는 전후가 같다
+- [x] InterconnectForge 다음 판 — `c39f702`(12-27 10:28 UTC). git main = Drive 를 읽었다. dev 8742 가 이 판으로 답한다. DB 구조 3 → 4, 빈 표 `measures` 가 더해졌고 다른 표는 같다. MCP 도구 22 → 23
+- [x] DropForge 다음 판 — `fd75c5d`(12-27 10:36 UTC). git main = Drive 를 읽었다. dev 8752 가 이 판으로 답한다. 빈 표 둘이 더해졌고 다른 표는 같다. MCP 도구 20 → 23
+- [x] BatteryForge 다음 판 — `387db44`(12-27 10:37 UTC). git main = Drive 를 읽었다. dev 8751 이 이 판으로 답하고 자료는 전후가 같다
+- [ ] cae00 이 일곱 앱과 ComputerForge 를 받은 뒤 운영자 동기화를 한 번 더 돌린다(편지함 2026-12-27 의 2절 6번)
 - [x] ThermalForge 다섯째 판 — `8a91fa5`(12-26 14:05 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 덱의 단위를 고르고 열패드의 압축 곡선을 구조 재료로 쓴다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다
 - [x] ThermalForge 넷째 판 — `8a4ec8d`(12-26 10:59 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 앞 판을 내리는 자리(FR-32)와 계산 프로세스가 뜨는 시간(FR-29)을 고쳤다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다. 편지함의 받을 커밋은 아직 `05c192c` 다
 - [ ] 여섯 앱의 셋째 판(12-26 08:16 ~ 08:21 UTC 게시) — InterconnectForge `d460d71` · ThermalForge `05c192c` · MagneticsForge `3de31fa` · PCBForge `f61de6d` · BatteryForge `108d012` · DropForge `617bcb1`. git main = Drive 를 여섯 다 읽었다
   - [x] dev — Magnetics · PCB · Battery · Drop. 앞 셋은 DB 의 표마다 줄 수와 줄의 지문이 갱신 앞뒤로 같다. DropForge 는 목록 7건이 열린다
   - [x] dev — InterconnectForge `d460d71`(설치 592초 — 디스크가 바빴다). 표 여섯의 행이 앞뒤로 같고 포털로 목록이 열린다
   - [x] dev — ThermalForge `05c192c`(12-26 09:11 UTC, 세 번째 설치에서 됨 · 72초). 첫 번째는 디스크가 바빠 자체 시험의 열 계산이 차례를 못 얻었고(FR-29), 두 번째는 자체 시험을 통과한 뒤 앞 판을 내리는 데서 멈췄다(FR-32). 표 넷의 행이 갱신 앞뒤로 같고 포털로 목록 21건이 모두 열린다
-  - [ ] 앞 판을 내리는 자리의 엇갈림(FR-32)은 여섯 앱의 `_service.sh` 몫이다 — 총괄 세션에 알림. 그때까지는 한 번 더 설치한다
+  - [x] 앞 판을 내리는 자리의 엇갈림(FR-32)은 여섯 앱의 `_service.sh` 몫이다 — 총괄 세션에 알림. 그때까지는 한 번 더 설치한다 → 일곱 앱 모두 고쳤다(12-27). 옛 판에서 올라올 때 한 번은 나올 수 있어 「한 번 더 돌린다」 는 안내는 남긴다
   - [x] 편지함 글 — 받을 커밋, 5절 맨 위의 「고친 것과 남는 것」 표, 6절, 업데이트 이력
-  - [ ] InterconnectForge 의 적층 표 읽기(`server/table.py`)와 폰 덱 단위는 `d460d71` 에서 그대로다 — 다음 판을 기다린다
-  - [ ] BatteryForge `108d012` 도 쉼표로 나눈 글의 「두께,4,20 mm」 는 4 mm 로 읽는다(총괄에 알림)
+  - [x] InterconnectForge 의 적층 표 읽기(`server/table.py`)와 폰 덱 단위는 `d460d71` 에서 그대로다 — 다음 판을 기다린다 → `c39f702` 에서 고쳤다
+  - [x] BatteryForge `108d012` 도 쉼표로 나눈 글의 「두께,4,20 mm」 는 4 mm 로 읽는다(총괄에 알림) → `387db44` 에서 고쳤다. 쉼표 뒤에 빈칸이 있는 「두께, 4, 20 mm」 는 아직 4 mm 로 읽는다
 
 ## 새로 짓는 포지 등록(12-26, FR-34)
 - [x] VirtualDeviceForge · ComputerForge · SiliconForge — dev 에 깔고 타일 · 권한 · 길 · 감시에 넣었다. 포털을 거쳐 로그인 없이 부르면 세 앱의 401 이 온다
