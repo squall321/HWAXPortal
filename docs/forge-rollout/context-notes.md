@@ -53,3 +53,8 @@
   - **「곧 공개」 일곱** — PowerForge · DisplayForge · CameraForge · ActuatorForge · SpeakerForge · SensorForge · ShieldingForge. `infra/scripts/forge-coming-tiles.py --apply` 가 박스 파일 `systems.local.yaml`(타일)과 `access.local.yaml`(권한)에만 더한다. 처음에는 타일만 적었는데 권한표에 없는 타일은 허가와 상관없이 모두에게 보인다 — 권한 시험이 잡았다. 권한 줄은 앱의 `register_hwax.py` 가 견주는 꼴과 똑같이 써야 나중에 앱을 깔 때 멈추지 않는다. FR-1(추적 파일에 새 포지의 id 를 적지 않는다)을 지키려는 것이다. 포트는 `docs/PORT-MAP.md` 에 잡아 두었고, 앱이 `routes.local.env` 에 주소를 적으면 타일이 저절로 열린다.
   - **VirtualDeviceForge 의 화면 묶음 짓기가 멈췄다** — `deploy/hwax/build-to-drive.sh` 의 `git archive` 목록에 `forge/kinds.json` 이 빠져 있는데 `src/Behavior.tsx` 가 그 파일을 읽는다. 설치 사본에서만 고쳤다(`8db41ae`). 원래 리포는 그 앱 세션의 몫이라 건드리지 않고 알렸다. 그 세션이 main 에 같은 고침을 넣었다(`8154393`). 설치 사본의 `8db41ae` 는 main 에 없는 커밋이라 다음에 받을 때 버리고 main 에 맞춘다(`git pull --ff-only` 는 실패한다).
   - **cae00 에는 아직 못 간다** — 세 앱 모두 GitHub 리포가 없고, ComputerForge · SiliconForge 는 배포 스크립트도 없다. `deploy-all` · `update-all` 에는 넣지 않았다. 리포가 생기고 그 앱이 첫 판을 게시하면 FR-30 의 순서로 싣는다. 「곧 공개」 타일은 cae00 에서도 같은 스크립트로 더할 수 있다.
+- **FR-35 (12-27) PackageForge 의 받을 커밋을 `6b91d52` 에서 `489d7c1` 로 바꿨다.** 앱이 새 판을 게시하면 Drive 에는 그 판만 남아 옛 커밋으로는 설치가 멈춘다. 게시는 00:35 UTC 였는데 편지함은 09시까지 옛 커밋이었다. 다른 창의 알림을 이 창이 받지 못한 탓이다. 게시와 편지함 사이가 비면 cae00 이 막히므로, 다음부터는 게시한 창이 알리고 이 창이 같은 날 고친 뒤에야 사용자에게 「받아도 된다」 고 말한다.
+  - DB 는 앱의 갱신이 남긴 `before-update.sqlite3` 과 지금 DB 를 표마다 줄 단위로 견줬다(읽기 전용). 핀 연결 · 부품 ZIP 의 검산은 그 앱의 보고이고 여기서 다시 하지 않았다.
+  - 실행 이미지가 바뀌는 것은 이번이 처음이다(472 → 476 MB, Poppler 와 의존 꾸러미 열둘). 노드가 새로 받아야 하므로 편지함에 크기를 적었다.
+  - 게이트웨이의 올리기 길 선언 `packageforge-die` 는 PackageForge 의 인계서 값 그대로다. 경로에는 회전각을 넣지 못한다(선언 검사가 쿼리를 막는다). 회전각은 설명 칸에 적었다.
+  - FR-36 부터는 ComputerForge 를 공용 갱신에 넣는 일(Codex 창)의 것이다.

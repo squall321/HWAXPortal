@@ -77,6 +77,7 @@
 - [x] 네 앱의 새 판을 받을 판으로 — PackageForge `6b91d52` · ThermalForge `8a91fa5` · MagneticsForge `ec489b2` · PCBForge `897b571`. 나머지 셋은 셋째 판 그대로다. 일곱 다 git main = Drive `latest/RELEASE` 를 읽었다(12-26 21:35 UTC)
   - [x] dev — 넷 다 첫 설치에서 됐다(Package 65초 · Thermal 77초 · Magnetics 58초 · PCB 30초). DB 의 표마다 줄 수와 줄의 지문이 갱신 앞뒤로 같고(PackageForge 는 빈 표 `proposal_events` 하나가 새로 생긴다) 포털을 거쳐 목록이 열린다. 새 도구 일곱이 게이트웨이에 저절로 올랐다(도구 921)
   - [x] 편지함 글 — 받을 커밋, 머리, 2절, 5절 맨 위 표, 6절의 MagneticsForge, 업데이트 이력
+- [x] PackageForge 넷째 판 — `489d7c1`(12-27 00:35 UTC 게시, 사용자 승인 「그래 올려」). git main = Drive `latest/RELEASE` 를 읽었다. dev 8741 이 이 판으로 답하고 게이트웨이 도구 20개, DB 는 갱신 앞뒤로 표 17개의 행이 같다(빈 표 `component_records` 하나가 는다). 편지함 · 업데이트 이력 · 게이트웨이 올리기 길 `packageforge-die`
 - [ ] InterconnectForge · DropForge · BatteryForge 의 다음 판 — 게시하면 편지함의 커밋이 또 옛것이 된다. 게시한 날 바로 이 줄의 순서(FR-30)로 고친다
 - [x] ThermalForge 다섯째 판 — `8a91fa5`(12-26 14:05 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 덱의 단위를 고르고 열패드의 압축 곡선을 구조 재료로 쓴다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다
 - [x] ThermalForge 넷째 판 — `8a4ec8d`(12-26 10:59 UTC). GitHub main 과 Drive `latest/RELEASE` 가 같은 것을 읽었다. 앞 판을 내리는 자리(FR-32)와 계산 프로세스가 뜨는 시간(FR-29)을 고쳤다. 포트 · nginx · 실행 이미지의 재료 · MCP 도구 16개는 그대로다. 편지함의 받을 커밋은 아직 `05c192c` 다
