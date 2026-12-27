@@ -4,14 +4,16 @@
 - [x] StepForge · DynaForge · 부품 앱 다섯의 실제 구조 조사(12-26)
 - [x] 계약 1.1(`contract.md`) · 계획 · 결정 기록
 - [x] 두 리포의 주인 세션에 알림 — 겹치는 일 없음, 답을 계약 1.1 에 반영(PF-9 · PF-10)
-- [ ] A — StepForge 자리 · 순서 · 겹침 → `setinstall/1`
+- [x] A — StepForge 자리 · 순서 · 겹침 → `setinstall/1`(가지 `feat-d740-setinstall` `a827f767`, 부분 시험만 — 전체 회귀는 StepForge 세션이 합친 판에서. 실물 세트 CAD 로는 아직 재지 못함)
 - [x] B — DynaForge `pressmap` · `prestressgate`(가지 `pf-pressmap-1227` `a0953ca2`, `tools/regress` 423개 통과 — 나눠 돌림)
 - [x] 계약 1.3 — 만들며 나온 칸과 관문의 한계
-- [ ] C — DynaForge `relaxbundle` · `relaxjudge` · `statetransfer`
+- [x] C — DynaForge `relaxbundle` · `relaxjudge` · `statetransfer`(가지 `pf-relax-1227` `4996d34c`)
+- [x] 계약 1.4 — 이완 세 걸음 · StepForge 가 실제로 내는 꼴
+- [x] DynaForge 세 가지를 하나로 합침(가지 `pressfit-1227`) — 합치며 불합격한 이완 상태를 옮기지 않게, 층이 없는 자리는 빼게 고침
 - [x] D — DynaForge `flatpart/1` 보기 · 검사기 · 앱 읽개 · 누르기 설정(가지 `pf-flatpart-1227` `84edb197`, 부분 시험만 — 전체 회귀는 합친 뒤)
 - [x] 계약 1.2 — 앱 다섯의 실제 파일에서 다른 점을 §2.2 에 옮김
 - [x] 이어 보기(손계산 견본) — StepForge 가 합성 CAD 에서 낸 묶음 + 손으로 쓴 부품 정보 → 설정 → `pressmap` → 관문. 0.142857 MPa · 14.2857 / 28.5714 % · 20.5714 N(손계산과 같음). 응력 한 장 · 응력 파일 · 재료 카드 · 눌린 절점을 하나씩 바꾸면 관문이 모두 5 로 막는다
-- [ ] 합친 가지에서 이완 덱까지 이어 보기
+- [x] 합친 가지에서 끝까지 이어 보기 — 누르기 → 관문 → 이완 묶음 → 판정 → 옮기기 → 관문. 솔버 출력은 지어낸 것이다. 아직 움직이는 풀이는 불합격(5), 반력 출력이 없으면 판정 못 함(3), 옮긴 덱에서 응력을 빼거나 옛 이력을 대면 관문이 5
 - [ ] 두 리포의 전체 회귀
 - [ ] 게시(사용자 승인 뒤)
 - [ ] 운영 클러스터에서 재료별 확인(VR-01) — 사람 몫
