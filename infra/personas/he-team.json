@@ -229,6 +229,14 @@
         "tools": ["interconnectforge_start", "interconnectforge_preview", "interconnectforge_methods"],
         "why": "초안을 열거나 견주기만 하고 등록한 자료는 바꾸지 않는다 — 목록에 넣으면 값을 볼 때마다 확인 카드가 선다"
       },
+      "optional": [
+        {
+          "app": "interconnectforge",
+          "needs_tool": "interconnectforge_measure",
+          "can": ["시험값 — interconnectforge_measure 로 시험에서 잰 값(되펴진 각도 · 굽힘 수명 · 임피던스 · 이탈력)을 그 개정 곁에 적고 계산값과의 차이를 본다. 사용자가 준 값만 적고 모르는 조건은 비운다."],
+          "writes": ["interconnectforge_measure"]
+        }
+      ],
       "samples": [
         "이 과제 FPCB 가운데 굽힘이 가장 빠듯한 게 어디야?",
         "굽힘 반경을 0.3 mm 키우면 동박 변형률이 얼마나 줄어?",
@@ -643,6 +651,14 @@
       "key_tools": ["dropforge_guide", "dropforge_decks", "dropforge_deck", "dropforge_estimate", "dropforge_result", "dropforge_case", "dropforge_manifest", "dropforge_handoff"],
       "writes": ["dropforge_start", "dropforge_stop", "dropforge_retry", "dropforge_rename", "dropforge_reread"],
       "confirm": ["dropforge_materials_save", "dropforge_delete"],
+      "optional": [
+        {
+          "app": "dropforge",
+          "needs_tool": "dropforge_dynaforge_take",
+          "can": ["DynaForge 의 덱 받기 — dropforge_dynaforge_sessions 로 세션을 찾고 덱이 여럿이면 고르게 한 뒤 dropforge_dynaforge_take 로 받는다. 받은 덱이 그 뒤 바뀌었는지는 dropforge_dynaforge_check 로 본다. 이 앱이 DynaForge 와 이어지지 않은 박스면 까닭을 그대로 알린다."],
+          "writes": ["dropforge_dynaforge_take"]
+        }
+      ],
       "samples": [
         "이 덱에서 가장 나쁜 낙하 각도 찾아 줘",
         "바닥을 대리석으로 바꾸면 힘이 얼마나 커져?",
