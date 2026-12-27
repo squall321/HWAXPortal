@@ -32,9 +32,10 @@ MF_DIR="$(find_repo "${MF_DIR:-}" MagneticsForge)"
 DF_DIR="$(find_repo "${DF_DIR:-}" DropForge)"
 PCB_DIR="$(find_repo "${PCB_DIR:-}" PCBForge)"
 BTF_DIR="$(find_repo "${BTF_DIR:-}" BatteryForge)"
+CPF_DIR="$(find_repo "${CPF_DIR:-}" ComputerForge)"
 TF_DIR="$(find_repo "${TF_DIR:-}" ThermalForge)"
 STE_DIR="$(find_repo "${STE_DIR:-}" SmartTwinExplorer)"
-WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge}"
+WANT="${*:-portal mxwp heax signalforge kooremapper ste partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m\n' "$*"; }
 
@@ -253,6 +254,27 @@ if want batteryforge; then
       bash deploy/hwax/build-to-drive.sh )
   else
     echo "  ○ BatteryForge 빌드 생략 — BatteryForge 리포와 deploy/hwax/build-to-drive.sh 확인(BTF_DIR)"
+    [ "$#" = 0 ] || exit 1
+  fi
+fi
+
+if want computerforge; then
+  if [ "${COMPUTERFORGE_ENABLED:-}" = 0 ]; then
+    echo "  ○ ComputerForge 빌드 생략 — COMPUTERFORGE_ENABLED=0"
+  elif [ -n "$CPF_DIR" ] && [ -f "$CPF_DIR/deploy/hwax/build-to-drive.sh" ]; then
+    hr "ComputerForge — 화면과 실행 이미지 → Drive"
+    ( # 앱이 배포 경로를 정한다. 포털에서는 원격 별칭만 읽는다.
+      if [ -z "${RCLONE_REMOTE:-}" ] && [ -r "$PORTAL_DIR/infra/.env" ]; then
+        RCLONE_REMOTE="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?HWAX_DRIVE_REMOTE=[[:space:]]*//p' "$PORTAL_DIR/infra/.env" |
+          tail -1 | cut -s -d: -f1 | tr -d "\"'")"
+        export RCLONE_REMOTE
+      fi
+      export PATH="$PATH:$PORTAL_DIR/infra/bin"
+      export HWAX_PORTAL_DIR="$PORTAL_DIR"
+      cd "$CPF_DIR"
+      bash deploy/hwax/build-to-drive.sh )
+  else
+    echo "  ○ ComputerForge 빌드 생략 — ComputerForge 리포와 deploy/hwax/build-to-drive.sh 확인(CPF_DIR)"
     [ "$#" = 0 ] || exit 1
   fi
 fi

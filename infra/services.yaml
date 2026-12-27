@@ -364,19 +364,18 @@ services:
     expect: 200
     tier: 10
 
-  # 배포 스크립트가 아직 없는 개발 중인 앱 둘 — infra/.env 에 자리(CPF_DIR · SLF_DIR)를 적은 박스(dev)에서만 다룬다. 앱이 deploy/hwax 를
-  # 갖추면 위의 형제와 같은 꼴로 바꾼다. SiliconForge 는 옆 폴더의 ComputerForge 를 읽으므로 둘을 나란히 둔다(docs/forge-rollout FR-34).
+  # 일곱 부품 발행기와 함께 한 판으로 설치한다.
   - name: computerforge
     host: local
     discover: ComputerForge
-    if_env: CPF_DIR
     update: false
-    start: 'COMPUTERFORGE_RELEASE="$(git rev-parse --short HEAD)" exec python3.10 -m uvicorn server.main:app --host 127.0.0.1 --port 8746 --no-access-log'
-    stop: 'p="$(lsof -t -iTCP@127.0.0.1:8746 -sTCP:LISTEN || true)"; [ -z "$p" ] || kill $p'
+    start: ./deploy/hwax/start.sh
+    stop: ./deploy/hwax/stop.sh
     health: http://127.0.0.1:8746/api/health
     expect: 200
     tier: 10
 
+  # SiliconForge는 옆 폴더의 ComputerForge를 읽는다. 개발 장비에서 SLF_DIR을 지정한 경우에만 띄운다.
   - name: siliconforge
     host: local
     discover: SiliconForge

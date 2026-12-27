@@ -9,6 +9,7 @@ case "$app" in
   DropForge)         on=DROPFORGE_ENABLED;         key=DF_DIR;  url="${DF_GIT_URL:-}" ;;
   PCBForge)          on=PCBFORGE_ENABLED;          key=PCB_DIR; url="${PCB_GIT_URL:-}" ;;
   BatteryForge)      on=BATTERYFORGE_ENABLED;      key=BTF_DIR; url="${BTF_GIT_URL:-}" ;;
+  ComputerForge)     on=COMPUTERFORGE_ENABLED;     key=CPF_DIR; url="${CPF_GIT_URL:-}" ;;
   ThermalForge)      on=THERMALFORGE_ENABLED;      key=TF_DIR;  url="${TF_GIT_URL:-}" ;;
   *) echo "모르는 앱입니다: $app" >&2; exit 2 ;;
 esac

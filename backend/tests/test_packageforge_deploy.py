@@ -16,6 +16,8 @@ FORGES = (SCRIPTS / "update-forges.sh").read_text()
 
 # 아래 앱은 같은 조건으로 받는다. id 는 대상 이름, dir·on·url 은 운영자가 쓰는 환경 변수다.
 FORGES_BY_ID = {
+    "computerforge": SimpleNamespace(id="computerforge", name="ComputerForge", port=8746,
+                                     dir="CPF_DIR", on="COMPUTERFORGE_ENABLED", url="CPF_GIT_URL"),
     "packageforge": SimpleNamespace(id="packageforge", name="PackageForge", port=8741,
                                     dir="PF_DIR", on="PACKAGEFORGE_ENABLED", url="PF_GIT_URL"),
     "interconnectforge": SimpleNamespace(id="interconnectforge", name="InterconnectForge", port=8742,
@@ -117,6 +119,9 @@ def test_dev_does_not_install_or_probe_on_default_update(box, forge):
 def test_install_only_on_target_or_existing_release(box, forge):
     for args, env in [([], {"HOST_TEST": "cae00"}), ([forge.id], {}), ([], {forge.on: "1"})]:
         r = run_block(box, forge, DEPLOY, *args, **env)
+        if forge.id == "computerforge" and env.get("HOST_TEST") == "cae00":
+            assert r.returncode == 0 and r.stdout.strip() == "OFF", r
+            continue
         assert r.returncode == 0 and f"DEPLOY {forge.name} {box / forge.name}\n" in r.stdout, r
         assert f"PROBE http://127.0.0.1:{forge.port}/api/health" in r.stdout
     custom = box / "custom"
@@ -138,7 +143,8 @@ def test_switch_is_read_from_infra_env_when_the_environment_is_silent(box, forge
     conf.write_text(f"{forge.on}=2\n")
     assert run_block(box, forge, DEPLOY, HOST_TEST="cae00").stdout.strip() == "FAILED"
     conf.write_text(f"# {forge.on}=0\n")
-    assert "DEPLOY" in run_block(box, forge, DEPLOY, HOST_TEST="cae00").stdout    # 주석은 값이 아니다
+    expected = "OFF" if forge.id == "computerforge" else "DEPLOY"
+    assert expected in run_block(box, forge, DEPLOY, HOST_TEST="cae00").stdout    # 주석은 값이 아니다
 
 
 @pytest.mark.parametrize(("result", "status"), [("3", "STALE"), ("1", "FAILED"), ("17", "FAILED")])
@@ -258,3 +264,34 @@ def test_deploy_script_updates_local_checkout_only_by_fast_forward(tmp_path, for
     deploy()
     assert (disk / "version").read_text() == "v3" and git(app, "rev-parse", "HEAD") == local
     assert trace.read_text() == "v1-stub\nv2-stub\nv3-stub\n"
+
+
+def test_computerforge_update_follows_installed_path(tmp_path):
+    forge = FORGES_BY_ID["computerforge"]
+    scripts = tmp_path / "HWAXPortal/infra/scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "deploy-packageforge.sh").write_text('echo "DEPLOY $1 $CPF_DIR"\n')
+    custom = tmp_path / "installed"
+    (custom / ".data/hwax/current").mkdir(parents=True)
+    (scripts.parent / ".env").write_text(f'CPF_DIR="{custom}"  # 별도 디스크\n')
+    r = run_block(tmp_path, forge, DEPLOY)
+    assert r.returncode == 0 and f"DEPLOY ComputerForge {custom}\n" in r.stdout
+    assert "PROBE http://127.0.0.1:8746/api/health" in r.stdout
+    assert run_block(tmp_path, forge, DEPLOY, CPF_DIR=str(tmp_path / "empty")).stdout.strip() == "OFF"
+    assert run_block(tmp_path, forge, DEPLOY, COMPUTERFORGE_ENABLED="0").stdout.strip() == "OFF"
+
+
+@pytest.mark.parametrize(("host", "enabled", "args", "expected"), [
+    ("dev", 0, [], False), ("cae00", 1, [], False), ("cae00", 0, [], True),
+    ("cae00", 0, ["portal"], False), ("cae00", 1, ["computerforge"], True),
+])
+def test_light_update_includes_only_installed_computerforge(tmp_path, host, enabled, args, expected):
+    service = tmp_path / "infra/scripts/services.sh"
+    service.parent.mkdir(parents=True)
+    service.write_text('#!/bin/bash\n# 시험용 설치 판정\n[[ "$*" == "enabled computerforge" ]] || exit 2\nexit ' + str(enabled))
+    service.chmod(0o700)
+    script = FORGES[FORGES.index('WANT="${*:-stepforge'):FORGES.index('STE_NAMED=0')]
+    result = subprocess.run(["bash", "-c", script + 'echo "$WANT"', "check", *args],
+                            env={"ROOT": str(tmp_path), "BOX": host}, capture_output=True, text=True, check=True)
+    assert ("computerforge" in result.stdout.split()) is expected
+    assert "판정하지 못했다" not in result.stdout

@@ -191,7 +191,7 @@ def _if_env_state(svc: dict, *, warn: bool = True) -> tuple[bool, str]:
         root = resolve_dir(svc)
         if not root or not (root / "deploy/hwax/.env").is_file():
             return False, "PartManager/deploy/hwax/.env 없음"
-    if svc.get("name") in ("packageforge", "interconnectforge", "thermalforge", "magneticsforge", "dropforge", "pcbforge", "batteryforge", "virtualdeviceforge"):
+    if svc.get("name") in ("packageforge", "interconnectforge", "thermalforge", "magneticsforge", "dropforge", "pcbforge", "batteryforge", "virtualdeviceforge", "computerforge"):
         key = f"{svc['name'].upper()}_ENABLED"
         try:
             if (os.environ.get(key) or _infra_value(key)) == "0":      # 환경 > infra/.env — deploy-all 과 같은 차례(운영 노드에서 도는 앱)

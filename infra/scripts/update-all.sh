@@ -3240,6 +3240,12 @@ fi
 if [ "${BATTERYFORGE_EXPECTED:-0}" = 1 ]; then
   probe "batteryforge :8751(API)" http://127.0.0.1:8751/api/health 0 "200"
 fi
+# ComputerForge는 HTTP 서비스다. MCP 게이트웨이 기대 목록과 복구에는 넣지 않는다.
+if "$SVC" enabled computerforge; then
+  probe "computerforge :8746(API)" http://127.0.0.1:8746/api/health 0 "200"
+elif [ "$?" != 1 ]; then
+  fail "ComputerForge 설치 여부를 판정하지 못했다. 서비스 매니페스트를 확인한다."
+fi
 if [ "${THERMALFORGE_EXPECTED:-0}" = 1 ]; then
   probe "thermalforge :8743(API)" http://127.0.0.1:8743/api/health 0 "200"
 fi

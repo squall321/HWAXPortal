@@ -3,7 +3,7 @@
 #   git pull  →  auto-fill the Drive remote in each .env  →  pull the prebuilt artifact from Google
 #   Drive  →  START the service.  Nothing is built here (cae00 can't reach npm / Docker Hub).
 #
-#   ./infra/scripts/deploy-all-from-drive.sh                 # pull + start ALL (portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge)
+#   ./infra/scripts/deploy-all-from-drive.sh                 # pull + start ALL (portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge)
 #   ./infra/scripts/deploy-all-from-drive.sh portal heax     # only the named ones
 #   ./infra/scripts/deploy-all-from-drive.sh --remote=MyDrive # use a specific rclone remote alias
 #   MXWP_DIR=~/Projects/MXWhitePaper ./infra/scripts/deploy-all-from-drive.sh   # override a repo path
@@ -174,7 +174,7 @@ set_remote() {  # $1=envfile  $2=KEY  $3=path
   printf '  · set %s=%s\n' "$key" "$val"
 }
 
-WANT="${*:-portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge}"
+WANT="${*:-portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m [%s]\n' "$*" "$(date +%T)"; }   # 꼬리 시각 — SE-9(docs/request-1125)
 ok() { printf '  \033[1;32m✓\033[0m %s\n' "$*"; }
@@ -293,9 +293,9 @@ else: print("timeout\t%s" % d.get("waited_s"))' 2>/dev/null)" || _sum="?"
 # caused the 502 / JSON / CSS-MIME issues). Set NO_RESTART=1 to only start what's down.
 RESTART="${NO_RESTART:-0}"
 
-# 부품 앱 일곱의 <앱>_ENABLED — 환경이 먼저, 없으면 포털 infra/.env(다른 배포 옵션과 같은 차례). 앱이 운영 노드에서 도는 박스는 infra/.env 에 0 을
+# 부품 앱과 ComputerForge의 <앱>_ENABLED — 환경이 먼저, 없으면 포털 infra/.env(다른 배포 옵션과 같은 차례). 앱이 운영 노드에서 도는 박스는 infra/.env 에 0 을
 # 적어 둔다. 환경만 보던 때는 그 값이 없는 셸에서 돌리면 같은 앱을 이 서버에 다시 깔아 운영 노드 통로와 포트가 부딪혔다(docs/request-1226).
-for _fk in PACKAGEFORGE INTERCONNECTFORGE MAGNETICSFORGE DROPFORGE PCBFORGE BATTERYFORGE THERMALFORGE; do
+for _fk in PACKAGEFORGE INTERCONNECTFORGE MAGNETICSFORGE DROPFORGE PCBFORGE BATTERYFORGE THERMALFORGE COMPUTERFORGE; do
   _fk="${_fk}_ENABLED"
   [ -n "${!_fk:-}" ] || printf -v "$_fk" '%s' "$(_envv "$PORTAL_DIR/infra/.env" "$_fk")"
 done
@@ -447,6 +447,33 @@ if want batteryforge; then
     esac
   else
     hwax_skip "BatteryForge" "이 서버에 운영 배포 이력이 없다" "최초 설치는 deploy-all-from-drive.sh batteryforge 로 실행한다"
+  fi
+fi
+
+# 일곱 발행기는 ComputerForge가 같은 판으로 전환한다. 분리 운영을 위해 호스트 이름만으로 처음 설치하지 않는다.
+_cpf_rc=
+if want computerforge; then
+  CPF_DIR="${CPF_DIR:-$(_envv "$PORTAL_DIR/infra/.env" CPF_DIR || true)}"
+  CPF_DIR="${CPF_DIR:-$PARENT/ComputerForge}"
+  if [ "${COMPUTERFORGE_ENABLED:-}" = 0 ]; then
+    hwax_skip "ComputerForge" "운영 노드에서 돈다(COMPUTERFORGE_ENABLED=0)" "이 서버에서 운영하려면 infra/.env(또는 환경)의 COMPUTERFORGE_ENABLED 를 1 로 둔다"
+  elif [ "$RESTART" = 1 ]; then
+    hwax_skip "ComputerForge" "NO_RESTART=1 로 배포를 미뤘다" "NO_RESTART 없이 다시 실행한다"
+  elif [ -n "${COMPUTERFORGE_ENABLED:-}" ] && [ "$COMPUTERFORGE_ENABLED" != 1 ]; then
+    skip "ComputerForge — COMPUTERFORGE_ENABLED 는 0 또는 1만 허용한다"
+  elif [ "${COMPUTERFORGE_ENABLED:-}" = 1 ] || [[ " $* " == *" computerforge "* ]] ||
+       [ -e "$CPF_DIR/.data/hwax/current" ]; then
+    hr "ComputerForge  ($CPF_DIR)"
+    _cpf_rc=0
+    CPF_DIR="$CPF_DIR" RCLONE_REMOTE="${REMOTE_ALIAS%:}" PATH="$PATH:$(dirname "$RCLONE_BIN")" \
+      bash "$SELF_REPO/infra/scripts/deploy-packageforge.sh" ComputerForge || _cpf_rc=$?
+    case "$_cpf_rc" in
+      0) ok "computerforge up" ;;
+      3) echo "  ✗ git ComputerForge — 코드 갱신 실패(배포 보류)"; mark_stale ;;
+      *) skip "ComputerForge 배포 실패(rc=$_cpf_rc) — 위 로그를 확인한다" ;;
+    esac
+  else
+    hwax_skip "ComputerForge" "설치 이력이 없다. 운영 노드와 포털이 같은지 확인한다" "최초 설치는 deploy-all-from-drive.sh computerforge 로 실행한다"
   fi
 fi
 
@@ -972,6 +999,7 @@ if [ "${_mf_rc:-}" = 0 ]; then probe "magneticsforge /api/health" "http://127.0.
 if [ "${_df_rc:-}" = 0 ]; then probe "dropforge /api/health" "http://127.0.0.1:8752/api/health"; fi
 if [ "${_pcb_rc:-}" = 0 ]; then probe "pcbforge /api/health" "http://127.0.0.1:8745/api/health"; fi
 if [ "${_btf_rc:-}" = 0 ]; then probe "batteryforge /api/health" "http://127.0.0.1:8751/api/health"; fi
+if [ "${_cpf_rc:-}" = 0 ]; then probe "computerforge /api/health" "http://127.0.0.1:8746/api/health"; fi
 if [ "${_tf_rc:-}" = 0 ]; then probe "thermalforge /api/health" "http://127.0.0.1:8743/api/health"; fi
 
 if want partmanager && [ -n "$PM_DIR" ] && [ -f "$PM_DIR/deploy/hwax/.env" ]; then
@@ -991,9 +1019,9 @@ if [ -e "$GIT_STALE_FLAG" ]; then
   echo "  ✗ 소스가 갱신되지 않은 레포가 있다 — Drive 산출물만 새것이고 코드는 옛것이다."
   echo "    위의 '✗ git' 줄을 보고 원인을 먼저 해결하라. 서비스는 떠 있어도 옛 코드다."
 fi
-echo "  Portal:  https://hwax.sec.samsung.net/   (tiles: /heax-hub/ /ai-data-hub/ /mx-white-paper/ /signalforge/ /partmanager/ /packageforge/ /interconnectforge/ /thermalforge/ /magneticsforge/ /dropforge/ /pcbforge/ /batteryforge/)"
+echo "  Portal:  https://hwax.sec.samsung.net/   (tiles: /heax-hub/ /ai-data-hub/ /mx-white-paper/ /signalforge/ /partmanager/ /packageforge/ /interconnectforge/ /thermalforge/ /magneticsforge/ /dropforge/ /pcbforge/ /batteryforge/ /computerforge/)"
 echo "  DynaForge(KooRemapper): HEAX 하위앱 /apps/kooremapper/ (portal_auth SSO), MCP /apps/kooremapper_mcp/"
-echo "  If a service shows a non-2xx above, re-run just it:  $0 <portal|mxwp|heax|aidh|signalforge|kooremapper|partmanager|packageforge|interconnectforge|thermalforge|magneticsforge|dropforge|pcbforge|batteryforge>"
+echo "  If a service shows a non-2xx above, re-run just it:  $0 <portal|mxwp|heax|aidh|signalforge|kooremapper|partmanager|packageforge|interconnectforge|thermalforge|magneticsforge|dropforge|pcbforge|batteryforge|computerforge>"
 
 # 종료코드로 무엇이 잘못됐는지 구분해 낸다. DEPLOY_FAILED 는 18곳에서 올라가기만 하고
 # 아무도 읽지 않아, 배포 항목이 통째로 skip 돼도 exit 0 이었다 — 호출자(update-all)가

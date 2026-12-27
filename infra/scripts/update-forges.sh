@@ -2,7 +2,7 @@
 # 표적 최신화 — update-all(전체 배포)이 무거울 때, 갱신이 잦은 것만 골라 올린다.
 # (이름은 역사적 — forge 2종으로 시작해 ste·chat 이 추가됐다.)
 #
-#   ./infra/scripts/update-forges.sh                 # 기본: stepforge dynaforge ste chat 전부
+#   ./infra/scripts/update-forges.sh                 # 기본: stepforge dynaforge ste chat + 운영 장비에 설치된 computerforge
 #     (기본 실행의 ste 는 **게이트 경유**다 — 다를 때만·Teleport 세션 있을 때만. 전면 갱신은 이름을 댄다)
 #   ./infra/scripts/update-forges.sh portal          # ★ 포털만 — 가장 자주 쓰는 부분 갱신
 #   ./infra/scripts/update-forges.sh dynaforge       # 경량 표적: stepforge|dynaforge|ste|chat
@@ -10,7 +10,7 @@
 #   ./infra/scripts/update-forges.sh restart         # 갱신 없이 전 서비스 재시작만(+nginx 부검)
 #
 # 대상 어휘는 **한 벌**이다. update-all(§2) 이 소유한 서비스
-# (portal·mxwp·heax·aidh·signalforge·kooremapper·packageforge·interconnectforge·thermalforge·magneticsforge·dropforge·pcbforge·batteryforge)도 여기서 이름을 대면 되고, 그때는 흉내내지 않고
+# (portal·mxwp·heax·aidh·signalforge·kooremapper·packageforge·interconnectforge·thermalforge·magneticsforge·dropforge·pcbforge·batteryforge·computerforge)도 여기서 이름을 대면 되고, 그때는 흉내내지 않고
 # `deploy-all-from-drive.sh <이름>` 에 **위임**한다 — 지문 기반 재기동 생략·영구 캐시·`set_remote`
 # 까지 정본 하나로 돈다. 예전에는 이 스크립트가 dynaforge 절을 손으로 베낀 축약판이어서 뒤처졌다.
 # `dynaforge` 는 `kooremapper` 의 별칭으로 남긴다(기존 문서·습관 보호).
@@ -79,7 +79,7 @@ restart_agent() {  # $1 = HWAXAgentServer 리포
 
 # update-all(§2) 이 **소유한** 서비스 — 여기서는 위임만 한다. 베끼면 갈라지고, 갈라진 쪽이
 # 하필 초록을 찍는다(노트: dynaforge 축약판이 `set_remote` 누락·루트 프로브로 뒤처져 있었다).
-DELEGATED="portal mxwp heax aidh signalforge kooremapper packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge"
+DELEGATED="portal mxwp heax aidh signalforge kooremapper packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge"
 
 do_delegate() {   # $1 = deploy-all 대상 이름
   local tgt="$1"
@@ -334,6 +334,14 @@ do_restart() {
 }
 
 WANT="${*:-stepforge dynaforge ste chat}"
+# 이름을 주면 그 대상만 받는다. 운영 노드가 따로 있는 박스에서는 처음 설치하지 않는다.
+if [ "$#" = 0 ] && [ "$BOX" = cae00 ]; then
+  if "$ROOT/infra/scripts/services.sh" enabled computerforge; then
+    WANT="$WANT computerforge"
+  elif [ "$?" != 1 ]; then
+    echo "✗ ComputerForge 설치 여부를 판정하지 못했다."; FAIL=1
+  fi
+fi
 # ste 를 **이름으로** 댔는지 기억한다 — do_ste 가 전면 갱신(이름 댐)과 게이트 경유(딸려 옴)를 가른다.
 STE_NAMED=0
 for _a in "$@"; do case "$_a" in ste) STE_NAMED=1 ;; esac; done
@@ -344,7 +352,7 @@ for t in $WANT; do
     dynaforge|kooremapper) do_dynaforge ;;
     # 포털은 자주 이것만 올린다 — cae00 은 정본에 위임, dev 는 빌드+재기동.
     portal)    if [ "$BOX" = cae00 ]; then do_delegate portal; else do_portal_dev; fi ;;
-    batteryforge|pcbforge|dropforge|magneticsforge|interconnectforge|thermalforge|mxwp|heax|aidh|signalforge|packageforge) do_delegate "$t" ;;
+    computerforge|batteryforge|pcbforge|dropforge|magneticsforge|interconnectforge|thermalforge|mxwp|heax|aidh|signalforge|packageforge) do_delegate "$t" ;;
     ste)       do_ste ;;
     chat|delib) do_chat ;;
     restart|bounce) do_restart ;;

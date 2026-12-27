@@ -15,6 +15,7 @@ FORGES = [("packageforge", "PackageForge", "PF_DIR", 8741), ("interconnectforge"
           ("magneticsforge", "MagneticsForge", "MF_DIR", 8744), ("dropforge", "DropForge", "DF_DIR", 8752),
           ("pcbforge", "PCBForge", "PCB_DIR", 8745),
           ("batteryforge", "BatteryForge", "BTF_DIR", 8751)]
+CPF = ("computerforge", "ComputerForge", "CPF_DIR", 8746)  # API만 검사한다. MCP는 없다.
 VDF = ("virtualdeviceforge", "VirtualDeviceForge", "VDF_DIR", 8748)     # 설치본 판정은 같다. deploy-all · update-all 에는 아직 없다(GitHub 저장소가 없다)
 
 
@@ -25,13 +26,13 @@ def portal(tmp_path, monkeypatch):
     shutil.copy(INFRA / "services.yaml", root / "infra")
     shutil.copy(INFRA / "scripts/services.py", root / "infra/scripts")
     monkeypatch.setenv("HOME", str(tmp_path))
-    for name, _repo, folder, _port in [*FORGES, VDF]:
+    for name, _repo, folder, _port in [*FORGES, VDF, CPF]:
         monkeypatch.delenv(folder, raising=False)
         monkeypatch.delenv(f"{name.upper()}_ENABLED", raising=False)
     return root
 
 
-@pytest.mark.parametrize(("name", "repo", "folder", "port"), [*FORGES, VDF])
+@pytest.mark.parametrize(("name", "repo", "folder", "port"), [*FORGES, VDF, CPF])
 def test_forge_needs_a_deployed_release(portal, monkeypatch, name, repo, folder, port):
     svc = runpy.run_path(str(portal / "infra/scripts/services.py"))
     app, = (item for item in svc["load"]() if item["name"] == name)
@@ -72,17 +73,17 @@ def test_forge_needs_a_deployed_release(portal, monkeypatch, name, repo, folder,
 
 
 def test_배포_스크립트가_없는_앱은_자리를_적은_박스에서만_다룬다(portal, monkeypatch):
-    """ComputerForge · SiliconForge(dev 만) — 형제 폴더에 리포가 있어도 infra/.env 에 자리가 없으면 띄우지 않는다."""
+    """SiliconForge(dev 만) — 형제 폴더에 리포가 있어도 infra/.env 에 자리가 없으면 띄우지 않는다."""
     svc = runpy.run_path(str(portal / "infra/scripts/services.py"))
-    for name, repo, key, port in (("computerforge", "ComputerForge", "CPF_DIR", 8746), ("siliconforge", "SiliconForge", "SLF_DIR", 8747)):
-        monkeypatch.delenv(key, raising=False)
-        app, = (item for item in svc["load"]() if item["name"] == name)
-        (portal.parent / repo).mkdir()
-        assert not svc["enabled_here"](app)
-        (portal / "infra/.env").write_text(f"{key}={portal.parent / 'svc' / repo}\n")
-        assert svc["enabled_here"](app) and svc["resolve_dir"](app) == (portal.parent / "svc" / repo).resolve()
-        assert f":{port}/" in app["health"] and app["start"].count(f"--port {port}") == 1 and "-sTCP:LISTEN" in app["stop"]
-        (portal / "infra/.env").unlink()
+    name, repo, key, port = "siliconforge", "SiliconForge", "SLF_DIR", 8747
+    monkeypatch.delenv(key, raising=False)
+    app, = (item for item in svc["load"]() if item["name"] == name)
+    (portal.parent / repo).mkdir()
+    assert not svc["enabled_here"](app)
+    (portal / "infra/.env").write_text(f"{key}={portal.parent / 'svc' / repo}\n")
+    assert svc["enabled_here"](app) and svc["resolve_dir"](app) == (portal.parent / "svc" / repo).resolve()
+    assert f":{port}/" in app["health"] and app["start"].count(f"--port {port}") == 1 and "-sTCP:LISTEN" in app["stop"]
+    (portal / "infra/.env").unlink()
 
 
 def _block(begin, end):
@@ -121,3 +122,10 @@ def test_update_reconciles_after_install_and_recovers_only_enabled_backends(port
                             capture_output=True, check=True, timeout=20)
     expected = name if installed and not disabled else ""
     assert result.stdout.splitlines() == [f"missing={expected}", "loaded=", f"recover={expected and ' ' + expected}"]
+
+
+def test_computerforge_is_checked_by_http_only():
+    assert '"$SVC" enabled computerforge' in UPDATE
+    assert 'http://127.0.0.1:8746/api/health' in UPDATE
+    assert 'want.add("computerforge")' not in UPDATE
+    assert "        computerforge)" not in UPDATE

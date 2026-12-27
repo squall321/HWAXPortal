@@ -96,7 +96,12 @@
 - [x] PowerForge · DisplayForge · CameraForge · ActuatorForge · SpeakerForge · SensorForge · ShieldingForge — 「곧 공개」 타일
 - [x] 임시 포털(시험 계정)로 앱 화면을 찍어 봄 — 셋은 열리고 일곱은 「곧 공개」. 권한이 없는 사람에게는 보이지 않는다
 - [ ] 사용자 — 로그인한 화면에서 세 앱을 한 번씩 열어 본다
-- [ ] 사용자 — 세 앱의 GitHub 리포를 만든다. 그 뒤 첫 판 게시 → cae00 편지함
+- [ ] 사용자 — 남은 두 앱의 GitHub 리포를 만든다. 그 뒤 첫 판 게시 → cae00 편지함
 - [x] ComputerForge · SiliconForge 의 배포 스크립트(그 앱 세션 몫, 12-27) — ComputerForge `b0c27ad` · SiliconForge `398e8cf`. 이미지를 진짜로 짓거나 Drive 에 올리지는 않았다
-- [ ] dev 의 두 앱을 그 스크립트로 다시 깔고 `services.yaml` 의 두 항목(`if_env` 와 바로 부르는 uvicorn)을 각 리포 `docs/portal-notes.md` 의 값으로 바꾼다. GitHub 리포가 생겨 첫 판을 게시할 때 함께 한다
+- [ ] dev 의 SiliconForge를 그 스크립트로 다시 깔고 `services.yaml` 의 해당 항목(`if_env` 와 바로 부르는 uvicorn)을 각 리포 `docs/portal-notes.md` 의 값으로 바꾼다. GitHub 리포가 생겨 첫 판을 게시할 때 함께 한다
 - [ ] SiliconForge 를 cae00 에 올리기 전에 그 서버의 사용자 이름 공간이 켜져 있는지 본다. 꺼져 있으면 앱은 뜨지만 고친 회로가 돌지 않는다(편지함에 물음으로 넣는다)
+
+## ComputerForge 및 부품 발행기 일곱 종
+- [x] 포털 배포, 스위치, 서비스 시작·중지와 상태 점검 연동.
+- [x] 분리 노드 중복 설치 방지, 잘못된 판과 폴더, 최초·반복 설치 회귀.
+- 개발 설치 백업, 공식 갱신 및 이웃 서비스 확인 결과는 전환 뒤 운영 기록에 남긴다.
