@@ -1,6 +1,6 @@
-# 2026-12-24 — 전처리 이미지 Pre v146(stcx — 운영 측 설치) · 다시 만들 덱
+# 2026-12-24 — 전처리 이미지 Pre v147(stcx — 운영 측 설치) · 다시 만들 덱
 
-> **고친 날 12-24** — 까는 판이 **v146** 으로 바뀌었다. 같은 날 먼저 실은 v145 는 건너뛴다. v145 의 내용은 v146 에 다 들어 있다. v145 를 이미 깔았으면 v146 으로 한 번 더 바꾼다.
+> **고친 날 12-27** — 까는 판이 **v147** 로 바뀌었다. v145 · v146 의 내용은 v147 에 다 들어 있으니 바로 v147 로 가도 된다. v146 을 이미 깔았으면 v147 로 한 번 더 바꾼다.
 > 12-15 글의 v144 도 대신한다. update-all 몫이 아니다 — 이미지 교체는 지금처럼 운영 쪽 사람 몫이고 때도 그쪽이 정한다.
 > 급한 것은 이미지보다 **2절의 덱**이다. 앞 판이 성공이라고 말하고 틀린 덱을 낸 경우들이다.
 
@@ -8,20 +8,21 @@
 
 | 번호 | 받는 곳 | 무엇 | 돌려받을 것 |
 |---|---|---|---|
-| Q1 | 운영 헤드 | v146 을 깔았는지 | 깐 시각 · `SmartTwinPreprocessor.release.json` 의 `version`(안 깔았으면 「안 깖」) |
+| Q1 | 운영 헤드 | v147 을 깔았는지 | 깐 시각 · `SmartTwinPreprocessor.release.json` 의 `version`(안 깔았으면 「안 깖」) |
 | Q2 | 해석하는 사람 | 2절에 드는 덱으로 돌린 해석이 있는지 | 없음 · 있음이면 2절의 번호와 건수 |
 
 ## 1. 판 — Drive `SmartTwinPreprocessor/`
 
 | 파일 | 바이트 | 파일 sha256 |
 |---|---|---|
-| `SmartTwinPreprocessor_20261224_v146.sif` | 1,625,313,280 | `ecb990a89bae1a09255db2179aefd108ba91c20882be8b1f0482ae7de66fe6d6` |
-| `SmartTwinPreprocessor_20261224_v146.tar.gz` | 1,386,468,974 | `9b0d6695eaf29ec3745f1ea8241dc2f61a34331fb520f626d42aaff0e6308c0c` |
+| `SmartTwinPreprocessor_20261227_v147.sif` | 1,627,275,264 | `1f142bb828b6d4123743ddf27ff9520c03a77c6cacc983f33c15db3c98175c68` |
+| `SmartTwinPreprocessor_20261227_v147.tar.gz` | 1,386,721,496 | `6560195f037b1bdfdd4bb6eab33917637847e973dab7a8b51ac32350bbf1a828` |
+| 되돌릴 판 `SmartTwinPreprocessor_20261224_v146.sif` | 1,625,313,280 | `ecb990a89bae1a09255db2179aefd108ba91c20882be8b1f0482ae7de66fe6d6` |
 
-- 별칭 `SmartTwinPreprocessor.sif` · `SmartTwinPreprocessor.release.json` 이 v146 을 가리킨다. 해시 파일은 같은 폴더의 `SmartTwinPreprocessor_20261224_v146.SHA256SUMS` 다. 포털 세션이 Drive 의 바이트 수 · 해시 ·
+- 별칭 `SmartTwinPreprocessor.sif` · `SmartTwinPreprocessor.release.json` 이 v147 을 가리킨다. 해시 파일은 같은 폴더의 `SmartTwinPreprocessor_20261227_v147.SHA256SUMS` 다. 포털 세션이 Drive 의 바이트 수 · 해시 ·
   release.json 이 위와 같음을 봤다.
-- 지은 것 — pyKooCAE `f362eb71` · KooRemapper 바이너리 `5229ec13`(v145 · DynaForge 12-22 · 12-23 판과 같은 바이너리).
-- KCR 의 사본을 따로 두고 쓰면 그 사본과 바이너리를 같은 v146 으로 함께 바꾼다. 노드마다 사본이 있으면 노드 것도 바꾼다.
+- 지은 것 — pyKooCAE `c2f35f8e` · KooRemapper 바이너리 `15ff0c89`(DynaForge 12-24 의 판. 지금 DynaForge 의 `d7fbea2f` 보다 앞이다).
+- KCR 의 사본을 따로 두고 쓰면 그 사본과 바이너리를 같은 v147 로 함께 바꾼다. 노드마다 사본이 있으면 노드 것도 바꾼다.
 - **LS-DYNA 와 실제 Slurm 으로는 돌려 보지 못했다**(dev 라이선스 만료). 덱과 명령까지만 본 결과다. 깐 뒤 늘 쓰는 작은 해석 하나를 먼저 돌려 본다.
 
 ## 2. 앞 판으로 만든 덱 가운데 다시 만들 것
@@ -35,9 +36,9 @@
    - **전원 · 접지층이 있는 보드는 입력도 고친다.** 앞 판은 그 층을 말없이 빼고 쌓았다. `Thickness` 를 그 층까지 세어 적는다(동박 N 층이면 2N−1 개).
 2. **앞 단계가 끝난 모양을 받아 다음 단계를 잇는 시나리오** — 누적 낙하, 낙하 뒤 충격처럼 `dynain` 을 다음 단계로 넘기는 것. 앞 단계에서 시편이 움직였거나 돌았으면 드는 것이다.
    - 바닥판 낙하 뒤에는 시편이 떨어진 자세 그대로 넘어가 다음 단계의 낙하 각도 · 충격 위치가 요청과 달랐다. 바닥이 강체벽이거나 충격이면 절점만 돌아오고 초기 응력은 앞 단계 방향으로 남았다.
-   - 앞 단계의 회전이 작았으면 차이도 작다. v146 으로 다시 지으면 로그에 되돌린 회전각 · 이동 · 남는 차이가 나온다. 그 값을 보고 다시 돌릴지 정한다.
+   - 앞 단계의 회전이 작았으면 차이도 작다. v147 로 다시 지으면 로그에 되돌린 회전각 · 이동 · 남는 차이가 나온다. 그 값을 보고 다시 돌릴지 정한다.
 3. **초기 응력 · 변형률이 든 덱을 `TRANSFORM` 으로 돌리거나 뒤집은 것** — 절점만 돌고 응력은 옛 방향으로 남았다. 옮기기 · 배율만 했으면 해당하지 않는다.
-4. **국부 좌표계(CID)로 방향을 적은 하중 · 속도가 든 덱을 거울 변환한 것** — 한 축의 부호가 반대였다. v146 도 고치지 못하는 카드가 있으며, 그때는 로그에 🔴 로 말한다(끝 코드는 0 이다).
+4. **국부 좌표계(CID)로 방향을 적은 하중 · 속도가 든 덱을 거울 변환한 것** — 한 축의 부호가 반대였다. v147 도 고치지 못하는 카드가 있으며, 그때는 로그에 🔴 로 말한다(끝 코드는 0 이다).
 5. **`*INCLUDE` 로 남긴 IGA 파일이 있는 덱** — 낙하 바닥판 · 충격체처럼 새로 만든 번호가 그 파일의 번호와 겹칠 수 있었다.
 
 ### v144 까지의 판으로 만든 것(위에 더해)
@@ -50,10 +51,48 @@
 8. 앞 판 KooRemapper 의 `convert`(tet10)가 쓴 10절점 사면체도 차례가 틀렸다. 이것은 다시 만들 것 없이 새 판의 `convert` 에 한 번 더 넣으면 바로잡힌다. `KooRemapper info <덱>` 이 `[WARN] 10 절점 사면체 …` 를 내면 그 덱이다
    (12-23 글 5절의 12번과 같은 이야기).
 
-**v146 안의 KooRemapper 는 DynaForge 12-22 판의 것이다**(더한 날 12-24). 그 뒤 DynaForge 12-24 판들이 고친 설정(`boundary` 의 `dofx` · `squeeze` 의 `swelling` · 이름 붙인 `merge` 묶음 · `battery` 의 `mode: swell` 과 `phase: 2` · `assemble` 접촉의 `pids` 등)은 이 이미지에서 아직 틀린 덱을 낸다.
-목록은 [2026-12-23](2026-12-23.md) 글 5절의 1 ~ 11번과 13 · 14 · 16 ~ 19번이다(13번부터는 더한 날 12-25). 그 설정은 다음 전처리 이미지가 나올 때까지 DynaForge 에서 돌린다. 15번(접촉의 `exclude`)은 이 이미지에서는 경고도 없으니 파트를 번호로 적는다.
+### v146 까지의 판으로 만든 것(더한 날 12-27 · 위에 더해)
+
+9. **거울 변환한 덱 가운데 면에 거는 하중 · 처방 운동이 든 것** — `*LOAD_SEGMENT` · `*SET_SEGMENT` · `*LOAD_BLAST_SEGMENT` 의 압력이 반대쪽 면에 걸렸다. 벡터(VID)로 적은 운동 · 속도와 절점 축 돌림은 도는 방향이 반대였다.
+10. **배율(SF) 칸을 비운 하중** — `*LOAD_NODE_POINT`(자유도 1 ~ 3)는 하중이 통째로 빠졌고, `*LOAD_BODY_X` ~ `Z` · `RX` ~ `RZ` 는 0 으로 적혔다. 이제 1.0 이다.
+11. **낙추 충격(`DROP_WEIGHT_IMPACT_TEST`)에 `GenerationMode,Part` 를 적은 것** · `CONVERT_CNRB_TO_SOLID` · 셸 코히시브 — 새 요소의 번호가 덱의 번호와 겹칠 수 있었다.
+12. **`DampingSpring` + `BoundaryDistance` 로 시편을 잘라 낸 충격 덱** — 남은 요소의 절점 질량까지 지웠다.
+13. **20절점 육면체처럼 도구가 원문 그대로 옮기는 요소가 든 시편의 충격** — 그 요소를 못 보고 충격체의 높이를 정했다.
+14. **전역 좌표로 적은 구속식 · 면 구속 · 점 구속이나, 국부 좌표계로 적은 회전 중심이 든 덱을 `TRANSFORM` 한 것** — 모델만 옮기고 그 카드는 옛 자리에 남았다. 이 판도 못 옮기는 카드는 로그에 🔴 로 말한다(끝 코드는 0 이다).
+
+### 이 판(v147)에도 남아 있는 것 — 그 설정은 DynaForge 에서 돌린다
+
+**v147 안의 KooRemapper 도 아래에서는 끝 코드 0 으로 틀린 덱을 낸다.** 다음 전처리 이미지(v148)가 나올 때까지 REMAP 단계에 쓰지 않는다. 번호는 [2026-12-23](2026-12-23.md) 5절의 것이다.
+
+| 설정 | 번호 |
+|---|---|
+| **`squeeze` 의 초기 응력(산출 전부 — 부호가 반대)** | 27 |
+| `prestress` · `map` 의 `prestress` · `replace`(`prestress: true`) 가운데 굽히거나 감아 돌아간 요소 | 17 |
+| `indent` 의 `stress: true` | 28 |
+| `replace` 의 `simple_bent` | 21 |
+| 사각형이 반듯하지 않거나 두 방향으로 굽은 기준 셸을 준 `shellmap` · `replace` | 22 · 26 |
+| `battery` — `phase: 2` · `mode: side` · `mode: bare` · `airbag_fill`, 적층 전부, 권취의 `dent` | 16 · 18 · 19 · 29 · 30 |
+| `offset` 의 `prestress_mode: dual_offset` | 31 |
+| `*INITIAL_FOAM_REFERENCE_GEOMETRY` 가 든 덱을 고침 | 20 |
+| 참 · 거짓 칸에 `True` · `on` · `yes`, 구역을 한 줄로 적은 설정 | 23 |
+| `contact` 의 `detect` · `facing` | 25 |
+
+- 1 ~ 11번과 13 · 14번은 v147 에서 고쳐졌다. 15번(접촉의 `exclude`)은 v147 에서 경고만 나온다. 파트를 번호로 적는다.
+- 26번은 고친 때가 이 바이너리보다 뒤인 것으로 가렸고 시험으로는 확인하지 못했다. 나머지는 pyKooCAE 가 이 판에 시험을 돌려 틀리는 것을 봤다.
 
 ## 3. 바뀌는 기본 동작 — 고장으로 보기 전에 볼 것
+
+### v147 에서(더한 날 12-27)
+
+- **전에는 지나가던 REMAP 이 rc 1 로 더 멈춘다.** 자주 만날 꼴은 셋이다. 전체 표와 고치는 법은 pyKooCAE `docs/manual/04_KooRemapper/README.md` 의 「이 판에서 새로 rc 1 로 멈추는 것(Pre v147)」 이다.
+  - 모르는 낱말 — `dof: 123` 은 `dof: xyz` 로, `offset_direction: x` 는 부호를 붙여 적는다.
+  - `refine` 의 `pid` 처럼 그 명령이 읽지 않는 자리에 적은 파트 — `target_pid` 로 옮긴다.
+  - `select: direction` 에 맞는 면이 없는 하중 · 구속.
+- `RIGIDIFY_SMALL_DT` 는 적은 요소를 하나도 강체로 만들지 못하면 끝 코드 1 이고 덱을 내지 않는다.
+- REMAP 에 `export_solver` 로 다른 솔버를 적으면 막는다. 앞 판은 그 글이 다음 단계의 덱이 됐다.
+- `*VarList` 와 열 하중의 값을 유효숫자 4자리로 자르지 않는다. 4자리에서 이름이 겹치던 표본은 파일 이름이 달라진다.
+- 앞 단의 폭이 높이보다 큰 원통 충격체는 앞 단 모서리의 모양이 바뀐다(그 부피가 1 % 남짓 준다).
+- `DROP_ATTITUDE` · `TRANSFORM` 의 로그에 못 옮긴 카드가 🔴 로 새로 나올 수 있다.
 
 ### v146 에서
 
@@ -75,15 +114,16 @@
 - **배치 제출이 덜 냈으면 rc 1 이다.** 덱을 못 만든 조건을 빼고도 성공으로 끝나던 것, 요소가 빠진 덱(rc 3)으로 잡을 내던 것, 다시 제출할 때 옛 덱으로 내던 것을 고쳤다.
 - **큰 묶음 제출(`--mode large-scale`)의 `--time-limit` · `--partition` · `--memory` 가 이제 듣는다.** 적어 두고 안 듣던 값이 있으면 이번부터 그 값으로 나간다.
 - 보드 형상(KAM) — 한 `*PCB` · `*ODB` 블록에 같은 키를 두 번 적었거나 윤곽이 닫히지 않았으면 rc 1 로 말한다. 아랫면 부품의 둥근 모서리와 호 윤곽이 바르게 나온다.
-- 전체 표와 고치는 법은 pyKooCAE `docs/manual/04_KooRemapper/README.md` 의 「이 판에서 새로 rc 1 로 멈추는 것」 이다.
+- 전체 표와 고치는 법은 같은 글의 「Pre v145 에서 새로 rc 1 이 된 것」 이다.
 
 ## 4. 새로 되는 것
 
-- **설계 연구** — MCP 도구 `study_create` · `study_ask` · `study_tell` · `study_tick` · `study_status` · `study_result` 가 여섯 다 되려면 이 판이 있어야 한다. 도구 자체는 SmartTwin MCP(KooSlurm `698deef9` 뒤)가 낸다.
-  - v145 에서는 `study_tick` 이 로그인 노드에서 `deck_build` 로 멈췄다. 덱을 짓는 KooRemapper 가 배포 묶음에 없어서다. **v146 은 전처리 이미지 안의 것을 부른다.** 이미지(`environment.apptainer_sif`)는 SmartTwin MCP 가 채우고,
+- **설계 연구** — MCP 도구 `study_create` · `study_ask` · `study_tell` · `study_tick` · `study_status` · `study_result` 가 여섯 다 되려면 v146 이나 그 뒤 판이 있어야 한다. 도구 자체는 SmartTwin MCP(KooSlurm `698deef9` 뒤)가 낸다.
+  - v145 에서는 `study_tick` 이 로그인 노드에서 `deck_build` 로 멈췄다. 덱을 짓는 KooRemapper 가 배포 묶음에 없어서다. **v146 부터는 전처리 이미지 안의 것을 부른다.** 이미지(`environment.apptainer_sif`)는 SmartTwin MCP 가 채우고,
     로그인 노드의 PATH 에 `apptainer` 가 있어야 한다.
-  - 밖에서 지은 덱을 받는 연구(`KooChainRun study deck`)도 이 판부터 있다. MCP 도구는 아직 없다. 서면 이 함에 다시 적는다.
-- 포털 게이트웨이의 `design_candidates_to_decks` 를 연구와 함께 쓸 때도 이 판이 있어야 한다. 연구 없이 값을 직접 주는 길은 이 판과 상관없다.
+  - 밖에서 지은 덱을 받는 연구(`KooChainRun study deck`)도 v146 부터 있다. MCP 도구는 아직 없다. 서면 이 함에 다시 적는다.
+- 포털 게이트웨이의 `design_candidates_to_decks` 를 연구와 함께 쓸 때도 v146 이나 그 뒤 판이 있어야 한다. 연구 없이 값을 직접 주는 길은 이 판과 상관없다.
+- **ODB++ 의 스텝 이름이 `pcb` · `mentor` 가 아닌 보드도 지어진다**(v147). 앞 판은 까닭 없는 오류로 멈췄다.
 - 누적 제출도 `nodes_per_job` 이 2 이상이면 여러 노드로 돈다. 적지 않으면 전과 같다.
 
 주소 · 계정 · 과제 이름은 적지 않는다.
