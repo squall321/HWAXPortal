@@ -10,7 +10,7 @@
 ## 받을 답
 - [x] StepForge(12-28) — 계약 0.3의 칸, 자리 하나를 몸체 여럿으로 바꾸는 방법 확인. 가지 `feat-d742-setdetail`에서 시작
 - [x] DynaForge(12-28) — 덱 쪽 칸과 기록. `fix-1228`에서 가지를 나눠 시작
-- [ ] InterconnectForge — 공용 화면을 나눠 쓰는 방법
+- [x] InterconnectForge(12-28) — 함께 쓸 CAD 보기 화면이 나옴(가지 `cad-view`의 `5a02b4d`, 게시 전). 같은 파일을 복사해 쓴다. igs 읽기도 넣음
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표
   - [x] DropForge(12-28) — `feat/deck-view`에서 시작
   - [x] PCBForge(12-28)
