@@ -25,7 +25,8 @@
 - [ ] `forge_step_to_step_forge`에 새 과제 대신 자리에 등록하는 인자를 더한다(StepForge의 등록 기능 뒤)
 - [x] 계약을 0.2로 고친다(앱 창 다섯의 답)
 - [x] 계약을 0.3으로 고친다(StepForge의 답)
-- [x] 상세를 등록하는 쓰기 길을 연다(`POST /api/projects/{id}/details`, 부른 사람의 서명). StepForge가 그 경로를 지으면 이어 본다
+- [x] 상세를 등록하는 쓰기 길을 연다(`POST /api/projects/{id}/details`, 부른 사람의 서명)
+- [ ] StepForge가 등록과 읽는 주소 셋을 지었다(가지 `f4a8f775`, 게시 전). 답의 꼴은 게이트웨이가 읽는 것과 맞는 것을 코드로 견줬다. 실제로 이어 보는 것은 아직이다. 그 판을 따로 띄우려면 MCP SDK 2.x가 든 파이썬이 있어야 한다(저장소의 `.venv`는 옛것이다)
 - [x] 구성과 켠 자리의 묶음을 한 번에 DynaForge로 넘기는 게이트웨이 도구 `step_forge_set_to_dynaforge`(12-28). DynaForge가 켠 덱을 짓는 판일 때만 목록에 나온다. 웹 챗은 늘 확인 카드
   - [x] StepForge가 읽는 주소(규격 4.1절)를 그 이름대로 짓기로 함(12-28). 도구에서 고칠 것은 없다
   - [ ] StepForge와 DynaForge의 새 판을 dev에 올린 뒤 실제 구성으로 한 번 끝까지 해 본다
