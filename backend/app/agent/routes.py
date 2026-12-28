@@ -639,7 +639,8 @@ def _chat_user_pat(keystore, settings: Settings, principal: Principal) -> str | 
         return None
 
 
-def _site_pat(keystore, settings: Settings, principal: Principal, site: str, ttl_s: int = 900) -> str | None:
+def _site_pat(keystore, settings: Settings, principal: Principal, site: str, ttl_s: int = 900, *, name: str = "upload",
+              scopes: tuple[str, ...] = ("upload",)) -> str | None:
     """게이트웨이 REST 다리(/api/<site>/…)를 그 사람 명의로 한 번 부를 짧은 PAT — 청중은 그 사이트 하나(docs/request-1027 HP-15).
 
     챗 PAT 은 청중이 pat_chat_audience 하나라 다리가 거절한다(다리는 aud 에 사이트가 있어야 한다). 챗 PAT 의 청중을 넓히면 챗 · 심의 내내
@@ -648,13 +649,13 @@ def _site_pat(keystore, settings: Settings, principal: Principal, site: str, ttl
         now = datetime.now(tz=UTC)
         claims = {
             "iss": settings.jwt_issuer, "sub": principal.subject, "email": principal.email, "name": principal.display_name,
-            "groups": login_groups(principal.groups), "aud": [site], "scope": "api", "scopes": ["upload"],
-            "pat_name": f"upload-{site}", "iat": now, "nbf": now, "exp": now + timedelta(seconds=ttl_s),
-            "jti": f"upload-{site}-{uuid.uuid4().hex}",
+            "groups": login_groups(principal.groups), "aud": [site], "scope": "api", "scopes": list(scopes),
+            "pat_name": f"{name}-{site}", "iat": now, "nbf": now, "exp": now + timedelta(seconds=ttl_s),
+            "jti": f"{name}-{site}-{uuid.uuid4().hex}",
         }
         return jwt.encode(claims, keystore.private_pem, algorithm="RS256", headers={"kid": keystore.active_kid})
     except Exception:  # noqa: BLE001 — 발급 실패는 부른 쪽이 401 로 알린다
-        logger.warning("업로드용 사이트 PAT 발급 실패(%s)", site, exc_info=True)
+        logger.warning("사이트 PAT 발급 실패(%s · %s)", name, site, exc_info=True)
         return None
 
 

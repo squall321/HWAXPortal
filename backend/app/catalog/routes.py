@@ -78,6 +78,23 @@ def get_system(
     return _to_read(system, request)
 
 
+def token_person(request: Request, settings: Settings) -> tuple[Principal, dict]:
+    """`Authorization: Bearer` 로 온 포털 토큰의 주인과 클레임. 권한은 토큰에 박힌 값이 아니라 지금 원장으로 다시 계산한다."""
+    auth = request.headers.get("authorization", "")
+    if auth[:7].lower() != "bearer ":
+        raise AuthError("Authorization: Bearer <포털 토큰> 이 필요합니다", status_code=401, code="token_required")
+    try:
+        claims = verify_pat_claims(auth[7:].strip(), keystore=request.app.state.keystore,
+                                   revoked_jtis=request.app.state.token_store.revoked_jtis(),
+                                   audience=settings.pat_chat_audience)
+    except Exception as exc:  # noqa: BLE001 — 어떤 검증 실패든 401(principal_pat_or_session 과 같다)
+        raise AuthError("포털 토큰이 유효하지 않습니다(만료 · 폐기 · 다른 용도)", status_code=401, code="token_invalid") from exc
+    try:
+        return entitled(request, pat_principal(claims), settings.portal_admin_email_set), claims
+    except AuthError as exc:
+        raise AuthError(exc.message, status_code=exc.status_code, code="account_disabled") from exc
+
+
 @router.get("/{system_id}/access")
 def app_access(
     system_id: str,
@@ -89,19 +106,7 @@ def app_access(
 
     앱 서버가 사람에게서 받은 `Authorization: Bearer` 를 그대로 넘겨 부른다. 쿠키는 보지 않는다(브라우저 화면은 세션으로
     `/systems/{id}` 를 쓴다). 권한은 토큰에 박힌 값이 아니라 지금 원장으로 다시 계산한다."""
-    auth = request.headers.get("authorization", "")
-    if auth[:7].lower() != "bearer ":
-        raise AuthError("Authorization: Bearer <포털 토큰> 이 필요합니다", status_code=401, code="token_required")
-    try:
-        claims = verify_pat_claims(auth[7:].strip(), keystore=request.app.state.keystore,
-                                   revoked_jtis=request.app.state.token_store.revoked_jtis(),
-                                   audience=settings.pat_chat_audience)
-    except Exception as exc:  # noqa: BLE001 — 어떤 검증 실패든 401(principal_pat_or_session 과 같다)
-        raise AuthError("포털 토큰이 유효하지 않습니다(만료 · 폐기 · 다른 용도)", status_code=401, code="token_invalid") from exc
-    try:
-        principal = entitled(request, pat_principal(claims), settings.portal_admin_email_set)
-    except AuthError as exc:
-        raise AuthError(exc.message, status_code=exc.status_code, code="account_disabled") from exc
+    principal, claims = token_person(request, settings)
     if system_id not in {s.id for s in visible_systems(request, catalog, principal)}:
         raise AuthError("이 앱을 쓸 권한이 없습니다 — 내 권한 페이지에서 요청할 수 있습니다", status_code=403,
                         code="permission_denied")

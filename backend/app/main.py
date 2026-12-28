@@ -56,6 +56,7 @@ from app.auth.routes import session as auth_session
 from app.auth.routes import tlscert as auth_tlscert
 from app.auth.token_store import TokenStore
 from app.auth.user_store import UserStore
+from app.catalog import link as catalog_link  # 앱 서버가 부른 사람의 자격으로 StepForge · DynaForge 를 부르는 중계(docs/forge-cad)
 from app.catalog import routes as catalog_routes
 from app.catalog.registry import CatalogRegistry
 from app.config import get_settings, startup_problems, startup_warnings
@@ -362,6 +363,7 @@ app.include_router(auth_jwks.router)
 # 자체서명 인증서 배포 — 개인 Claude(Node)가 포털을 신뢰하려면 로그인 전에도 받아야 한다.
 app.include_router(auth_tlscert.router)
 app.include_router(catalog_routes.router)
+app.include_router(catalog_link.router)
 app.include_router(auth_launch.router)
 app.include_router(auth_access_history.router)
 app.include_router(auth_tool_search_review.router)

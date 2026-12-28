@@ -21,6 +21,14 @@
 #     실제로 파싱해 보므로, 깨뜨리면 테스트가 잡는다.
 
 entries:
+  - date: 2026-12-29
+    title: "부품 앱이 부른 사람의 자격으로 StepForge와 DynaForge를 부르는 길을 냈습니다"
+    tag: 연결
+    items:
+      - "부품 앱의 「StepForge에서 가져오기」와 「DynaForge에서 가져오기」가 앞으로 공용 토큰 대신 화면을 쓰는 사람의 자격으로 움직입니다. DynaForge는 내가 볼 수 있는 세션만 나오고, StepForge의 권한이 없으면 목록이 비어 있습니다. 앱마다 새 판이 나와야 쓸 수 있습니다."
+      - "기술 — 포털 /systems/<앱>/link/<step-forge 또는 dyna-forge>/<경로>. 세션으로 부르면 읽기에도 CSRF 값을 받습니다. 앱은 토큰을 받지 않습니다. 쓰는 법은 docs/forge-cad/person-credential.md에 있습니다."
+      - "기술 — 게이트웨이의 StepForge REST 길에서 읽는 POST 셋(part-history, part-location, export-part-step)과 상세 등록 하나를 열었습니다. 상세 등록은 부른 사람의 서명이 있어야 나갑니다."
+      - "기술 — 게이트웨이의 REST 길이 경로의 점 둘(..)을 거절합니다. 허락된 사이트 밖의 주소로 갈 수 있던 것을 막았습니다. 이름에 든 물음표와 샵도 그대로 갑니다."
   - date: 2026-12-28
     title: "PackageForge에서 기판의 Cu와 PPG 층을 한꺼번에 만듭니다"
     tag: 배포
