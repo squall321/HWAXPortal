@@ -397,6 +397,17 @@
         "tools": ["pcbforge_preview"],
         "why": "초안만 만들고 저장한 자료는 바꾸지 않는다 — 목록에 넣으면 값을 볼 때마다 확인 카드가 선다"
       },
+      "optional": [
+        {
+          "app": "pcbforge",
+          "needs_tool": "pcbforge_set_bundle",
+          "can": [
+            "기구 · 부품 CAD — pcbforge_cad 로 올린 STEP · IGES 를 보드의 외곽과 구멍에 맞춰 보고 어긋난 구멍과 두께 차이를 알린다. 맞춰 보기만 하고, 저장은 사용자가 보드의 「3D 모델」에서 한다.",
+            "세트에 넣을 상세 — pcbforge_set_bundle 로 보드 · 실드캔 · 실장 부품의 묶음(setdetail/1)을 만든다. 구멍 · 층 · 휨을 넣을지 먼저 묻는다. 보드만 켜진 채로 나오고, 세트에 넣을지는 StepForge 에서 사람이 고른다."
+          ],
+          "writes": ["pcbforge_set_bundle"]
+        }
+      ],
       "samples": [
         "이 과제 보드들 어디까지 등록됐어?",
         "메인 보드 위아래 동박 균형이랑 휨 봐 줘",

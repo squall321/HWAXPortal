@@ -15,7 +15,7 @@
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표. 남은 곳은 PackageForge
   - [x] BatteryForge(12-28) — 가지 `set-detail`에서 시작. 좁은 테라스는 고침(`577cc5c`)
   - [x] DropForge(12-28) — `feat/deck-view`에서 시작. 부른 사람의 자격으로 DynaForge의 덱 받기, 규격 0.3.6까지 됨(게시 전). 남은 것은 설치 예행과 화면 확인
-  - [x] PCBForge(12-28) — 세트에 넣을 묶음까지 지음(가지 `set-detail`, 게시 전). 쌓은 보드의 틈과 두 버전을 견준 그림을 이어서 짓는다
+  - [x] PCBForge(12-28) — 이번 몫을 다 지음(가지 `set-detail`의 `e3ade72`, 엔진 `6b53bb1`, 게시 전). 사용자의 게시 승인을 기다린다. StepForge 가지 `ed069507`의 코드로 묶음을 읽고, 자리에 달고, 켜서 새 과제를 짓는 데까지 확인했다. HTTP로 보내는 것은 받는 주소가 생긴 뒤다
   - [x] MagneticsForge(12-28) — 다 지었다(가지 `setdetail`의 `f4c54c4`, 게시 전). 사용자의 게시 승인을 기다린다. 도구는 21개 그대로다
   - [x] ThermalForge(12-28) — 가지 `next`에서 시작
 
@@ -37,7 +37,8 @@
 - [ ] DropForge의 새 판이 게시되면 — ① `he-team.json`의 DropForge 선택 칸(`dropforge_dynaforge_take`)을 지운다. 새 판에서는 세 도구가 없어진다. 선택 칸이라 도구가 없으면 저절로 빠지므로 어느 쪽을 먼저 받아도 운영자는 그대로다 ② 안내에 `DROPFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 `DROPFORGE_DYNAFORGE_TOKEN`은 지운다고 쓴다
 - [x] InterconnectForge의 새 도구 `interconnectforge_detail`(만들기)을 운영자의 선택 칸에 넣음(12-28). 도구가 없는 판에서는 저절로 빠져 게시와 차례가 엮이지 않는다
 - [ ] InterconnectForge의 새 판이 게시되면 — 안내에 쓴다. ① `.env`는 고치지 않아도 전처럼 된다. 부른 사람의 자격으로 잇게 하려면 `INTERCONNECTFORGE_STEPFORGE_URL`과 `INTERCONNECTFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 토큰 둘을 비운다 ② 각지게 솟은 자리가 있는 FPCB는 STEP을 한 번 다시 넣는다. 앞 판이 그 자리를 말없이 구멍으로 읽었다 ③ 되돌릴 판은 `c39f702`
-- [ ] PCBForge의 새 판이 게시되면 — ① 새 도구 `pcbforge_set_bundle`(만들기)을 운영자의 선택 칸에 넣는다 ② 안내에 앱의 `.env`에 `PCBFORGE_STEPFORGE_URL`을 포털 중계 주소로 적는다고 쓴다. 비우면 단추가 보이지 않는다
+- [x] PCBForge의 새 도구 `pcbforge_set_bundle`(만들기)을 운영자의 선택 칸에 넣음(12-28). `pcbforge_cad`(읽기)도 함께 알린다
+- [ ] PCBForge의 새 판이 게시되면 — 안내에 쓴다. ① 앱의 `.env`에 `PCBFORGE_STEPFORGE_URL`을 포털 중계 주소로 적는다. 포털 `54a499e3`과 게이트웨이 `d72be0a`를 먼저 받아야 한다. 비우면 단추가 보이지 않고 묶음을 파일로 받는다 ② 실행 이미지가 80 MB에서 152 MB가 된다. 갱신할 때 한 번 받는다 ③ 되돌릴 판은 `897b571`. 부품 높이나 기구 CAD를 저장한 버전이 하나라도 있으면 DB도 갱신 직전의 사본으로 바꾸어야 한다
 - [ ] MagneticsForge의 새 판이 게시되면 — 안내에 앱의 `.env`에 `MAGNETICSFORGE_STEPFORGE_URL`을 포털 중계 주소로 적는다고 쓰고, 앞 판(`ec489b2`)이 지름 40 µm보다 작은 점이 든 ODB++ 기판을 거절하던 것이 고쳐졌다고 적는다. 운영자 정의는 고칠 것이 없다
 - [ ] ThermalForge가 게시되면 받은 편지함 `2026-12-28.md` 6절(굽은 STEP의 두께)에 고친 판을 적는다. 고침은 로컬 가지 `next`의 `dbecfc3`(12-28, 전체 시험 전, 게시 전)
 
