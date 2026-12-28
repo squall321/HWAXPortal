@@ -2277,6 +2277,93 @@ async def _dispatch_simflow(request, body, principal, settings, path: Path) -> d
     return out
 
 
+# 답이 늦은 덱 하나를 기다리는 시간 — DynaForge 는 덱을 받은 뒤 훑고 나서 답하는데(612 MB 에 72초, 상한 240초) 게이트웨이 다리는 110초 말이
+# 없으면 끊는다(REST_PROXY_UPSTREAM_TIMEOUT_S). 끊겨도 DynaForge 는 마저 넣는다.
+_DF_LANDED_WAIT_S = 240
+
+
+async def _df_put_body(request, principal, settings, path: Path, filename: str, sid: str) -> list | None:
+    """덱 본문을 게이트웨이 REST 다리로 방금 만든 세션에 넣는다 → 넣은 파일 행. 그 다리가 없는 게이트웨이면 None(부른 쪽이 종전 길로 간다).
+    못 넣었으면 사유를 밝힌 AuthError 다."""
+    tok = _site_pat(request.app.state.keystore, settings, principal, "dyna-forge", ttl_s=1800)
+    if not tok:
+        raise AuthError("사용자 자격증명을 만들지 못했습니다.", status_code=401)
+    url = f"{settings.mcp_gateway_url.rstrip('/')}/api/dyna-forge/api/v1/sessions/{quote(sid, safe='')}/files"
+    hdrs = {"Authorization": f"Bearer {tok}"}
+    size = path.stat().st_size
+
+    def _json(r: httpx.Response) -> dict:
+        try:
+            j = r.json()
+        except ValueError:
+            j = None
+        return j if isinstance(j, dict) else {}
+
+    def _fail(why: str) -> AuthError:
+        return AuthError(f"DynaForge 세션({sid})은 만들었지만 덱을 넣지 못했습니다 — {why}", status_code=502)
+
+    async def _post() -> httpx.Response:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(600, connect=10)) as cli:
+            with path.open("rb") as fh:
+                return await cli.post(url, headers=hdrs, files={"files": (filename, fh, "application/octet-stream")})
+
+    try:
+        r = await _post()
+        if r.status_code == 401 and r.headers.get("x-gateway-token-evicted") == "1":
+            r = await _post()                          # 게이트웨이가 낡은 토큰을 버렸다 — 아무것도 넣지 않았으니 한 번만 다시(HG-04)
+    except httpx.HTTPError as exc:
+        raise _fail(f"게이트웨이에 닿지 못했습니다({exc.__class__.__name__}).") from exc
+    j = _json(r)
+    if r.status_code in (404, 405) and str(j.get("error") or "").startswith(("unknown site", "method not allowed for this site")):
+        return None
+    if r.status_code == 504:
+        # 끊긴 것은 답이지 파일이 아니다 — 방금 만든 세션이라 같은 크기의 파일이 보이면 그것이 이 덱이다.
+        loop = asyncio.get_running_loop()
+        until = loop.time() + _DF_LANDED_WAIT_S
+        while loop.time() < until:
+            await asyncio.sleep(5)
+            try:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(30, connect=10)) as cli:
+                    g = await cli.get(url, headers=hdrs)
+            except httpx.HTTPError:
+                continue
+            rows = [x for x in _json(g).get("data") or [] if isinstance(x, dict) and x.get("size_bytes") == size]
+            if g.status_code == 200 and rows:
+                return rows
+        raise _fail("시간 안에 끝나지 않았습니다. 잠시 뒤 그 세션을 열어 덱이 들어왔는지 확인하세요.")
+    if r.status_code not in (200, 201):
+        why = next((str(j[k])[:300] for k in ("message", "detail", "error", "errors") if j.get(k)), "")
+        raise _fail(f"HTTP {r.status_code}{' · ' + why if why else ''}")
+    rows = [x for x in j.get("data") or [] if isinstance(x, dict)]
+    if not rows or rows[0].get("size_bytes") != size:
+        raise _fail("DynaForge 가 받은 크기가 보낸 것과 다릅니다. 그 세션을 열어 확인하세요.")
+    return rows
+
+
+async def _dispatch_dynaforge(request, body, principal, settings, path: Path, pat: str) -> dict:
+    """DynaForge — 세션을 만들고 덱을 넣는다. 세션이 모든 작업의 컨테이너다(create_session 이 첫 도구).
+
+    덱은 수십 ~ 수백 MB 라 도구 인자(upload_kfile 의 content)로 싣지 못한다. 종전에는 호스트 경로를 넘겨 upload_local_path 가 읽게 했는데,
+    DynaForge 가 다른 노드에 있는 운영 박스에는 포털의 올리기 폴더가 보이지 않는다(cae00 회신 12-27). 그래서 본문을 게이트웨이 REST 다리로
+    그 사람 명의로 흘려 보낸다. 다리가 없는 게이트웨이에서만 종전 길이다."""
+    name = (body.project_name or "").strip() or Path(body.filename).stem
+    sess = await _upload.mcp_call(settings.mcp_gateway_url, pat, "create_session", {
+        "name": name[:120],
+        "description": f"포탈 챗 업로드 · {principal.subject}",
+    })
+    sid = str(sess.get("session_id") or sess.get("id") or "").strip()
+    if not sid:
+        return {"stage": "failed", "error": "DynaForge 세션을 만들지 못했습니다.", "detail": sess}
+    rows = await _df_put_body(request, principal, settings, path, body.filename, sid)
+    out = {"result": rows} if rows is not None else await _upload.mcp_call(settings.mcp_gateway_url, pat, "upload_local_path", {
+        "session_id": sid, "path": _upload.host_path(settings, path), "filename": body.filename,
+    })
+    _audit(request).record(principal=principal.subject, event="upload_dispatch",
+                           meta={"destination": "dynaforge", "session_id": sid, "via": "rest" if rows is not None else "path"})
+    return {"stage": "done", "destination": "dynaforge", "session_id": sid,
+            "created": True, "result": out}
+
+
 async def _dispatch_inner(request, body, principal, settings) -> dict:
     _upload.require_destination_group(settings, principal.groups, body.destination)
     audit = _audit(request)
@@ -2505,26 +2592,7 @@ async def _dispatch_inner(request, body, principal, settings) -> dict:
                 "result": out}
 
     if body.destination == "dynaforge":
-        # ── DynaForge ────────────────────────────────────────────────
-        # 세션이 모든 작업의 컨테이너다(create_session 이 첫 도구). 파일 본문은 안 나른다 —
-        # LS-DYNA 덱은 수십 MB 가 흔해 upload_kfile(content) 로는 못 싣는다. StepForge 와 같이
-        # **호스트 경로**를 넘겨 upload_local_path 가 직접 읽게 한다.
-        src = _upload.host_path(settings, path)
-        name = (body.project_name or "").strip() or Path(body.filename).stem
-        sess = await _upload.mcp_call(settings.mcp_gateway_url, pat, "create_session", {
-            "name": name[:120],
-            "description": f"포탈 챗 업로드 · {principal.subject}",
-        })
-        sid = str(sess.get("session_id") or sess.get("id") or "").strip()
-        if not sid:
-            return {"stage": "failed", "error": "DynaForge 세션을 만들지 못했습니다.", "detail": sess}
-        out = await _upload.mcp_call(settings.mcp_gateway_url, pat, "upload_local_path", {
-            "session_id": sid, "path": src, "filename": body.filename,
-        })
-        audit.record(principal=principal.subject, event="upload_dispatch",
-                     meta={"destination": "dynaforge", "session_id": sid})
-        return {"stage": "done", "destination": "dynaforge", "session_id": sid,
-                "created": True, "result": out}
+        return await _dispatch_dynaforge(request, body, principal, settings, path, pat)
 
     if body.destination != "stepforge":
         # material 은 파싱·미리보기가 필요해 기존 analyze/commit 경로를 그대로 쓴다.

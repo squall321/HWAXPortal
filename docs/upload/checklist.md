@@ -66,6 +66,9 @@
 
 ## 남은 것
 
+- [x] DynaForge 로 본문을 보낸다 — D-14(12-28), 시험 `backend/tests/test_upload_dynaforge_body.py`
+- [ ] 로그인한 사람이 챗에서 덱 하나를 DynaForge 로 보내 본다(dev · cae00 — 받은 편지함 2026-12-28 Q1)
+
 - [ ] **zip 실주행** — `import_archive` 분기는 코드로만 맞췄다. STEP 단일 파일만 실증했다.
 - [x] 브라우저에서 폼을 실제로 눌러본 적은 없다 — API 계층까지만 실증했다. — 10-31 끝(B8): 포털 `800a3b9`(병합 `f255323`) — backend/tests/test_upload_form_in_browser.py 가 진짜 입력창(헤드리스 · 가짜 fetch)으로 StepForge 반입 폼(새 과제 — 과제명 · 단계 · 특이사항 · 접힌 칸, 기존 과제 — project_id 만)을 눌러 POST /agent/upload/dispatch 본문을 단언한다, 칸 하나를 빼는 변이 · 기존 과제 요청에 특이사항을 싣는 변이에서 실패
 - [x] 프론트 `canUpload` 하드코딩(`['portal-admin']`) — 사내 그룹명을 .env 로 바꾸면

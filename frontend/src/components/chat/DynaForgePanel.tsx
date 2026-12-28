@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { dispatchUpload, type StagedFile } from '../../api/upload.api';
 
 /** 파일 본문을 챗으로 나르지 않는다. LS-DYNA 덱은 수십 MB 가 흔해 프롬프트에 못 싣는다 —
- *  서버가 스테이징한 **호스트 경로**를 넘기고 DynaForge 가 직접 읽는다(StepForge 와 같은 방식). */
+ *  서버가 스테이징한 파일의 본문을 게이트웨이를 거쳐 DynaForge 세션으로 흘려 보낸다. */
 export function DynaForgePanel({ staged, onClose }: { staged: StagedFile; onClose: () => void }) {
   const [name, setName] = useState(staged.filename.replace(/\.[^.]+$/, ''));
   const [busy, setBusy] = useState(false);
