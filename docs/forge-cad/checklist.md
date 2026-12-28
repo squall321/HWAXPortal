@@ -14,7 +14,7 @@
 - [x] InterconnectForge가 묶음과 덱의 기록을 지음(12-28, 가지 `cad-view`, 게시 전). 사람 자격 길도 이음. 남은 것은 StepForge로 보내기와 보기 화면의 얇은 층
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표. 남은 곳은 PackageForge
   - [x] BatteryForge(12-28) — 가지 `set-detail`에서 시작. 좁은 테라스는 고침(`577cc5c`)
-  - [x] DropForge(12-28) — `feat/deck-view`에서 시작
+  - [x] DropForge(12-28) — `feat/deck-view`에서 시작. 부른 사람의 자격으로 DynaForge의 덱 받기, 규격 0.3.6까지 됨(게시 전). 남은 것은 설치 예행과 화면 확인
   - [x] PCBForge(12-28)
   - [x] MagneticsForge(12-28) — 가지 `setdetail`에서 시작. 중계 붙이기와 묶음을 파일로 내는 데까지 됨(게시 전). 남은 것은 전체 시험, 화면 확인, 문서
   - [x] ThermalForge(12-28) — 가지 `next`에서 시작
@@ -31,6 +31,8 @@
 - [ ] 앱이 새 길로 바꾼 뒤 로그인한 사람으로 한 번 끝까지 해 본다
 - [ ] 시범 둘의 시험 결과를 받아 적는다
 - [ ] 운영 안내(앱이 게시될 때)
+- [ ] DropForge의 새 판이 게시되면 — ① `he-team.json`의 DropForge 선택 칸(`dropforge_dynaforge_take`)을 지운다. 새 판에서는 세 도구가 없어진다. 선택 칸이라 도구가 없으면 저절로 빠지므로 어느 쪽을 먼저 받아도 운영자는 그대로다 ② 안내에 `DROPFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 `DROPFORGE_DYNAFORGE_TOKEN`은 지운다고 쓴다
+- [ ] InterconnectForge의 새 판이 게시되면 — 새 도구 `interconnectforge_detail`(만들기)을 운영자의 선택 칸에 넣는다
 - [ ] ThermalForge가 게시되면 받은 편지함 `2026-12-28.md` 6절(굽은 STEP의 두께)에 고친 판을 적는다. 고침은 로컬 가지 `next`의 `dbecfc3`(12-28, 전체 시험 전, 게시 전)
 
 ## 사용자에게 받을 것
