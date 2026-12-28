@@ -10,3 +10,6 @@
 - **FC-8 x_t와 dwg.** StepForge와 부품 앱이 쓰는 공개 CAD 커널은 igs를 읽는다. x_t(Parasolid)와 dwg는 따로 산 변환기가 있어야 하는 것으로 안다. 앱마다 붙이지 않고 한 곳에서 바꾸는 쪽을 먼저 보라고 전했다. 실제로 되는지는 InterconnectForge와 StepForge가 확인한다.
 - **FC-9 DropForge의 2 GB.** 요청서는 운영본에서만 고친 값이라 했지만, 원본 저장소에도 들어 있다(`4094aaa`).
 - **FC-10 지시서는 공개 리포 밖에.** 원문에 과제와 제품 이름이 있다. 이 폴더에는 이름 없이 규격과 계획만 둔다.
+- **FC-11 지은 조립품은 덮어쓰지 않는다(12-28, 총괄 창의 지적).** LayoutForge는 가져온 과제의 원본 지문이 바뀌면 내보내기를 막는다. 구성 과제 하나를 켜고 끌 때마다 다시 지으면 그 과제를 가져간 배치가 매번 막힌다. 구성은 하나를 이어 쓰고, 지은 과제는 고른 것마다 하나로 두어 바뀌지 않게 했다. 배치 앱은 원본을 읽는다.
+- **FC-12 못 잰 겹침을 적는다(12-28, 총괄 창의 지적).** LayoutForge의 `precision.py`는 겹친 것은 알지만 부피를 못 구하는 쌍이 있다. 0이나 빈칸으로 두면 겹침이 없는 것처럼 읽히므로 `null`과 까닭, `not_checked`를 두었다.
+- **FC-13 쓸 만한 재료(12-28, 총괄 창이 알려 줌, 가지와 파일이 있는 것은 확인).** StepForge `codex/step-geometry-1228`의 부품 형상 API, LayoutForge의 `precision.py`와 `cad_kernel.py`(간섭, 접촉, 간격), `web/cad-viewer.mjs`와 HousingForge `web/step-review.js`(단면 보기), PCBForge `codex/layout-placement-1228`(부품 자리 편집). 쓸지는 그 앱의 창이 정한다.
