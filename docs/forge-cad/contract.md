@@ -1,6 +1,6 @@
 # 부품 앱의 상세를 세트 모델에 켜고 끄기 — 계약
 
-판 **0.3.4 초안**(2026-12-28. 0.3의 4절에 칸 하나, 3절에 `embossed`를 더하고 8절을 정했다). 부품 앱 일곱, StepForge, DynaForge가 주고받는 꼴의 정본이다. 덱 쪽(3절 `decks`, 7절)은 DynaForge의 답으로, 묶음의 받는 조건과 세트 쪽(3.1절, 4절 ~ 6절)은 StepForge의 답으로 정했다. 부품 앱은 3절과 3.1절만 맞추면 된다. 칸을 더하면 0.x, 뜻을 바꾸면 모두에게 먼저 알린다.
+판 **0.3.5 초안**(2026-12-28. 0.3의 4절에 칸 하나, 3절에 `embossed`와 `thickness_state`를 더하고 8절을 정했다). 부품 앱 일곱, StepForge, DynaForge가 주고받는 꼴의 정본이다. 덱 쪽(3절 `decks`, 7절)은 DynaForge의 답으로, 묶음의 받는 조건과 세트 쪽(3.1절, 4절 ~ 6절)은 StepForge의 답으로 정했다. 부품 앱은 3절과 3.1절만 맞추면 된다. 칸을 더하면 0.x, 뜻을 바꾸면 모두에게 먼저 알린다.
 
 **0.1에서 고친 것**(앱 창의 답을 받아)
 
@@ -31,6 +31,7 @@
 | 7절 | 덱을 다시 쓸지 보는 열쇠, `moved`인 자리, `config`의 `id`와 `choice_key` |
 | 3절(0.3.2) | `formed.how`에 `embossed`. 판 가운데의 닫힌 자리만 솟거나 꺼진 모양 |
 | 3절(0.3.4) | 세트에 따로 있을 수 있는 부품은 `bodies`로 내고 처음 값을 끔으로 둔다(InterconnectForge) |
+| 3절(0.3.5) | `thickness_state`. 두께가 부풀기 전의 것인지(BatteryForge). 없어도 된다 |
 | 8절(0.3.3) | StepForge에는 볼 사람 기능을 두지 않는다. 볼 사람을 정한 항목의 상세도 보낸다 |
 
 ## 1. 무엇을 하려는 것인가
@@ -69,6 +70,7 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
   "slot": {"at": "<과제 id>", "part": "<path>", "taken_as": "…", "placement": [16개]},
   "state": "installed",
   "formed": {"how": ["bent"], "shape": true, "stress": false},   // how: bent | stepped | embossed | pressed | curved. 여럿을 함께 적는다. 빈 목록은 펴 놓은 모양과 같다는 뜻
+  "thickness_state": null,           // assembled(조립할 때의 두께) | end_of_life(다 쓴 뒤의 부푼 두께) | null(해당 없음이거나 모름)
   "frame": "world", "units": "mm",   // world(세트 좌표) | own(부품 앱의 좌표)
   "step": {"file": "detail.step", "sha256": "…"},
   "groups": [
@@ -93,6 +95,7 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
 - `slot`은 StepForge가 부품을 줄 때의 `origin`에서 옮긴다. 파일로 올린 부품처럼 자리를 모르면 `null`로 보낸다. 이때 `frame`은 `own`이다. StepForge에서 사람이 자리를 고르고 놓인 모양을 확인해야 켤 수 있다.
 - `placement`와 사람이 정한 자리는 **옮김과 돌림만** 담는다. 거울로 뒤집힌 것(행렬식이 음수)은 거절한다. 보드가 뒤집혀 있으면 돌려서 맞춘다.
 - `formed`는 굽힘, 누름, 휨을 두 번 세지 않게 하는 칸이다. `shape`는 `detail.step`의 모양에, `stress`는 덱의 초기응력에 들어 있다는 뜻이다. 둘 다 `false`이면 넣지 않은 것이고 `dropped`에도 적는다.
+- `thickness_state`는 배터리처럼 쓰는 동안 두께가 달라지는 부품만 적는다. StepForge는 겹침을 보일 때 「조립할 때의 두께로 본 겹침」처럼 함께 말한다. 다른 부품은 칸을 빼도 된다.
 - **`embossed`는 판 가운데의 닫힌 자리만 솟거나 꺼진 모양이다**(자석 시트, 베이퍼챔버). 판을 가로지르는 `stepped`와 다르다. `shape` 묶음으로 내고, 끄면 그 자리가 평평한 모양을 다시 낸다. 판의 두 면이 함께 움직인 것만 여기에 든다. 한 면만 깎이거나 두꺼워진 것은 두께가 달라진 것이라 층의 외곽으로 다룬다. 벽에서 얇아진 두께를 넣지 못하면 `assumptions`에 적는다. 층이 여럿이면 모든 층이 함께 움직인다.
 - `groups[].kind`가 켜고 끄는 법을 정한다.
   - `base` — 바탕 모양. 자리를 켜면 늘 들어간다.
