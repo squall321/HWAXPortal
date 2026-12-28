@@ -10,8 +10,8 @@
 ## 받을 답
 - [x] StepForge(12-28) — 계약 0.3의 칸, 자리 하나를 몸체 여럿으로 바꾸는 방법 확인. 가지 `feat-d742-setdetail`에서 시작
 - [x] DynaForge(12-28) — 덱 쪽 칸과 기록. 다 지었다(가지 `setdeck-1228`의 `31e66e8a`, 게시 전). 앞서 승인을 기다리던 `0d777064`의 고침도 들어 있다
-- [x] InterconnectForge(12-28) — 함께 쓸 CAD 보기 화면이 나옴(가지 `cad-view`, 지금 가져갈 커밋은 `516a3e4`, 게시 전). 같은 파일을 복사해 쓴다. igs 읽기도 넣음
-- [x] InterconnectForge가 묶음과 덱의 기록을 지음(12-28, 가지 `cad-view`, 게시 전). 사람 자격 길도 이음. 남은 것은 StepForge로 보내기와 보기 화면의 얇은 층
+- [x] InterconnectForge(12-28) — 함께 쓸 CAD 보기 화면이 나옴(가지 `cad-view`, 지금 가져갈 커밋은 `0b74091`, 게시 전). 같은 파일을 복사해 쓴다. igs 읽기도 넣음
+- [x] InterconnectForge가 이번 몫을 다 지음(12-28, 가지 `cad-view`의 `76934fd`, 게시 전). 사용자의 게시 승인을 기다린다. 남은 것은 StepForge로 보내는 단추 하나이고 받는 주소가 생기면 붙인다
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표. 남은 곳은 PackageForge
   - [x] BatteryForge(12-28) — 가지 `set-detail`에서 시작. 좁은 테라스는 고침(`577cc5c`)
   - [x] DropForge(12-28) — `feat/deck-view`에서 시작. 부른 사람의 자격으로 DynaForge의 덱 받기, 규격 0.3.6까지 됨(게시 전). 남은 것은 설치 예행과 화면 확인
@@ -35,7 +35,8 @@
 - [ ] 시범 둘의 시험 결과를 받아 적는다
 - [ ] 운영 안내(앱이 게시될 때)
 - [ ] DropForge의 새 판이 게시되면 — ① `he-team.json`의 DropForge 선택 칸(`dropforge_dynaforge_take`)을 지운다. 새 판에서는 세 도구가 없어진다. 선택 칸이라 도구가 없으면 저절로 빠지므로 어느 쪽을 먼저 받아도 운영자는 그대로다 ② 안내에 `DROPFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 `DROPFORGE_DYNAFORGE_TOKEN`은 지운다고 쓴다
-- [ ] InterconnectForge의 새 판이 게시되면 — 새 도구 `interconnectforge_detail`(만들기)을 운영자의 선택 칸에 넣는다
+- [x] InterconnectForge의 새 도구 `interconnectforge_detail`(만들기)을 운영자의 선택 칸에 넣음(12-28). 도구가 없는 판에서는 저절로 빠져 게시와 차례가 엮이지 않는다
+- [ ] InterconnectForge의 새 판이 게시되면 — 안내에 쓴다. ① `.env`는 고치지 않아도 전처럼 된다. 부른 사람의 자격으로 잇게 하려면 `INTERCONNECTFORGE_STEPFORGE_URL`과 `INTERCONNECTFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 토큰 둘을 비운다 ② 각지게 솟은 자리가 있는 FPCB는 STEP을 한 번 다시 넣는다. 앞 판이 그 자리를 말없이 구멍으로 읽었다 ③ 되돌릴 판은 `c39f702`
 - [ ] PCBForge의 새 판이 게시되면 — ① 새 도구 `pcbforge_set_bundle`(만들기)을 운영자의 선택 칸에 넣는다 ② 안내에 앱의 `.env`에 `PCBFORGE_STEPFORGE_URL`을 포털 중계 주소로 적는다고 쓴다. 비우면 단추가 보이지 않는다
 - [ ] MagneticsForge의 새 판이 게시되면 — 안내에 앱의 `.env`에 `MAGNETICSFORGE_STEPFORGE_URL`을 포털 중계 주소로 적는다고 쓰고, 앞 판(`ec489b2`)이 지름 40 µm보다 작은 점이 든 ODB++ 기판을 거절하던 것이 고쳐졌다고 적는다. 운영자 정의는 고칠 것이 없다
 - [ ] ThermalForge가 게시되면 받은 편지함 `2026-12-28.md` 6절(굽은 STEP의 두께)에 고친 판을 적는다. 고침은 로컬 가지 `next`의 `dbecfc3`(12-28, 전체 시험 전, 게시 전)

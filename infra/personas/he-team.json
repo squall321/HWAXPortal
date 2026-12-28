@@ -235,6 +235,12 @@
           "needs_tool": "interconnectforge_measure",
           "can": ["시험값 — interconnectforge_measure 로 시험에서 잰 값(되펴진 각도 · 굽힘 수명 · 임피던스 · 이탈력)을 그 개정 곁에 적고 계산값과의 차이를 본다. 사용자가 준 값만 적고 모르는 조건은 비운다."],
           "writes": ["interconnectforge_measure"]
+        },
+        {
+          "app": "interconnectforge",
+          "needs_tool": "interconnectforge_detail",
+          "can": ["세트에 넣을 상세 — interconnectforge_detail 로 과제 적용의 굽힌 FPCB 를 보강판 · 테이프 · 커넥터로 나눈 묶음(setdetail/1)을 만든다. 세트에 넣을지는 StepForge 에서 사람이 고른다. 커넥터는 세트에 따로 있을 수 있어 꺼진 채로 나온다."],
+          "writes": ["interconnectforge_detail"]
         }
       ],
       "samples": [
