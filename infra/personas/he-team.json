@@ -910,9 +910,9 @@
         "낙하 높이 칸은 단위가 없다 — 시험 조건은 cm 다. mm 로 읽지 않는다(예: 152 는 152 cm)."
       ],
       "tool_map": true,
-      "todo": "cae00 /tools-map 으로 조회 도구 이름을 확인해 key_tools 를 필수 칸으로 옮기고 작업 순서(찾기 · 견주기)를 보강한다. 12-26 — 올리기 도구 넷(arp_upload_*)이 없어져 걷었다(파일은 사람이 ARP 웹 화면에서 올린다). 리포트를 만드는 make_* 일곱은 이름을 받는 대로 writes 에 넣는다 — 그때까지 운영 박스의 덧씌우기가 든다(docs/request-1226 R26-6). 10-30 — 쓰기 · 확인 목록(10-30 cae00 /tools-map 대조)과 낙하 높이 단위 함정은 채웠다. 조회 둘(search_data · compare_items)은 10-29 QA 가 적은 이름이라 그 도구가 게이트웨이에 있을 때만 잇는다(optional) — 이름이 틀려도 동기화가 멈추지 않고 미리보기에 '· 일부' 로 찍힌다. ARP 가 낙하 높이에 단위를 실으면(AR-9) 그 함정 줄을 걷는다.",
+      "todo": "cae00 /tools-map 으로 조회 도구 이름을 확인해 key_tools 를 필수 칸으로 옮기고 작업 순서(찾기 · 견주기)를 보강한다. 12-26 — 올리기 도구 넷(arp_upload_*)이 없어져 걷었다(파일은 사람이 ARP 웹 화면에서 올린다). 리포트를 만드는 make_* 일곱은 운영 박스가 준 이름으로 writes 에 넣었다(12-28). 10-30 — 쓰기 · 확인 목록(10-30 cae00 /tools-map 대조)과 낙하 높이 단위 함정은 채웠다. 조회 둘(search_data · compare_items)은 10-29 QA 가 적은 이름이라 그 도구가 게이트웨이에 있을 때만 잇는다(optional) — 이름이 틀려도 동기화가 멈추지 않고 미리보기에 '· 일부' 로 찍힌다. ARP 가 낙하 높이에 단위를 실으면(AR-9) 그 함정 줄을 걷는다.",
       "key_tools": [],
-      "writes": ["ai_score_submit"],
+      "writes": ["ai_score_submit", "make_battery_press_report", "make_injection_compare_report", "make_injection_graph", "make_injection_single_report", "make_injection_video", "make_integrated_report", "make_report"],
       "confirm": ["arp_simflow_import", "arp_tarantula_import"],
       "samples": [
         "ARP 에 있는 최근 낙하 해석 데이터 찾아줘",
@@ -1044,7 +1044,7 @@
         {"app": "rootdesigndatahub", "needs_tool": "data_rule_save", "confirm": ["rootdesigndatahub_data_rule_save"]},
         {"app": "rootdesigndatahub", "needs_tool": "object_action_run", "confirm": ["rootdesigndatahub_object_action_run"]},
         {"app": "rootdesigndatahub", "needs_tool": "ontology_propose", "writes": ["rootdesigndatahub_ontology_propose"]},
-        {"app": "rootdesigndatahub", "needs_tool": "document_write", "writes": ["rootdesigndatahub_document_write"]},
+        {"app": "rootdesigndatahub", "needs_tool": "document_write", "confirm": ["rootdesigndatahub_document_write"]},
         {"app": "rootdesigndatahub", "needs_tool": "metric_analysis_save", "writes": ["rootdesigndatahub_metric_analysis_save"]},
         {"app": "rootdesigndatahub", "needs_tool": "auto_submit", "writes": ["rootdesigndatahub_auto_submit"]}
       ]

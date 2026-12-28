@@ -90,6 +90,8 @@ FAKE_MAP = {
         "ai_score_submit": "arp",
         "arp_simflow_import": "arp",
         "arp_tarantula_import": "arp",
+        **dict.fromkeys(("make_battery_press_report", "make_injection_compare_report", "make_injection_graph", "make_injection_single_report",
+                         "make_injection_video", "make_integrated_report", "make_report"), "arp"),
     },
     "areas": {"predict_sed": "calc", "arp_search": "knowledge"},
     "area_meta": [
@@ -553,8 +555,9 @@ _SP0472_WRITES = frozenset({
     "metric_alert_save", "metric_recompute", "insight_manage", "filestore_gc", "export_start", "attachment_upload_prepare",
     "slide_create", "slide_update"})
 # 0.4.128(12-23)까지 더해진 쓰기 아홉(12-26 요청 — docs/request-1226 R26-5). 정의 · 객체를 통째로 옮기거나 이 설치의 모두에게 걸리는 것은 confirm 이다.
-_SP04128_CONFIRM = frozenset({"ontology_rename", "ontology_move", "call_example_save", "data_rule_save", "object_action_run"})
-_SP04128_WRITES = frozenset({"ontology_propose", "document_write", "metric_analysis_save", "auto_submit"})
+_SP04128_CONFIRM = frozenset({"ontology_rename", "ontology_move", "call_example_save", "data_rule_save", "object_action_run",
+                              "document_write"})     # 12-28 — 운영 박스가 확인으로 둔 것을 정본으로(docs/request-1226 R26-12)
+_SP04128_WRITES = frozenset({"ontology_propose", "metric_analysis_save", "auto_submit"})
 _SP_CONFIRM, _SP_WRITES = _SP0472_CONFIRM | _SP04128_CONFIRM, _SP0472_WRITES | _SP04128_WRITES
 
 
@@ -598,10 +601,12 @@ def test_HP20_코어_온톨로지_운영자는_정본_허브를_몰고_붙은_�
 # 10-30 cae00 /tools-map 과 대조한 목록 밖 도구다. 잡 · 쓰기는 writes(요청했을 때만 부른다), 지우기 · 권한 · 되돌리기 어려운 것은
 # confirm(무엇이 바뀌는지 말하고 확인 뒤). 지금은 프롬프트의 두 줄이 되고, 에이전트서버의 확인 관문(HA-29)이 들어가면 그 관문도 이 두
 # 목록을 읽는다 — 빠지면 안내도 관문도 그 도구를 비켜 간다(DW-03 은 확인 없이 잡을 걸었다).
+_ARP_MAKE = {"make_battery_press_report", "make_injection_compare_report", "make_injection_graph", "make_injection_single_report",
+             "make_injection_video", "make_integrated_report", "make_report"}     # 12-27 — 운영 박스가 준 이름
 _HP53 = {
     "he-cad-odbhub": ({"run_checklist", "run_analysis", "run_compare", "run_curvature", "create_modified_odb",
                        "import_modified_odb"}, set()),
-    "he-data-arp": ({"ai_score_submit"}, {"arp_simflow_import", "arp_tarantula_import"}),     # 12-26 — 올리기 넷이 없어졌다
+    "he-data-arp": ({"ai_score_submit"} | _ARP_MAKE, {"arp_simflow_import", "arp_tarantula_import"}),     # 12-26 — 올리기 넷이 없어졌다
     "he-data-coreontology": ({"rootdesigndatahub_object_create", "rootdesigndatahub_object_update"},
                              {"rootdesigndatahub_objects_delete", "rootdesigndatahub_object_merge",
                               "rootdesigndatahub_datasource_sync", "rootdesigndatahub_bundle_import",
@@ -650,7 +655,7 @@ def test_HP53_ARP_조회_도구_이름이_다른_박스에서도_동기화가_�
     이름 하나만 틀려도 그 박스 동기화가 운영자 전부를 멈춘다(context-notes C-8 과 같은 까닭) — 그 도구가 있을 때만 잇고 없으면 '· 일부' 로."""
     sync = _sync()
     one = _one("he-data-arp")
-    up = {"ai_score_submit", "arp_simflow_import", "arp_tarantula_import"}
+    up = {"ai_score_submit", "arp_simflow_import", "arp_tarantula_import"} | _ARP_MAKE
     both = ["arp_search_data", "arp_compare_items"]
     for reads, want in (({"search_data", "compare_items"}, both),
                         ({"arp_search_data", "arp_compare_items"}, both),   # 앱이 접두를 붙여 낸다
