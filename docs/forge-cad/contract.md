@@ -1,6 +1,6 @@
 # 부품 앱의 상세를 세트 모델에 켜고 끄기 — 계약
 
-판 **0.2 초안**(2026-12-28). 부품 앱 일곱, StepForge, DynaForge가 주고받는 꼴의 정본이다. 덱 쪽(3절 `decks`, 7절)은 DynaForge의 답을 받아 정했다. 세트 쪽(4절 ~ 6절)은 StepForge가 확정하면 0.3으로 고친다. 칸을 더하면 0.x, 뜻을 바꾸면 모두에게 먼저 알린다.
+판 **0.2.1 초안**(2026-12-28. 0.2의 7.1절을 DynaForge가 다시 본 대로 고쳤다). 부품 앱 일곱, StepForge, DynaForge가 주고받는 꼴의 정본이다. 덱 쪽(3절 `decks`, 7절)은 DynaForge의 답을 받아 정했다. 세트 쪽(4절 ~ 6절)은 StepForge가 확정하면 0.3으로 고친다. 칸을 더하면 0.x, 뜻을 바꾸면 모두에게 먼저 알린다.
 
 **0.1에서 고친 것**(앱 창의 답을 받아)
 
@@ -14,7 +14,9 @@
 | 3절 | 몸체의 번호는 `body_uid`. 억지끼움 계약의 `part_uid`는 부품 하나의 번호라 뜻이 다르다 | DynaForge |
 | 3절 | `deck` 하나를 수준마다 한 줄인 `decks`로 | DynaForge |
 | 4절 | `deck_sha256`, `slots[].deck_pids`. 자리에서 덱의 파트로 가는 길 | DynaForge |
+| 4절 | `slots[].detail.placement`. 사람이 StepForge에서 정한 자리 | DynaForge |
 | 7절 | 끈 자리의 카드가 그대로라는 말의 범위, 덱의 기록 `setdeck/1` | DynaForge, DropForge |
+| 7.1절(0.2.1) | 칸 이름은 `pids_out` · `pids_in` · `mass_delta_g`. 접촉과 세트는 번호, 제목, 카드 이름으로. `cad_only`의 까닭, `refit`, `later`를 더했다. 기록은 파일로만 보내고 `derived_from`에는 넣지 않는다 | DynaForge |
 
 ## 1. 무엇을 하려는 것인가
 
@@ -98,7 +100,8 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
   "slots": [
     {"slot": "<path>", "deck_pids": [12], "use": "original"},
     {"slot": "<path>", "deck_pids": [40], "use": "detail",
-     "detail": {"app": "interconnect_forge", "item": "…", "version": 3, "sha256": "…", "groups": ["outline", "stiffener"]},
+     "detail": {"app": "interconnect_forge", "item": "…", "version": 3, "sha256": "…", "groups": ["outline", "stiffener"],
+                "placement": null},   // 묶음의 frame이 own이면 사람이 정한 자리(16개). world면 null
      "status": "ok"}                  // ok | refit(다시 맞춰야 함) | newer(부품 앱에 새 판이 있음)
   ],
   "built": {"project": "<지은 과제 id>", "shape_key": "…"}
@@ -158,7 +161,7 @@ StepForge의 `part-history` 판정을 자리마다 쓴다.
 - DynaForge는 `setconfig/1`을 받아 **늘 원본 덱에서** 켠 자리만 다시 짓는다. 자리는 `path` 순서로 넣는다. 같은 구성이면 같은 덱이 나온다.
 - 모두 끄면 원본 덱 파일을 그대로 준다.
 - 끈 자리의 부품, 요소, 절점, 재질, 섹션은 한 글자도 바뀌지 않는다. 접촉이나 파트 세트처럼 여러 부품을 함께 적은 카드는 켠 부품의 번호만 바뀌고, 바뀐 줄을 모두 기록한다. 켤 부품이 인클루드 안에 있으면 한 파일로 펼친 덱이 나온다.
-- 구성의 `groups`와 조각의 `groups`가 다르면 넣지 않고 알린다. DynaForge가 조각에서 몸체를 골라 빼지는 않는다. 조각 안의 접촉이 끊기기 때문이다. 부품 앱이 그 고름의 조각을 다시 낸다.
+- 구성의 `groups`와 조각의 `groups`가 다르면 원래 메시로 두고 까닭을 적는다. DynaForge가 조각에서 몸체를 골라 빼지는 않는다. 조각 안의 접촉이 끊기기 때문이다. 부품 앱이 그 고름의 조각을 다시 낸다.
 - 조각이 없는 상세를 켜면 원래 메시로 두고 「CAD에만 들어감」이라고 알린다. `refit`인 자리도 원래 메시로 두고 「다시 맞춰야 함」이라고 적는다. `newer`는 구성에 적힌 판을 쓴다.
 - 이웃과 절점을 나눠 쓰는 자리처럼 이음을 옮길 수 없으면 덱을 만들지 않고 그 자리와 까닭을 보인다. 덱에서 두 자리가 파트 번호 하나를 나눠 쓰면 한 자리만 켤 수 없으므로 같은 방식으로 거절한다.
 - CAD와 덱의 고름이 다르면 두 화면에 모두 표시한다.
@@ -166,30 +169,37 @@ StepForge의 `part-history` 판정을 자리마다 쓴다.
 
 ### 7.1 덱의 기록 — `setdeck/1`
 
-켠 덱 옆에 `<덱 이름>.setdeck.json`으로 둔다. 세션의 파일 목록에도 나오고 내려받은 묶음에도 들어간다. 덱을 파일로만 받는 DropForge도 이것을 읽는다. 만든 시각은 넣지 않는다.
+켠 덱 옆에 둔다. `phone_on.k`면 `phone_on.setdeck.json`이다. 세션의 입력 파일로 올라가 파일 목록에 나오고, 내려받은 묶음에도 들어간다. 덱을 파일로만 받는 DropForge도 이것을 읽는다. 만든 시각은 넣지 않는다.
 
 ```jsonc
 {
   "schema": "setdeck/1",
   "made_by": {"app": "dynaforge", "commit": "…"},
-  "base": {"files": [{"file": "…", "sha256": "…"}]},     // 끈 덱(원본). 첫 줄이 주 덱, 나머지는 *INCLUDE로 부르는 파일
+  "base": {"files": [{"file": "…", "sha256": "…"}]},     // 끈 덱(원본)
   "deck": {"files": [{"file": "…", "sha256": "…"}]},     // 이 기록이 말하는 켠 덱
   "config": {"project": "…", "revision": "R2", "name": "…"},   // 부품 앱이 직접 바꾼 덱이면 null
   "slots": [
-    {"slot": "<path>", "state": "detail",               // detail | original | cad_only | refit
-     "app": "…", "item": "…", "version": 3, "level": "full", "groups": ["…"], "cad_only_groups": ["…"],
-     "removed_pids": [40],
-     "new_parts": [{"pid": 42, "body": "…", "body_uid": "…"}],
-     "contacts": [11], "sets": [50], "mass_before": 0.0, "mass_after": 0.0}   // 무게는 덱의 단위
-  ]
+    {"slot": "<path>", "app": "…", "item": "…", "version": 3, "level": "full", "groups": ["…"],
+     "deck_sha256": "…",                                          // 넣은 조각의 지문
+     "pids_out": [{"pid": 40, "name": "…"}],                      // 원본에서 빠진 부품
+     "pids_in": [{"pid": 42, "name": "…", "body": "…", "body_uid": "…"}],
+     "contacts": [{"id": 11, "title": "…", "keyword": "*CONTACT_…"}],
+     "sets": [{"id": 50, "title": "…", "keyword": "*SET_PART_…"}],
+     "mass_delta_g": 0.12}
+  ],
+  "cad_only": [{"slot": "<path>", "groups": ["…"], "why": "…"}],  // CAD에만 들어간 자리. 덱은 원래 메시다
+  "refit": ["<path>"],                                             // 다시 맞춰야 해서 CAD와 덱 모두 원래 모양인 자리
+  "later": [{"tool": "pressmap", "commit": "…", "from_sha256": "…"}]   // 켠 뒤에 덱을 더 고친 도구. 차례대로
 }
 ```
 
-- 모두 끈 덱은 원본 그대로라 기록이 없다. 켠 덱과 끈 덱의 짝은 `base`의 지문으로 찾는다. 파일 이름으로 찾지 않는다.
+- `files`의 첫 줄이 주 덱이고, 나머지는 `*INCLUDE`로 부르는 파일을 상대 경로의 글자 순서로 적는다. 두 쪽의 파일 수는 다를 수 있다. 부르는 파일이 하나라도 없으면 켠 덱을 만들지 않는다.
+- 모두 끈 덱은 원본 그대로라 기록이 없다. 끈 덱을 뒤에 고쳤으면 `slots`를 비운 기록을 둔다. 켠 덱과 같은 일을 한 짝을 찾기 위해서다. 짝은 `base`의 지문과 `later`의 도구로 찾는다. 파일 이름으로 찾지 않는다.
 - **새 파트의 번호는 구성마다 달라진다.** 구성끼리, 덱끼리 견줄 때의 열쇠는 파트 번호가 아니라 자리와 몸체 이름이다.
-- 켠 덱을 더 고치는 도구(초기응력, 물성 바꾸기)는 기록을 이어받아 `deck`의 지문을 새로 적는다. 지문이 맞지 않는 기록은 「기록과 덱이 다름」이고, 읽는 쪽은 그 내용을 쓰지 않는다.
-- 모르는 값은 `null`이다.
-- InterconnectForge와 BatteryForge의 「폰 덱에 넣기」는 그대로 쓴다. DynaForge로 보낼 때 적는 출처(`derived_from`)에 같은 `slots`를 더한다. **DynaForge가 먼저 게시된 뒤에 넣는다.** 지금의 DynaForge는 모르는 칸을 거절하고, 그러면 두 앱은 출처를 통째로 빼고 보내 원본과의 이음까지 잃는다.
+- 켠 덱을 더 고친 도구는 `pids_in`의 부품이 번호와 이름까지 모두 남아 있을 때만 기록을 이어받는다. 이때 `deck`의 지문을 새로 적고 `later`에 한 줄을 더한다. 하나라도 없으면 잇지 않고 그렇게 알린다.
+- 지문이 맞지 않는 기록은 「기록과 덱이 다름」이고, 읽는 쪽은 그 내용을 쓰지 않는다.
+- 모르는 값은 `null`이다. 번호도 제목도 없는 접촉은 `keyword`만 남는다. 단위나 밀도를 모르면 `mass_delta_g`가 `null`이다.
+- InterconnectForge와 BatteryForge의 「폰 덱에 넣기」는 그대로 쓴다. DynaForge로 보낼 때 새 세션에 이 기록을 **파일로 함께** 올린다. 지금 게시된 DynaForge도 받는다. **출처 칸(`derived_from`)에는 새 칸을 넣지 않는다.** 지금의 DynaForge는 모르는 칸을 거절하고, 그러면 두 앱은 출처를 통째로 빼고 보내 원본과의 이음까지 잃는다.
 
 ## 8. 누가 볼 수 있나
 
