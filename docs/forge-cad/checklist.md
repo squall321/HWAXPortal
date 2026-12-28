@@ -10,13 +10,13 @@
 ## 받을 답
 - [x] StepForge(12-28) — 계약 0.3의 칸, 자리 하나를 몸체 여럿으로 바꾸는 방법 확인. 가지 `feat-d742-setdetail`에서 시작
 - [x] DynaForge(12-28) — 덱 쪽 칸과 기록. 다 지었다(가지 `setdeck-1228`의 `31e66e8a`, 게시 전). 앞서 승인을 기다리던 `0d777064`의 고침도 들어 있다
-- [x] InterconnectForge(12-28) — 함께 쓸 CAD 보기 화면이 나옴(가지 `cad-view`의 `5a02b4d`, 게시 전). 같은 파일을 복사해 쓴다. igs 읽기도 넣음
+- [x] InterconnectForge(12-28) — 함께 쓸 CAD 보기 화면이 나옴(가지 `cad-view`, 지금 가져갈 커밋은 `516a3e4`, 게시 전). 같은 파일을 복사해 쓴다. igs 읽기도 넣음
 - [x] InterconnectForge가 묶음과 덱의 기록을 지음(12-28, 가지 `cad-view`, 게시 전). 사람 자격 길도 이음. 남은 것은 StepForge로 보내기와 보기 화면의 얇은 층
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표. 남은 곳은 PackageForge
   - [x] BatteryForge(12-28) — 가지 `set-detail`에서 시작. 좁은 테라스는 고침(`577cc5c`)
   - [x] DropForge(12-28) — `feat/deck-view`에서 시작. 부른 사람의 자격으로 DynaForge의 덱 받기, 규격 0.3.6까지 됨(게시 전). 남은 것은 설치 예행과 화면 확인
   - [x] PCBForge(12-28) — 세트에 넣을 묶음까지 지음(가지 `set-detail`, 게시 전). 쌓은 보드의 틈과 두 버전을 견준 그림을 이어서 짓는다
-  - [x] MagneticsForge(12-28) — 가지 `setdetail`에서 시작. 중계 붙이기와 묶음을 파일로 내는 데까지 됨(게시 전). 남은 것은 전체 시험, 화면 확인, 문서
+  - [x] MagneticsForge(12-28) — 다 지었다(가지 `setdetail`의 `f4c54c4`, 게시 전). 사용자의 게시 승인을 기다린다. 도구는 21개 그대로다
   - [x] ThermalForge(12-28) — 가지 `next`에서 시작
 
 ## 포털이 할 일
@@ -37,6 +37,7 @@
 - [ ] DropForge의 새 판이 게시되면 — ① `he-team.json`의 DropForge 선택 칸(`dropforge_dynaforge_take`)을 지운다. 새 판에서는 세 도구가 없어진다. 선택 칸이라 도구가 없으면 저절로 빠지므로 어느 쪽을 먼저 받아도 운영자는 그대로다 ② 안내에 `DROPFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 `DROPFORGE_DYNAFORGE_TOKEN`은 지운다고 쓴다
 - [ ] InterconnectForge의 새 판이 게시되면 — 새 도구 `interconnectforge_detail`(만들기)을 운영자의 선택 칸에 넣는다
 - [ ] PCBForge의 새 판이 게시되면 — ① 새 도구 `pcbforge_set_bundle`(만들기)을 운영자의 선택 칸에 넣는다 ② 안내에 앱의 `.env`에 `PCBFORGE_STEPFORGE_URL`을 포털 중계 주소로 적는다고 쓴다. 비우면 단추가 보이지 않는다
+- [ ] MagneticsForge의 새 판이 게시되면 — 안내에 앱의 `.env`에 `MAGNETICSFORGE_STEPFORGE_URL`을 포털 중계 주소로 적는다고 쓰고, 앞 판(`ec489b2`)이 지름 40 µm보다 작은 점이 든 ODB++ 기판을 거절하던 것이 고쳐졌다고 적는다. 운영자 정의는 고칠 것이 없다
 - [ ] ThermalForge가 게시되면 받은 편지함 `2026-12-28.md` 6절(굽은 STEP의 두께)에 고친 판을 적는다. 고침은 로컬 가지 `next`의 `dbecfc3`(12-28, 전체 시험 전, 게시 전)
 
 ## 사용자에게 받을 것
