@@ -18,7 +18,8 @@
   - [x] ThermalForge(12-28) — 가지 `next`에서 시작
 
 ## 포털이 할 일
-- [ ] 부른 사람의 자격으로 StepForge를 읽고 쓰는 길을 정한다(PLAN 4절)
+- [x] 부른 사람의 자격으로 부르는 길의 설계안(`person-credential.md`)
+- [ ] 포털 요청서(12-28)와 맞춰 보고 짓는다
 - [ ] `forge_step_to_step_forge`에 새 과제 대신 자리에 등록하는 인자를 더한다(StepForge의 등록 기능 뒤)
 - [x] 계약을 0.2로 고친다(앱 창 다섯의 답)
 - [ ] 계약을 0.3으로 고친다(StepForge의 답)

@@ -53,7 +53,7 @@
 - 부품 앱 셋(InterconnectForge, BatteryForge, ThermalForge)의 가져오기는 앱마다 토큰 하나를 쓴다. 그 토큰을 넣으면 앱을 쓰는 모두가 StepForge 전부를 본다. 요청서가 막아 달라고 한 것이 이것이다.
 - **StepForge에는 과제를 사람별로 가리는 기능이 없다.** 그래서 부른 사람의 자격을 넘기는 것만으로는 「내가 볼 수 없는 과제는 목록에도 안 나온다」가 되지 않는다. StepForge에 볼 사람 칸이 먼저 있어야 한다.
 - 있는 재료는 둘이다. 포털의 토큰 교환(`POST /auth/pat/exchange`)은 부른 사람의 더 좁은 토큰을 낸다. 게이트웨이의 REST 사이트 `step-forge`는 그 사람의 포털 토큰으로 StepForge를 읽게 한다(읽기만).
-- 포털이 StepForge와 정한 뒤 앱에 알린다. 그때까지 앱은 주소와 토큰을 켜지 않은 채로 짓고, 시험은 만든 자료로 한다.
+- 설계안은 [person-credential.md](person-credential.md)다. 포털이 StepForge와 정한 뒤 앱에 알린다. 그때까지 앱은 주소와 토큰을 켜지 않은 채로 짓고, 시험은 만든 자료로 한다.
 
 ## 5. 차례
 
