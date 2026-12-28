@@ -22,6 +22,13 @@
 
 entries:
   - date: 2026-12-29
+    title: "StepForge 세트에서 켠 부품 상세를 DynaForge 덱에 반영하는 도구를 준비했습니다"
+    tag: 연결
+    items:
+      - "세트의 자리마다 켜고 끈 상세를 AI에게 시켜 DynaForge의 덱에 그대로 옮길 수 있게 됩니다. 원본 덱은 그대로 두고 새 세션을 짓습니다. 파트 번호나 모델 수준을 골라야 하면 AI가 먼저 묻습니다."
+      - "StepForge와 DynaForge의 새 판이 모두 나와야 쓸 수 있습니다. 그 전에는 도구가 목록에 나오지 않습니다."
+      - "기술 — 게이트웨이 도구 step_forge_set_to_dynaforge. 웹 챗에서는 늘 확인 카드를 거칩니다. 새 설정은 없습니다."
+  - date: 2026-12-29
     title: "부품 앱이 부른 사람의 자격으로 StepForge와 DynaForge를 부르는 길을 냈습니다"
     tag: 연결
     items:

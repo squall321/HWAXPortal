@@ -9,7 +9,7 @@
 
 ## 받을 답
 - [x] StepForge(12-28) — 계약 0.3의 칸, 자리 하나를 몸체 여럿으로 바꾸는 방법 확인. 가지 `feat-d742-setdetail`에서 시작
-- [x] DynaForge(12-28) — 덱 쪽 칸과 기록. `fix-1228`에서 가지를 나눠 시작
+- [x] DynaForge(12-28) — 덱 쪽 칸과 기록. 다 지었다(가지 `setdeck-1228`의 `31e66e8a`, 게시 전). 앞서 승인을 기다리던 `0d777064`의 고침도 들어 있다
 - [x] InterconnectForge(12-28) — 함께 쓸 CAD 보기 화면이 나옴(가지 `cad-view`의 `5a02b4d`, 게시 전). 같은 파일을 복사해 쓴다. igs 읽기도 넣음
 - [x] InterconnectForge가 묶음과 덱의 기록을 지음(12-28, 가지 `cad-view`, 게시 전). 사람 자격 길도 이음. 남은 것은 StepForge로 보내기와 보기 화면의 얇은 층
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표. 남은 곳은 PackageForge
@@ -26,7 +26,10 @@
 - [x] 계약을 0.2로 고친다(앱 창 다섯의 답)
 - [x] 계약을 0.3으로 고친다(StepForge의 답)
 - [x] 상세를 등록하는 쓰기 길을 연다(`POST /api/projects/{id}/details`, 부른 사람의 서명). StepForge가 그 경로를 지으면 이어 본다
-- [ ] 구성과 켠 자리의 묶음을 한 번에 DynaForge로 넘기는 게이트웨이 도구
+- [x] 구성과 켠 자리의 묶음을 한 번에 DynaForge로 넘기는 게이트웨이 도구 `step_forge_set_to_dynaforge`(12-28). DynaForge가 켠 덱을 짓는 판일 때만 목록에 나온다. 웹 챗은 늘 확인 카드
+  - [ ] StepForge가 읽는 주소 둘(규격 4.1절)을 확인하면 이름을 맞춘다
+  - [ ] StepForge와 DynaForge의 새 판을 dev에 올린 뒤 실제 구성으로 한 번 끝까지 해 본다
+  - [ ] StepForge의 켜고 끄는 도구 이름이 정해지면 목적 묶음(`tool_purposes.json`)에 「세트에서 상세를 켜고 덱까지」를 넣는다
 - [x] 화면을 쓰는 사람의 자격으로 부르는 길. DropForge의 DynaForge 연결도 이것을 쓴다(토큰을 건네지 않고 중계)
 - [ ] 앱이 새 길로 바꾼 뒤 로그인한 사람으로 한 번 끝까지 해 본다
 - [ ] 시범 둘의 시험 결과를 받아 적는다
