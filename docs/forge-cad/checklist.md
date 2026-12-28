@@ -27,7 +27,7 @@
 - [x] 계약을 0.3으로 고친다(StepForge의 답)
 - [x] 상세를 등록하는 쓰기 길을 연다(`POST /api/projects/{id}/details`, 부른 사람의 서명). StepForge가 그 경로를 지으면 이어 본다
 - [x] 구성과 켠 자리의 묶음을 한 번에 DynaForge로 넘기는 게이트웨이 도구 `step_forge_set_to_dynaforge`(12-28). DynaForge가 켠 덱을 짓는 판일 때만 목록에 나온다. 웹 챗은 늘 확인 카드
-  - [ ] StepForge가 읽는 주소 둘(규격 4.1절)을 확인하면 이름을 맞춘다
+  - [x] StepForge가 읽는 주소(규격 4.1절)를 그 이름대로 짓기로 함(12-28). 도구에서 고칠 것은 없다
   - [ ] StepForge와 DynaForge의 새 판을 dev에 올린 뒤 실제 구성으로 한 번 끝까지 해 본다
   - [ ] StepForge의 켜고 끄는 도구 이름이 정해지면 목적 묶음(`tool_purposes.json`)에 「세트에서 상세를 켜고 덱까지」를 넣는다
 - [x] 화면을 쓰는 사람의 자격으로 부르는 길. DropForge의 DynaForge 연결도 이것을 쓴다(토큰을 건네지 않고 중계)
