@@ -15,7 +15,7 @@
   - [x] BatteryForge(12-28) — 가지 `set-detail`에서 시작. 좁은 테라스는 고침(`577cc5c`)
   - [x] DropForge(12-28) — `feat/deck-view`에서 시작
   - [x] PCBForge(12-28)
-  - [x] MagneticsForge(12-28) — 가지 `setdetail`에서 시작
+  - [x] MagneticsForge(12-28) — 가지 `setdetail`에서 시작. 중계 붙이기와 묶음을 파일로 내는 데까지 됨(게시 전). 남은 것은 전체 시험, 화면 확인, 문서
   - [x] ThermalForge(12-28) — 가지 `next`에서 시작
 
 ## 포털이 할 일
