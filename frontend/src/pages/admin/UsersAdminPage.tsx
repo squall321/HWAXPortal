@@ -14,6 +14,7 @@ import { useAuth } from '../../auth/useAuth';
 import { ErrorBanner } from '../../components/common/ErrorBanner';
 import { Spinner } from '../../components/common/Spinner';
 import { AccessRequestsPanel, AdminToggle, AffiliationSelect, BulkAffiliation, GrantEditor } from './AccessAdmin';
+import { SsoGroupsCell, SsoGroupsDetail, SsoGroupTallyPanel } from './SsoGroupsAdmin';
 import { SetupRequests } from '../../components/admin/SetupRequests';
 import '../../styles/admin.css';
 
@@ -34,6 +35,7 @@ export default function UsersAdminPage() {
   const [busy, setBusy] = useState<string | null>(null); // 작업 중인 이메일
   const [policy, setPolicy] = useState<AccessPolicy | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // 개별 허가를 펼친 이메일
+  const [groupsOf, setGroupsOf] = useState<string | null>(null); // SSO 그룹을 펼친 이메일
   const [onlyUnassigned, setOnlyUnassigned] = useState(false); // 소속 미지정만 보기
   // 표 안의 관리자 스위치·소속 칸이 거절된 사유 — 그 줄 바로 아래에 보인다. 페이지 머리의 오류 띠는 사용자가 수십 명이면 화면 밖
   // 한참 위라, 아래쪽 줄을 눌러 거절돼도 눌린 자리에는 아무 표시가 없었다(체크박스는 애초에 바뀌지 않는다).
@@ -92,6 +94,10 @@ export default function UsersAdminPage() {
   const unassigned = rows.filter(isUnassigned);
   const shown = onlyUnassigned && unassigned.length > 0 ? unassigned : rows;
 
+  // 'SSO 그룹' 칸은 박스가 그 설정을 켰을 때만 — 꺼져 있으면 서버가 칸 자체를 주지 않는다
+  const ssoGroups = rows.some((r) => 'sso_groups_count' in r);
+  const cols = ssoGroups ? 12 : 11;
+
   return (
     <Page width="wide">
       <PageHeader
@@ -107,6 +113,7 @@ export default function UsersAdminPage() {
       <SetupRequests />
       <AccessRequestsPanel policy={policy} onChanged={reload} />
       <BulkAffiliation policy={policy} rows={rows} onChanged={reload} /> 
+      {ssoGroups && <SsoGroupTallyPanel />}
       <div className="adm-filter">
         <label>
           <input
@@ -130,6 +137,7 @@ export default function UsersAdminPage() {
               <th>상태</th>
               <th>역할</th>
               <th>로그인 수단</th>
+              {ssoGroups && <th>SSO 그룹</th>}
               <th>생성</th>
               <th>마지막 로그인</th>
               <th>작업</th>
@@ -177,6 +185,15 @@ export default function UsersAdminPage() {
                   )}
                 </td>
                 <td>{r.auth_source === 'sso' ? 'SSO' : '이메일'}</td>
+                {ssoGroups && (
+                  <td>
+                    <SsoGroupsCell
+                      row={r}
+                      open={groupsOf === r.email}
+                      onToggle={() => setGroupsOf(groupsOf === r.email ? null : r.email)}
+                    />
+                  </td>
+                )}
                 <td className="adm-nowrap">{when(r.created_at)}</td>
                 <td>{when(r.last_login_at)}</td>
                 <td>
@@ -238,15 +255,22 @@ export default function UsersAdminPage() {
               </tr>
               {rowError?.email === r.email && (
                 <tr>
-                  <td colSpan={11} className="adm-err" role="alert">
+                  <td colSpan={cols} className="adm-err" role="alert">
                     ⚠ {rowError.msg}
                   </td>
                 </tr>
               )}
               {editing === r.email && policy && (
                 <tr>
-                  <td colSpan={11}>
+                  <td colSpan={cols}>
                     <GrantEditor policy={policy} row={r} onSaved={reload} onClose={() => setEditing(null)} />
+                  </td>
+                </tr>
+              )}
+              {ssoGroups && groupsOf === r.email && (
+                <tr>
+                  <td colSpan={cols}>
+                    <SsoGroupsDetail email={r.email} />
                   </td>
                 </tr>
               )}

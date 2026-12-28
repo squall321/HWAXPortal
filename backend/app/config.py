@@ -146,6 +146,9 @@ class Settings(BaseSettings):
     # ⚠ LoginId 로는 보지 않는다 — 법인을 넘어 한 사람에게만 붙는 값인지, 바뀌지 않는지 확인된 적이 없다. 틀리면 같은 아이디의
     #   **다른 사람**이 정지된다(별칭 도메인을 같은 사람으로 보지 않는 것과 같은 이유). 사번으로 안 잡히는 경우가 실측되면 그때 더한다.
     saml_attr_sabun: str = ""
+    # SSO 그룹을 **보기만** 하는 Claim 이름 — 비우면 안 받는다(docs/sso-groups-view). 받으면 원장 파일의 sso_groups 표에만 적고 본인(/auth/me)과
+    # 관리자 화면에 보인다. 권한 계산·쿠키·토큰에는 들어가지 않는다. ⚠ 같은 이름을 위 saml_attr_groups 에 적으면 그 순간 권한 입력이 된다.
+    saml_attr_groups_view: str = ""
     # SSO 로 **처음** 생기는 행의 소속 id(access.yaml affiliations) — 비우면 종전대로 소속 없이 생긴다. Claim → 소속 표
     # (access.local.yaml 의 sso_affiliation_map)가 먼저고, 맞는 행이 없을 때만 이 값이다. 이미 있는 행은 안 건드린다(10차 요청 §2).
     # ⚠ 전권 소속(grants "*" — 지금 CAEG)을 주면 IdP 를 통과한 **사내 누구나** 전권을 받는다. 막지는 않고 기동 로그(CRITICAL)와

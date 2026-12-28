@@ -40,7 +40,7 @@ class _AdfsShape(OneLogin_Saml2_Utils):
                      (lambda m: m.group(1) + nid + m.group(2)) if nid else "", xml)
         claims = [("LoginId", "kpark01"), ("CompId", "C100"), ("DeptId", "D2001"), ("Sabun", "1234567"),
                   ("Mail", SPEC.get("mail", "koo.park@example.com")), *SPEC.get("extra", {}).items()]
-        attrs = "".join(_attr(n, v) for n, v in claims)
+        attrs = "".join(_attr(n, v) for n, v in claims) + SPEC.get("raw_attrs", "")
         xml = re.sub(r"<saml:AttributeStatement>.*</saml:AttributeStatement>",
                      f"<saml:AttributeStatement>{attrs}</saml:AttributeStatement>", xml, flags=re.S)
         assert ("NameID" in xml) == bool(nid)
@@ -92,6 +92,7 @@ with TestClient(app, base_url="http://localhost:5283") as c:
         me = c.get("/auth/me")
         out["me_status"] = me.status_code
         out["me"] = me.json() if me.status_code == 200 else me.text[:300]
+        out["cookies"] = {k: len(v) for k, v in c.cookies.items()}
         out["convs"] = [x["title"] for x in c.get("/agent/conversations").json().get("conversations", [])]
         out["row"] = {k: v for k, v in (us.get(out["me"]["email"]) or {}).items()
                       if k in ("name", "department", "dept_id", "affiliation", "groups", "grants", "status")}
@@ -115,7 +116,7 @@ def _run(tmp_path, *, want_nameid: str | None = "false", env_extra: dict | None 
            "JWT_AUTOGEN_KEYS": "true", "PROCEDURES_ARTIFACT_ROOT": str(tmp_path / "art"),
            "DELIB_ARCHIVE_ROOT": str(tmp_path / "delib"), "UPLOAD_STAGING_DIR": str(tmp_path / "stage")}
     for k in ("SAML_WANT_NAMEID", "SAML_SUBJECT_SOURCE", "SAML_ATTR_NAME", "SAML_ATTR_DEPARTMENT", "SAML_ATTR_DEPT_ID",
-              "SAML_ATTR_SABUN", "SAML_SEND_NAMEID_POLICY", "SAML_ADVERTISE_SLO", "SSO_DEFAULT_AFFILIATION", "ACCESS_PATH"):
+              "SAML_ATTR_SABUN", "SAML_ATTR_GROUPS_VIEW", "SAML_SEND_NAMEID_POLICY", "SAML_ADVERTISE_SLO", "SSO_DEFAULT_AFFILIATION", "ACCESS_PATH"):
         env.pop(k, None)
     if want_nameid is not None:
         env["SAML_WANT_NAMEID"] = want_nameid

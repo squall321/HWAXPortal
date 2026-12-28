@@ -137,6 +137,15 @@ def complete_login(
             # 사람이 정하지 않은 소속이다 — 누가 넣었는지 남긴다. 서버 로그(WARNING — INFO 는 버려진다)와 아래 접속 원장 둘 다.
             log.warning("SSO 신규 계정 %s — 소속 %s 를 넣었다(%s)", principal.email, aff, aff_why)
             sso_detail = f"sso:aff:{aff_src}:{aff}"
+        # SSO 그룹 — 보기 전용 표에만 적는다(docs/sso-groups-view). principal.groups 에 넣지 않으므로 권한·쿠키·토큰은 그대로다.
+        # 로그에는 개수만 남긴다. 항목이 안 온 것은 saml_provider 가 이미 한 줄 남겼다.
+        if settings.saml_attr_groups_view:
+            try:
+                total, cut = user_store.note_sso_groups(principal.email, attrs.get(settings.saml_attr_groups_view))
+                if total is not None:
+                    log.warning("SSO 그룹 %s — %d개%s", principal.email, total, "(잘라서 보관했다)" if cut else "")
+            except Exception:  # noqa: BLE001 — 보기용 기록이라 로그인은 막지 않는다
+                log.warning("SSO 그룹 기록 실패(%s) — 로그인은 계속한다", principal.email, exc_info=True)
     return_to = "/"
     if expected_state:
         try:
@@ -205,14 +214,16 @@ async def callback(
     )
 
 
-@router.get("/me", response_model=UserProfile)
-def me(request: Request, principal=Depends(get_current_principal)) -> UserProfile:
+@router.get("/me", response_model=UserProfile, response_model_exclude_unset=True)
+def me(request: Request, principal=Depends(get_current_principal), settings: Settings = Depends(get_settings)) -> UserProfile:
     # 부서는 세션 JWT 가 아니라 users 원장에서 — 갱신(RA 연결 자동 채움)이 즉시 보인다.
-    department = ""
+    row: dict = {}
+    sso_groups: dict = {}      # 설정을 켠 박스에서만 싣는다 — 안 준 칸은 응답에서 빠진다(exclude_unset)
     store = getattr(request.app.state, "user_store", None)
     if store is not None:
-        u = store.get(principal.email)
-        department = (u or {}).get("department") or ""
+        row = store.get(principal.email) or {}
+        if settings.saml_attr_groups_view:
+            sso_groups = store.sso_groups(principal.email)
     # 권한(feat:·plat:)은 로그인 그룹과 나눠 준다 — 화면은 entitlements 로 메뉴·입구를 숨긴다.
     ents = getattr(request.state, "entitlements", None)
     return UserProfile(
@@ -220,9 +231,11 @@ def me(request: Request, principal=Depends(get_current_principal)) -> UserProfil
         email=principal.email,
         display_name=principal.display_name,
         groups=[g for g in principal.groups if not is_synthetic(g)],
-        department=department,
+        department=row.get("department") or "",
+        dept_id=row.get("dept_id") or "",
         affiliation=ents.affiliation if ents else "",
         entitlements=sorted(g for g in principal.groups if is_synthetic(g)),
+        **sso_groups,
     )
 
 

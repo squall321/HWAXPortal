@@ -172,7 +172,34 @@ def list_users(
     # 고정 관리자(PORTAL_ADMIN_EMAILS)는 원장 groups 에 안 보인다 — 따로 알려 주지 않으면 화면이 그 사람을 일반 사용자로 그리고,
     # 눌러도 해제되지 않는 스위치를 내놓는다. 원장 행의 이메일과 글자 그대로 견준다(권한 계산과 같은 규칙).
     pinned = settings.portal_admin_email_set
-    return [{**u, "admin_pinned": u["email"] in pinned} for u in store.list_users()]
+    rows = [{**u, "admin_pinned": u["email"] in pinned} for u in store.list_users()]
+    if settings.saml_attr_groups_view:      # 끈 박스에서는 칸 자체가 없다 — 화면은 칸이 있을 때만 그린다
+        counts = store.sso_group_counts()
+        none = {"sso_groups_count": None, "sso_groups_at": None}
+        rows = [{**u, **counts.get(u["email"], none)} for u in rows]
+    return rows
+
+
+# ── SSO 그룹 보기(docs/sso-groups-view) — 권한과 무관하다. 끈 박스에서는 404 다 ──
+def _groups_view_on(settings: Settings = Depends(get_settings)) -> None:
+    if not settings.saml_attr_groups_view:
+        raise AuthError("SAML_ATTR_GROUPS_VIEW is not set", status_code=404)
+
+
+# 관리자인지를 먼저 본다 — 켜졌는지(404)를 먼저 답하면 관리자가 아닌 사람이 박스 설정을 알게 된다
+_GROUPS_VIEW = [Depends(require_role("portal-admin")), Depends(_groups_view_on)]
+
+
+@router.get("/users/{email}/sso-groups", dependencies=_GROUPS_VIEW)
+def user_sso_groups(email: str, store: UserStore = Depends(_user_store)) -> dict:
+    if store.get(email) is None:
+        raise AuthError("not found", status_code=404)
+    return {"email": norm_email(email), **store.sso_groups(email)}
+
+
+@router.get("/sso-groups", dependencies=_GROUPS_VIEW)
+def sso_group_tally(store: UserStore = Depends(_user_store)) -> dict:
+    return store.sso_group_tally()
 
 
 @router.post("/users/{email}/approve")

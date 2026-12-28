@@ -143,6 +143,22 @@ span.adm-err {
   cursor: pointer;
 }
 
+/* SSO 그룹 보기(docs/sso-groups-view) — 값이 수백 개여도 상자 안에서 넘긴다. 이름은 길면 줄을 바꾼다 */
+.adm-ssog,
+.adm-ssog-tally {
+  max-height: 20rem;
+  overflow: auto;
+}
+.adm-ssog {
+  margin: var(--sp-2) 0 0;
+  padding-left: 1.4em;
+  font-size: var(--fs-14);
+}
+.adm-ssog li,
+.adm-ssog-name {
+  overflow-wrap: anywhere;
+}
+
 /* 역할 칸 — 관리자 지정 스위치와 '고정' 표시(박스 설정이라 화면에서 못 바꾸는 관리자). 쪼개지지 않게 한 줄로 */
 .adm-switch {
   display: inline-flex;

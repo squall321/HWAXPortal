@@ -26,6 +26,28 @@ export interface LocalUserRow {
   approved_at: number | null;
   last_login_at: number | null;
   locked_until: number;
+  /** SSO 가 보낸 그룹 개수(보기 전용 — docs/sso-groups-view). 박스가 SAML_ATTR_GROUPS_VIEW 를 켰을 때만 칸이 온다.
+   *  at 이 null 이면 켠 뒤 로그인한 적이 없고, at 은 있는데 count 가 null 이면 로그인했지만 그룹 항목이 오지 않은 것이다. */
+  sso_groups_count?: number | null;
+  sso_groups_at?: string | null;
+}
+
+/** 한 사람이 마지막 로그인 때 받은 그룹 전부. */
+export interface SsoGroups {
+  email: string;
+  sso_groups: string[] | null;
+  sso_groups_count: number | null;
+  sso_groups_truncated: boolean;
+  sso_groups_at: string | null;
+}
+
+/** 그룹 값마다 받은 사람 수. */
+export interface SsoGroupTally {
+  recorded: number;
+  missing: number;
+  empty: number;
+  truncated: number;
+  groups: { name: string; users: number }[];
 }
 
 /** 소속 미지정 — 활성인데 소속이 없고 관리자도 아닌 사람(기본 권한만 쓴다). 사용자 관리의 배너 수와 '소속 미지정만 보기' 가 같은 사람을 센다. */
@@ -66,6 +88,18 @@ export async function listLocalUsers(): Promise<LocalUserRow[]> {
   const res = await apiFetch('/auth/local/users');
   if (!res.ok) throw new Error('사용자 목록을 불러오지 못했습니다.');
   return (await res.json()) as LocalUserRow[];
+}
+
+export async function fetchSsoGroups(email: string): Promise<SsoGroups> {
+  const res = await apiFetch(`/auth/local/users/${encodeURIComponent(email)}/sso-groups`);
+  if (!res.ok) throw new Error('SSO 그룹을 불러오지 못했습니다.');
+  return (await res.json()) as SsoGroups;
+}
+
+export async function fetchSsoGroupTally(): Promise<SsoGroupTally> {
+  const res = await apiFetch('/auth/local/sso-groups');
+  if (!res.ok) throw new Error('SSO 그룹별 인원수를 불러오지 못했습니다.');
+  return (await res.json()) as SsoGroupTally;
 }
 
 async function postAdmin(path: string, body?: object): Promise<void> {

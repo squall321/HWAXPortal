@@ -16,7 +16,8 @@ import secrets
 import sqlite3
 import threading
 import time
-from datetime import UTC, datetime
+from collections import Counter
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from app.access.policy import ADMIN_GROUP
@@ -29,10 +30,17 @@ HUB_VIEW_REV = 1                 # 저장한 보기 글의 판(_migrate_hub_view
 _SCRYPT_N, _SCRYPT_R, _SCRYPT_P = 2**14, 8, 1
 LOCK_AFTER_FAILS = 5          # 연속 실패 이 횟수에서 잠금
 LOCK_SECONDS = 600            # 10분
+SSO_GROUPS_MAX = 500          # 한 사람에게서 보관하는 SSO 그룹 수
+SSO_GROUP_LEN = 256           # 그룹 값 하나의 글자 수
+_KST = timezone(timedelta(hours=9))
 
 
 def _now() -> int:
     return int(datetime.now(tz=UTC).timestamp())
+
+
+def _iso_kst(ts: int | None) -> str | None:
+    return datetime.fromtimestamp(ts, tz=_KST).isoformat() if ts else None
 
 
 def hash_password(pw: str) -> str:
@@ -130,6 +138,12 @@ class UserStore:
         self._conn.execute(
             "CREATE TABLE IF NOT EXISTS setup_acks ("
             "id TEXT PRIMARY KEY, by TEXT NOT NULL, at INTEGER NOT NULL)"
+        )
+        # SSO 가 보낸 그룹 — **보기만** 한다(docs/sso-groups-view). users 에 칸으로 두지 않는다: 권한 계산·토큰·목록이 그 행을 읽는다.
+        self._conn.execute(
+            "CREATE TABLE IF NOT EXISTS sso_groups ("
+            "email TEXT PRIMARY KEY, total INTEGER, "       # 자르기 전 개수 — NULL 이면 그 로그인에 항목이 오지 않았다
+            "truncated INTEGER NOT NULL DEFAULT 0, groups TEXT NOT NULL DEFAULT '[]', at INTEGER NOT NULL)"
         )
         self._commit()
         # 연결 토큰 암호화(docs/request-1027 HP-05 · 사용자 결정 D-5) — 쓸 때 잠그고 읽을 때 푼다. 옛 평문 행은 여기서 제자리에서 바꾼다.
@@ -661,6 +675,46 @@ class UserStore:
                     (now, name, name, dept, did, sab, email))
             self._commit()
         return created
+
+    # ── SSO 그룹 — 보기 전용(docs/sso-groups-view) ─────────────────────────────
+    # ⚠ 권한 계산·토큰 발급에서 부르지 않는다. 값을 권한에 쓸지는 아직 정하지 않았다.
+    def note_sso_groups(self, email: str, values: list | None) -> tuple[int | None, bool]:
+        """이번 로그인에서 받은 그룹으로 바꿔 적는다 — None 은 '항목이 오지 않음', 빈 목록은 '왔지만 0개'. (원래 개수, 잘렸나)를 돌려준다."""
+        vals = [v.strip() for v in values or [] if isinstance(v, str) and v.strip()]
+        kept = [v[:SSO_GROUP_LEN] for v in vals[:SSO_GROUPS_MAX]]
+        total, cut = (None if values is None else len(vals)), kept != vals
+        with self._lock:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO sso_groups (email, total, truncated, groups, at) VALUES (?, ?, ?, ?, ?)",
+                (norm_email(email), total, int(cut), json.dumps(kept, ensure_ascii=False), _now()))
+            self._commit()
+        return total, cut
+
+    def sso_groups(self, email: str) -> dict:
+        """한 사람의 그룹 — 칸 이름은 /auth/me 와 같다. 적힌 것이 없으면 시각까지 None 이다."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT total, truncated, groups, at FROM sso_groups WHERE email = ?", (norm_email(email),)).fetchone()
+        total, cut, raw, at = row or (None, 0, "[]", None)
+        return {"sso_groups": None if total is None else json.loads(raw), "sso_groups_count": total,
+                "sso_groups_truncated": bool(cut), "sso_groups_at": _iso_kst(at)}
+
+    def sso_group_counts(self) -> dict[str, dict]:
+        """이메일 → 개수와 시각만(사용자 목록용) — 값은 싣지 않는다."""
+        with self._lock:
+            rows = self._conn.execute("SELECT email, total, at FROM sso_groups").fetchall()
+        return {e: {"sso_groups_count": total, "sso_groups_at": _iso_kst(at)} for e, total, at in rows}
+
+    def sso_group_tally(self) -> dict:
+        """그룹 값별 인원수 — 보관한 값으로 센다(잘린 사람의 뒤쪽 그룹은 빠진다 — truncated 가 그 사람 수)."""
+        with self._lock:
+            rows = self._conn.execute("SELECT total, truncated, groups FROM sso_groups").fetchall()
+        tally: Counter[str] = Counter()
+        for _total, _cut, raw in rows:
+            tally.update(set(json.loads(raw)))
+        return {"recorded": len(rows), "missing": sum(t is None for t, _c, _g in rows), "empty": sum(t == 0 for t, _c, _g in rows),
+                "truncated": sum(bool(c) for _t, c, _g in rows),
+                "groups": [{"name": n, "users": c} for n, c in sorted(tally.items(), key=lambda x: (-x[1], x[0]))]}
 
     def disabled_by_sabun(self, sabun: str | None) -> bool:
         """이 사번을 가진 행 중 **정지된 것**이 있나 — 이메일이 달라도 같은 사람이다(10차 요청 §6).
