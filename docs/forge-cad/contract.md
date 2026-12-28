@@ -1,6 +1,6 @@
 # 부품 앱의 상세를 세트 모델에 켜고 끄기 — 계약
 
-판 **0.3.7 초안**(2026-12-28. 0.3에서 달라진 것은 아래 표에 「0.3.x」로 적혀 있다). 부품 앱 일곱, StepForge, DynaForge가 주고받는 꼴의 정본이다. 덱 쪽(3절 `decks`, 7절)은 DynaForge의 답으로, 묶음의 받는 조건과 세트 쪽(3.1절, 4절 ~ 6절)은 StepForge의 답으로 정했다. 부품 앱은 3절과 3.1절만 맞추면 된다. 칸을 더하면 0.x, 뜻을 바꾸면 모두에게 먼저 알린다.
+판 **0.3.8 초안**(2026-12-28. 0.3에서 달라진 것은 아래 표에 「0.3.x」로 적혀 있다). 부품 앱 일곱, StepForge, DynaForge가 주고받는 꼴의 정본이다. 덱 쪽(3절 `decks`, 7절)은 DynaForge의 답으로, 묶음의 받는 조건과 세트 쪽(3.1절, 4절 ~ 6절)은 StepForge의 답으로 정했다. 부품 앱은 3절과 3.1절만 맞추면 된다. 칸을 더하면 0.x, 뜻을 바꾸면 모두에게 먼저 알린다.
 
 **0.1에서 고친 것**(앱 창의 답을 받아)
 
@@ -36,6 +36,7 @@
 | 3.1절(0.3.6) | 상세를 보내는 본문의 칸 이름. `file`과 `slot`(StepForge) |
 | 7.1절(0.3.6) | 덱의 기록에서 자리를 모르면 `slot`과 `rel`이 모두 `null`이다 |
 | 4.1절(0.3.7) | **새 절.** 구성과 묶음을 읽어 가는 주소. StepForge가 이대로 짓기로 했다 |
+| 5절(0.3.8) | 못 잰 것을 더 자세히 적는 칸. 상세의 몸체끼리 못 잰 줄, 오차, 도중에 멈춘 표시. 있던 칸의 뜻은 그대로다 |
 | 8절(0.3.3) | StepForge에는 볼 사람 기능을 두지 않는다. 볼 사람을 정한 항목의 상세도 보낸다 |
 
 ## 1. 무엇을 하려는 것인가
@@ -214,11 +215,12 @@ LayoutForge와 HousingForge처럼 세트를 가져가 배치를 다루는 앱은
   "volume_mm3": {"was": 1.0, "now": 1.1}, "volume_ratio": 1.1,
   "mass_g": {"was": null, "now": 1.2, "why": "원래 파트의 밀도를 모름"},
   "new_overlaps": [{"neighbor": "<path>", "body": "…", "thickness_mm": 0.1, "volume_mm3": null, "why": "…"}],
-  "old_overlaps": [{"neighbor": "<path>", "was_mm": 0.05, "now_mm": 0.05}],
+  "old_overlaps": [{"neighbor": "<path>", "was_mm": 0.05, "now_mm": null, "why": "…"}],
   "own_overlaps": [{"a": "…", "b": "…", "thickness_mm": 0.02, "volume_mm3": 0.1}],
   "lost_contacts": [{"neighbor": "<path>", "gap_mm": 0.03}],
-  "not_checked": [{"neighbor": "<path>", "why": "…"}],
-  "farthest_mm": {"value": 0.4, "at": [0, 0, 0]}
+  "not_checked": [{"neighbor": "<path>", "why": "…"}, {"neighbor": null, "bodies": ["<a>", "<b>"], "why": "…"}],
+  "farthest_mm": {"value": 0.4, "at": [0, 0, 0], "error_mm": 0.01, "step_mm": 0.2},   // 못 재면 why만
+  "stopped": true, "stopped_at": "…"   // 재다가 멈췄을 때만
 }
 ```
 
@@ -227,11 +229,12 @@ LayoutForge와 HousingForge처럼 세트를 가져가 배치를 다루는 앱은
 | `outline_mm` | 놓인 자리의 바깥 끝 여섯이 얼마나 움직였나. `part-history`의 `sides_moved_mm`과 같은 꼴이다 |
 | `volume_ratio` · `mass_g` | 부피 비율, 무게. 밀도를 모르면 무게를 비우고 까닭을 적는다 |
 | `new_overlaps` | 상세를 넣어 새로 생긴 겹침. **겹친 것은 맞지만 두께나 부피를 못 구했으면 그 값을 `null`로 두고 까닭을 적는다.** 0으로 적거나 줄을 빼지 않는다 |
-| `old_overlaps` | 원래 세트에도 있던 겹침. 새것과 섞지 않는다. 상세 때문에 깊어질 수 있어 앞뒤 두께를 함께 적는다 |
+| `old_overlaps` | 원래 세트에도 있던 겹침. 새것과 섞지 않는다. 상세 때문에 깊어질 수 있어 앞뒤 두께를 함께 적는다. 못 잰 값은 `null`로 두고 까닭을 적는다 |
 | `own_overlaps` | 상세의 몸체끼리 겹친 것. 층과 덩어리가 두 겹으로 온 묶음을 여기서 알아본다 |
 | `lost_contacts` | 맞닿아 있었는데 떨어진 이웃과 그 틈 |
-| `not_checked` | 겹치는지조차 확인하지 못한 이웃과 까닭. 이 줄이 있으면 「겹침 없음」이라고 말하지 않는다 |
-| `farthest_mm` | 두 겉면이 가장 멀리 떨어진 거리와 그 자리 |
+| `not_checked` | 겹치는지조차 확인하지 못한 이웃과 까닭. 이 줄이 있으면 「겹침 없음」이라고 말하지 않는다. `neighbor`가 `null`이고 `bodies`가 둘이면 이웃이 아니라 상세의 몸체끼리 못 잰 것이다. 이웃의 줄에도 `bodies`가 올 수 있다 |
+| `farthest_mm` | 두 겉면이 가장 멀리 떨어진 거리와 그 자리. `error_mm`는 곡면을 삼각형으로 재서 생기는 오차, `step_mm`는 표본의 간격이다. 못 재면 `why`만 온다 |
+| `stopped` · `stopped_at` | 한 번에 잴 양을 넘어 멈췄을 때만 온다. 남은 이웃은 `not_checked`에 있다 |
 
 ## 6. 세트에 새 개정이 왔을 때
 
