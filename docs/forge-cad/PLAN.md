@@ -40,7 +40,7 @@
 
 | 세션 | 큰 일 |
 |---|---|
-| StepForge | 상세 등록, 구성, 켜고 끄기, 미리보기, 짓기, 개정 이어받기. 계약 0.2의 칸 확정 |
+| StepForge | 상세 등록, 구성, 켜고 끄기, 미리보기, 짓기, 개정 이어받기. 가지 `feat-d742-setdetail`에서 시작 |
 | DynaForge | 구성을 따르는 덱. 끈 자리는 원본 바이트 그대로 |
 | InterconnectForge | 일곱 앱이 함께 쓸 **CAD 보기 화면**을 먼저 짓는다. `setdetail/1`의 첫 시범 |
 | BatteryForge | 두 번째 시범. 원래 CAD가 온 배터리가 없어 자리를 받아 오는 길부터 |
@@ -51,7 +51,7 @@
 ## 4. 사람 자격 — 포털이 풀 일
 
 - 부품 앱 셋(InterconnectForge, BatteryForge, ThermalForge)의 가져오기는 앱마다 토큰 하나를 쓴다. 그 토큰을 넣으면 앱을 쓰는 모두가 StepForge 전부를 본다. 요청서가 막아 달라고 한 것이 이것이다.
-- **StepForge에는 과제를 사람별로 가리는 기능이 없다.** 그래서 부른 사람의 자격을 넘기는 것만으로는 「내가 볼 수 없는 과제는 목록에도 안 나온다」가 되지 않는다. StepForge에 볼 사람 칸이 먼저 있어야 한다.
+- **StepForge에는 과제를 사람별로 가리는 기능이 없다.** 그래서 부른 사람의 자격을 넘기는 것만으로는 「내가 볼 수 없는 과제는 목록에도 안 나온다」가 되지 않는다. StepForge에 볼 사람 칸이 먼저 있어야 한다. 빠뜨린 것이 아니라 2026-11-06에 사용자가 「들어온 사람은 모든 과제를 읽고 쓴다」로 정한 것이다(StepForge D-673). 바꿀지는 사용자가 정한다.
 - 있는 재료는 둘이다. 포털의 토큰 교환(`POST /auth/pat/exchange`)은 부른 사람의 더 좁은 토큰을 낸다. 게이트웨이의 REST 사이트 `step-forge`는 그 사람의 포털 토큰으로 StepForge를 읽게 한다(읽기만).
 - 설계안은 [person-credential.md](person-credential.md)다. 포털이 StepForge와 정한 뒤 앱에 알린다. 그때까지 앱은 주소와 토큰을 켜지 않은 채로 짓고, 시험은 만든 자료로 한다.
 
@@ -59,7 +59,7 @@
 
 | 걸음 | 할 일 | 끝난 것으로 보는 때 |
 |---|---|---|
-| 1 | StepForge와 DynaForge가 계약의 칸을 확정한다. DynaForge 쪽은 0.2에 들어갔고 StepForge 쪽은 0.3이 된다 | 두 세션의 답이 계약에 적힌다 |
+| 1 | StepForge와 DynaForge가 계약의 칸을 확정한다. DynaForge 쪽은 0.2에, StepForge 쪽은 0.3에 들어갔다 | 두 세션의 답이 계약에 적힌다 |
 | 2 | 원본 CAD 보기 화면(InterconnectForge). 다른 앱은 원본 파일 보관부터 | 읽지 못하는 STEP도 화면에 보인다 |
 | 3 | 시범 둘 — InterconnectForge와 BatteryForge의 상세를 만든 세트에 켜고 끈다 | 계약 9절의 시험이 통과한다 |
 | 4 | 사람 자격과 볼 사람. 여기까지 되어야 운영에서 켠다 | 볼 수 없는 과제가 목록에 없다 |

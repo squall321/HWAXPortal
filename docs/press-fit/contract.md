@@ -2,7 +2,7 @@
 
 이 문서가 세 쪽이 주고받는 꼴의 정본이다. 받은 계획서 v1.0(사내 숫자가 있어 이 리포에 싣지 않는다)의 제안 형식 셋을 실제 앱 구조에 맞춰 고친 것이다. 왜 그렇게 고쳤는지는 `context-notes.md`.
 
-판: **1.4** (2026-12-27 — 이완 세 걸음을 §4.1 에, StepForge 가 실제로 내는 묶음의 뜻을 §3 끝에 더하고, 지문을 셈하는 법과 이력의 `history` 를 §5 에 적음. 1.3 은 `pressmap` · 관문을 만들며 나온 것을 §4 ~ §6 에 더함. 1.2 는 앱 다섯의 실제 파일을 읽어 §2.2 를 바로잡고, §2.4 와 누르기 설정의 `part_uid` 를 더함. 1.1 은 StepForge 세션의 답으로 §3 을 다듬은 판). 칸을 더하면 1.x, 뜻을 바꾸거나 빼면 2.0.
+판: **1.5** (2026-12-28 — §3 `parts[]` 에 `body_uid` 를 더함. 1.4 는 2026-12-27 — 이완 세 걸음을 §4.1 에, StepForge 가 실제로 내는 묶음의 뜻을 §3 끝에 더하고, 지문을 셈하는 법과 이력의 `history` 를 §5 에 적음. 1.3 은 `pressmap` · 관문을 만들며 나온 것을 §4 ~ §6 에 더함. 1.2 는 앱 다섯의 실제 파일을 읽어 §2.2 를 바로잡고, §2.4 와 누르기 설정의 `part_uid` 를 더함. 1.1 은 StepForge 세션의 답으로 §3 을 다듬은 판). 칸을 더하면 1.x, 뜻을 바꾸거나 빼면 2.0.
 
 ## 1. 누가 무엇을 내나
 
@@ -77,7 +77,7 @@ DynaForge 안에서는 앞의 셋을 한 벌의 **`flatpart/1` 보기**로 모�
   "made_by": {"app": "step_forge", "commit": "…"},
   "parts": [
     {"key": "P1", "name": "…", "path": "…", "material": "…", "role": "hard|soft|thin|unknown", "role_source": "ledger|name|person",
-     "body": "solid|sheet", "sheet_thickness_mm": null, "part_uid": null, "deck_pids": [], "thickness_basis": null}
+     "body": "solid|sheet", "sheet_thickness_mm": null, "part_uid": null, "body_uid": null, "deck_pids": [], "thickness_basis": null}
   ],
   "columns": {"file": "columns.csv", "sha256": "…", "grid_mm": 0.2, "grid_source": "person|part_size", "count": 0,
               "truncated": false, "truncated_note": null},
@@ -102,6 +102,7 @@ DynaForge 안에서는 앞의 셋을 한 벌의 **`flatpart/1` 보기**로 모�
 - **겹침 CSV** — 머리글 `x,y,z,nx,ny,nz,depth_mm`. 깊이는 법선 방향이다. StepForge 의 기존 「침투」 값(2V/A)과 이름을 나눈다(`normal_depth`).
 - `role` 이 `hard` 인 부품 둘 사이가 자리다. `soft` 는 눌리고, `thin` 은 두께가 그대로인 채 따라 움직인다(FPCB · 그라파이트 · 금속 시트). 층 장부에도 이름에도 근거가 없으면 `unknown` 이고, 그 부품이 낀 자리는 `unresolved` 로 간다. **짐작해서 `soft` 로 두지 않는다.**
 - `part_uid` · `deck_pids` · `thickness_basis` · `stage` 는 아는 만큼만 적고 모르면 `null` 이다.
+- `body_uid`(1.5)는 부품 앱의 상세를 켠 세트에서만 채운다. 상세의 몸체마다 한 줄이고, `part_uid` 는 항목의 번호, `body_uid` 는 그 안의 몸체 번호다(`docs/forge-cad/contract.md` 4절). 지금의 DynaForge 는 모르는 칸이라고 경고만 하고 나머지는 그대로 읽는다.
 - 완전히 묻힌 부품과 순서가 고리를 이루는 자리는 판정하지 않고 `unresolved` 에 적는다.
 - StepForge 의 첫 판(D-740)이 내는 꼴에서 알아 둘 것(1.4).
   - 겹침 CSV 의 법선은 아래쪽 부품 `a` 의 바깥 법선이고, 깊이는 그 반대쪽(재료 안쪽)으로 잰다. 완전히 묻힌 쌍은 `max_normal_depth_mm` · `p90_normal_depth_mm` · `field_volume_mm3` 가 `null` 이다. `fully_buried` 의 `parts` 는 `[묻힌 것, 품은 것]` 차례다.
