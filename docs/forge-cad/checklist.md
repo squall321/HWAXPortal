@@ -11,6 +11,7 @@
 - [x] StepForge(12-28) — 계약 0.3의 칸, 자리 하나를 몸체 여럿으로 바꾸는 방법 확인. 가지 `feat-d742-setdetail`에서 시작
 - [x] DynaForge(12-28) — 덱 쪽 칸과 기록. `fix-1228`에서 가지를 나눠 시작
 - [x] InterconnectForge(12-28) — 함께 쓸 CAD 보기 화면이 나옴(가지 `cad-view`의 `5a02b4d`, 게시 전). 같은 파일을 복사해 쓴다. igs 읽기도 넣음
+- [x] InterconnectForge가 묶음과 덱의 기록을 지음(12-28, 가지 `cad-view`, 게시 전). 사람 자격 길도 이음. 남은 것은 StepForge로 보내기와 보기 화면의 얇은 층
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표. 남은 곳은 PackageForge
   - [x] BatteryForge(12-28) — 가지 `set-detail`에서 시작. 좁은 테라스는 고침(`577cc5c`)
   - [x] DropForge(12-28) — `feat/deck-view`에서 시작
