@@ -44,7 +44,7 @@ EOF
       if [ -n "$STE_RESULT_CONN" ]; then printf '            limit_conn ste_result %s;\n            limit_conn_status 429;\n' "$STE_RESULT_CONN"; fi
       ;;
     # PartManager 회의 녹음(최대 1GB)은 임시 디스크에 쌓지 않고 TF 실시간 응답도 바로 보낸다.
-    # InterconnectForge는 수백 MB 덱과 ODB++ 묶음을, ThermalForge는 STEP과 덱을, DropForge는 1 GB까지의 덱 묶음을, BatteryForge는 폰 덱을 올리고 내린다.
+    # InterconnectForge는 수백 MB 덱과 ODB++ 묶음을, ThermalForge는 STEP과 덱을, DropForge는 3 GB까지의 덱 묶음을, BatteryForge는 폰 덱을 올리고 내린다.
     # PCBForge는 4 GB까지의 ODB++ 묶음을 올리고, 한 번에 바꾸기는 답을 9분까지 미룬다.
     apps|heax-hub|report-archive|odb-hub|partmanager|interconnectforge|thermalforge|dropforge|pcbforge|batteryforge)
       cat <<'EOF'
