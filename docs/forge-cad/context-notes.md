@@ -15,3 +15,5 @@
 - **FC-13 쓸 만한 재료(12-28, 총괄 창이 알려 줌, 가지와 파일이 있는 것은 확인).** StepForge `codex/step-geometry-1228`의 부품 형상 API, LayoutForge의 `precision.py`와 `cad_kernel.py`(간섭, 접촉, 간격), `web/cad-viewer.mjs`와 HousingForge `web/step-review.js`(단면 보기), PCBForge `codex/layout-placement-1228`(부품 자리 편집). 쓸지는 그 앱의 창이 정한다.
 - **FC-14 덱의 기록은 덱 옆의 파일이다(12-28, DropForge의 제안).** 세션에만 두면 덱을 파일로 받는 앱이 못 읽는다. 억지끼움의 `prestress.manifest/1`과 같은 방식으로 `<덱 이름>.setdeck.json`을 둔다. 제안에서 고친 것은 셋이다. 지문을 `files[]`로만 적는다(주 덱과 부르는 파일을 한 꼴로). 뒤에 덱을 더 고친 도구가 지문을 새로 적는다. `cad_only`에 묶음까지 적는다.
 - **FC-15 층은 몸체로 끄지 않는다(12-28, PCBForge의 지적).** 층 하나를 빼면 빈 켜가 남는다. 초안의 앱별 표가 틀려 있어 고쳤다. 같은 답의 네 칸(`own` 좌표, 거울 거절, 굽힘을 두 번 세지 않는 칸, 덱의 좌표와 들어 있는 묶음)도 받았다. 휨만의 칸 대신 굽힘과 누름까지 담는 `formed` 하나로 했다. FPCB의 굽힘 응력과 TIM의 설치 틈도 같은 문제이기 때문이다.
+- **FC-16 코일은 실제 층 두께로(12-28, MagneticsForge의 지적).** 지시서에 등가 두께로 내라고 적었는데 틀린 지시였다. 얇게 내면 위아래 층과 없는 틈이 생긴다. 두께는 그대로 두고 비율(`fill_ratio`)과 무게로 말한다. 층 사이에 낀 코일을 끄는 것도 FC-15와 같아 `shape`이다.
+- **FC-17 볼 사람을 정하는 앱(12-28).** 낱말로 찾았을 때 PackageForge만 보였는데 MagneticsForge에도 있다고 그 창이 답했다. PCBForge에는 없다. 낱말 찾기로 「없다」고 적지 않는다.

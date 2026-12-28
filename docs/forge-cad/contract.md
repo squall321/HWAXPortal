@@ -8,6 +8,7 @@
 - 3절: `installed_by`를 `formed`로 바꿨다. 굽힘이나 휨이 모양에 있는지, 덱의 초기응력에 있는지를 적는다(PCBForge).
 - 3절: 빼면 빈 켜가 남는 것(층)은 `bodies`가 아니라 `shape`이다. `groups[]`에 `count`를 더했다(PCBForge).
 - 3절: `deck`에 `frame`과 `groups`를 더했다(PCBForge).
+- 3절: `formed.how`를 목록으로 했다. `bodies[]`에 `fill_ratio`를 더했다. 무게가 적혀 있으면 부피와 밀도로 셈한 것보다 먼저 쓴다(MagneticsForge).
 - 7절: 덱의 기록을 `setdeck/1` 파일로 덱 옆에 둔다(DropForge).
 - 2절 4번, 5절: 지은 조립품은 덮어쓰지 않는다. 못 잰 겹침을 적는다(총괄 창).
 
@@ -46,7 +47,7 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
   "part": {"item": "…", "version": 3, "name": "…"},
   "slot": {"at": "<과제 id>", "part": "<path>", "taken_as": "…", "placement": [16개]},
   "state": "installed",
-  "formed": {"how": "bent", "shape": true, "stress": false},   // how: same(펴 놓은 모양과 같다) | bent | pressed | curved
+  "formed": {"how": ["bent"], "shape": true, "stress": false},   // how: bent | stepped | pressed | curved. 여럿을 함께 적는다. 빈 목록은 펴 놓은 모양과 같다는 뜻
   "frame": "world", "units": "mm",   // world(세트 좌표) | own(부품 앱의 좌표)
   "step": {"file": "detail.step", "sha256": "…"},
   "groups": [
@@ -54,7 +55,7 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
     {"key": "stiffener", "label": "보강판",     "kind": "bodies", "on": true,  "count": 2, "needs": []},
     {"key": "notch",     "label": "노치와 구멍", "kind": "shape",  "on": false, "needs": []}
   ],
-  "bodies": [{"name": "…", "group": "stiffener", "material": "…", "part_uid": "…", "volume_mm3": 1.2, "mass_g": null}],
+  "bodies": [{"name": "…", "group": "stiffener", "material": "…", "part_uid": "…", "volume_mm3": 1.2, "fill_ratio": 1, "mass_g": null}],
   "deck": {"file": "detail.k", "sha256": "…", "level": "…", "units": "ton-mm-s",
            "frame": "own", "groups": ["outline"]},          // 덱에 들어 있는 묶음만 적는다. 덱이 없으면 통째로 뺀다
   "dropped": ["…"], "assumptions": ["…"]
@@ -67,9 +68,11 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
 - `groups[].kind`가 켜고 끄는 법을 정한다.
   - `base` — 바탕 모양. 자리를 켜면 늘 들어간다.
   - `bodies` — 빼도 나머지가 온전한 몸체다(실드캔, 보강판, 테이프). StepForge가 그 몸체를 빼는 것으로 끈다. 부품 앱을 다시 부르지 않는다. `count`는 몸체의 수다.
-  - `shape` — 바탕 모양을 바꾸는 것(구멍, 단차)과, 빼면 빈 켜가 남는 것(층마다 나누기)이다. 부품 앱이 고름을 받아 묶음을 다시 낸다.
+  - `shape` — 바탕 모양을 바꾸는 것(구멍, 단차)과, 빼면 안쪽에 빈 켜가 남는 것이다. 층마다 나누기와 층 사이에 낀 코일이 여기에 든다. 부품 앱이 고름을 받아 묶음을 다시 낸다. 바깥쪽 층은 빼도 빈 켜가 남지 않으니 `bodies`로 낼 수 있다.
 - 몸체 이름과 `part_uid`는 판이 바뀌어도 같은 몸체면 그대로다. 개정을 이어받고 덱의 파트를 찾는 열쇠다.
 - 모르는 재료와 무게는 `null`이다. 짐작한 값을 넣으면 `assumptions`에 적는다.
+- 무게는 `mass_g`가 있으면 그것을 쓴다. 없으면 부피 × `fill_ratio` × 밀도로 셈한다. `fill_ratio`는 몸체 부피 가운데 그 재료가 실제로 차지한 비율이다. 코일처럼 배선을 덩어리로 낸 몸체에 적고, 없으면 1이다.
+- 덩어리로 낸 몸체도 두께는 실제 두께 그대로 둔다. 얇게 줄이면 위아래와 없는 틈이 생긴다.
 - `deck`의 `level`은 부품 앱의 모델 수준 이름을 그대로 쓴다. **어느 디테일을 넣을지와 어떻게 모델링할지는 다른 고름이다.** CAD에는 접점을 넣고 덱은 덩어리 하나로 둘 수 있다.
 
 ## 4. StepForge가 갖는 것 — 구성 `setconfig/1`

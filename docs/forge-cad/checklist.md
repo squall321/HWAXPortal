@@ -14,6 +14,7 @@
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표
   - [x] DropForge(12-28) — `feat/deck-view`에서 시작
   - [x] PCBForge(12-28)
+  - [x] MagneticsForge(12-28) — 가지 `setdetail`에서 시작
 
 ## 포털이 할 일
 - [ ] 부른 사람의 자격으로 StepForge를 읽고 쓰는 길을 정한다(PLAN 4절)
@@ -27,3 +28,4 @@
 - [ ] StepForge 과제에 볼 사람을 두는 것
 - [ ] PCBForge의 실행 이미지가 80 MB에서 커지는 것(STEP을 읽는 커널. 형제 앱은 500 MB, 줄여 본 크기를 받은 뒤)
 - [ ] PCBForge에도 항목마다 볼 사람을 둘지(지금 없다)
+- [ ] MagneticsForge — 시트 가운데의 닫힌 자리만 솟거나 꺼진 단차가 실제 부품에 있는지
