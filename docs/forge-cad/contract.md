@@ -1,16 +1,20 @@
 # 부품 앱의 상세를 세트 모델에 켜고 끄기 — 계약
 
-판 **0.1 초안**(2026-12-28, 같은 날 2절 4번과 5절을 다듬음). 부품 앱 일곱, StepForge, DynaForge가 주고받는 꼴의 정본이다. 받는 쪽인 StepForge와 DynaForge가 실제 이름과 칸을 확정하면 0.2로 고친다. 칸을 더하면 0.x, 뜻을 바꾸면 모두에게 먼저 알린다.
+판 **0.2 초안**(2026-12-28). 부품 앱 일곱, StepForge, DynaForge가 주고받는 꼴의 정본이다. 덱 쪽(3절 `decks`, 7절)은 DynaForge의 답을 받아 정했다. 세트 쪽(4절 ~ 6절)은 StepForge가 확정하면 0.3으로 고친다. 칸을 더하면 0.x, 뜻을 바꾸면 모두에게 먼저 알린다.
 
-**0.1에서 고친 것**(12-28, 앱 창의 답을 받아)
+**0.1에서 고친 것**(앱 창의 답을 받아)
 
-- 3절: `frame`에 `own`을 더했다. 자리의 좌표는 옮김과 돌림만 받고 거울은 거절한다(PCBForge).
-- 3절: `installed_by`를 `formed`로 바꿨다. 굽힘이나 휨이 모양에 있는지, 덱의 초기응력에 있는지를 적는다(PCBForge).
-- 3절: 빼면 빈 켜가 남는 것(층)은 `bodies`가 아니라 `shape`이다. `groups[]`에 `count`를 더했다(PCBForge).
-- 3절: `deck`에 `frame`과 `groups`를 더했다(PCBForge).
-- 3절: `formed.how`를 목록으로 했다. `bodies[]`에 `fill_ratio`를 더했다. 무게가 적혀 있으면 부피와 밀도로 셈한 것보다 먼저 쓴다(MagneticsForge).
-- 7절: 덱의 기록을 `setdeck/1` 파일로 덱 옆에 둔다(DropForge).
-- 2절 4번, 5절: 지은 조립품은 덮어쓰지 않는다. 못 잰 겹침을 적는다(총괄 창).
+| 절 | 무엇 | 누가 |
+|---|---|---|
+| 2절 4번 · 5절 | 지은 조립품은 덮어쓰지 않는다. 못 잰 겹침을 적는다 | 총괄 |
+| 3절 | `frame`에 `own`. 자리의 좌표는 옮김과 돌림만, 거울은 거절 | PCBForge, ThermalForge |
+| 3절 | `installed_by`를 `formed`로. 여럿을 적고, 모양에 있는지 덱의 초기응력에 있는지 가른다 | PCBForge, MagneticsForge, ThermalForge |
+| 3절 | 층으로 나누는 것은 `shape` 묶음 하나다. 켜면 바탕 덩어리가 나뉜 몸체들로 **바뀐다**. 두 겹이 되지 않고, 층 하나만 빼지 않는다 | ThermalForge, PCBForge |
+| 3절 | `groups[].count`, `bodies[].fill_ratio`. 무게가 적혀 있으면 먼저 쓴다 | PCBForge, MagneticsForge |
+| 3절 | 몸체의 번호는 `body_uid`. 억지끼움 계약의 `part_uid`는 부품 하나의 번호라 뜻이 다르다 | DynaForge |
+| 3절 | `deck` 하나를 수준마다 한 줄인 `decks`로 | DynaForge |
+| 4절 | `deck_sha256`, `slots[].deck_pids`. 자리에서 덱의 파트로 가는 길 | DynaForge |
+| 7절 | 끈 자리의 카드가 그대로라는 말의 범위, 덱의 기록 `setdeck/1` | DynaForge, DropForge |
 
 ## 1. 무엇을 하려는 것인가
 
@@ -55,9 +59,15 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
     {"key": "stiffener", "label": "보강판",     "kind": "bodies", "on": true,  "count": 2, "needs": []},
     {"key": "notch",     "label": "노치와 구멍", "kind": "shape",  "on": false, "needs": []}
   ],
-  "bodies": [{"name": "…", "group": "stiffener", "material": "…", "part_uid": "…", "volume_mm3": 1.2, "fill_ratio": 1, "mass_g": null}],
-  "deck": {"file": "detail.k", "sha256": "…", "level": "…", "units": "ton-mm-s",
-           "frame": "own", "groups": ["outline"]},          // 덱에 들어 있는 묶음만 적는다. 덱이 없으면 통째로 뺀다
+  "bodies": [{"name": "…", "group": "stiffener", "material": "…", "body_uid": "…", "volume_mm3": 1.2, "fill_ratio": 1, "mass_g": null}],
+  "decks": [{                                  // 모델 수준마다 한 줄. 덱이 없으면 빈 목록
+    "level": "full", "file": "detail_full.k", "extra_file": null,   // 휨의 기준 형상이나 초기응력이 따로면 extra_file
+    "sha256": "…", "units": "ton-mm-s",        // ton-mm-s | kg-mm-ms | g-mm-ms | kg-m-s
+    "frame": "world",                           // world | own
+    "groups": ["outline", "stiffener"],         // 이 조각을 낼 때의 고름
+    "parts": [{"pid": 1, "body": "…"}],         // 조각의 파트 번호와 bodies[].name
+    "connect": [{"set": "…", "body": "…", "why": "바깥 부품과 붙는 면"}]   // 이름 붙은 세트
+  }],
   "dropped": ["…"], "assumptions": ["…"]
 }
 ```
@@ -68,12 +78,15 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
 - `groups[].kind`가 켜고 끄는 법을 정한다.
   - `base` — 바탕 모양. 자리를 켜면 늘 들어간다.
   - `bodies` — 빼도 나머지가 온전한 몸체다(실드캔, 보강판, 테이프). StepForge가 그 몸체를 빼는 것으로 끈다. 부품 앱을 다시 부르지 않는다. `count`는 몸체의 수다.
-  - `shape` — 바탕 모양을 바꾸는 것(구멍, 단차)과, 빼면 안쪽에 빈 켜가 남는 것이다. 층마다 나누기와 층 사이에 낀 코일이 여기에 든다. 부품 앱이 고름을 받아 묶음을 다시 낸다. 바깥쪽 층은 빼도 빈 켜가 남지 않으니 `bodies`로 낼 수 있다.
-- 몸체 이름과 `part_uid`는 판이 바뀌어도 같은 몸체면 그대로다. 개정을 이어받고 덱의 파트를 찾는 열쇠다.
+  - `shape` — 바탕 모양을 바꾸는 것(구멍, 단차)과, 빼면 안쪽에 빈 켜가 남는 것(층 사이에 낀 코일)이다. 부품 앱이 고름을 받아 묶음을 다시 낸다. 사람이 부품 앱에서 다시 보내거나 게이트웨이가 부른 사람의 자격으로 한다. StepForge가 부품 앱의 토큰을 갖지는 않는다.
+- **층으로 나누기는 `shape` 묶음 하나다.** 끄면 바탕은 덩어리 하나, 켜면 같은 자리를 채우는 몸체 여럿이다. 나뉜 몸체의 `group`은 바탕의 이름을 그대로 쓴다. 덩어리와 층이 함께 들어가는 일은 없다. 층 하나만 골라 빼지 않는다. 바깥쪽 점착층처럼 빼도 빈 켜가 남지 않는 것만 따로 `bodies`로 낼 수 있다.
+- 몸체 이름과 `body_uid`는 판이 바뀌어도 같은 몸체면 그대로다. 개정을 이어받고 덱의 파트를 찾는 열쇠다.
 - 모르는 재료와 무게는 `null`이다. 짐작한 값을 넣으면 `assumptions`에 적는다.
 - 무게는 `mass_g`가 있으면 그것을 쓴다. 없으면 부피 × `fill_ratio` × 밀도로 셈한다. `fill_ratio`는 몸체 부피 가운데 그 재료가 실제로 차지한 비율이다. 코일처럼 배선을 덩어리로 낸 몸체에 적고, 없으면 1이다.
 - 덩어리로 낸 몸체도 두께는 실제 두께 그대로 둔다. 얇게 줄이면 위아래와 없는 틈이 생긴다.
-- `deck`의 `level`은 부품 앱의 모델 수준 이름을 그대로 쓴다. **어느 디테일을 넣을지와 어떻게 모델링할지는 다른 고름이다.** CAD에는 접점을 넣고 덱은 덩어리 하나로 둘 수 있다.
+- `decks[].level`은 부품 앱의 모델 수준 이름을 그대로 쓴다. **어느 디테일을 넣을지와 어떻게 모델링할지는 다른 고름이다.** CAD에는 접점을 넣고 덱은 덩어리 하나로 둘 수 있다.
+- 덱만 다시 낸 묶음은 `step.sha256`이 같다. StepForge는 모양이 같으면 새 상세로 보지 않고 `decks`만 바꾼다.
+- 덱 조각에는 부품만 담는다. 해석 설정, 하중, 구속, 인클루드, 매개변수, 빔과 스프링 요소가 있으면 DynaForge가 거절한다. `*PART`, 재질, 세트에는 제목을 붙인다. 새 판이 옛 번호를 물려받는 열쇠가 제목이다.
 
 ## 4. StepForge가 갖는 것 — 구성 `setconfig/1`
 
@@ -81,15 +94,20 @@ zip 하나에 `setdetail.json`과 `detail.step`이 들어간다. 해석 조각(`
 {
   "schema": "setconfig/1",
   "project": "<원본 과제 id>", "revision": "R2", "name": "FPCB 상세 넣음",
+  "deck_sha256": "…",                  // deck_pids를 읽은 원본 덱의 지문. 모르면 null
   "slots": [
-    {"slot": "<path>", "use": "original"},
-    {"slot": "<path>", "use": "detail",
+    {"slot": "<path>", "deck_pids": [12], "use": "original"},
+    {"slot": "<path>", "deck_pids": [40], "use": "detail",
      "detail": {"app": "interconnect_forge", "item": "…", "version": 3, "sha256": "…", "groups": ["outline", "stiffener"]},
      "status": "ok"}                  // ok | refit(다시 맞춰야 함) | newer(부품 앱에 새 판이 있음)
   ],
   "built": {"project": "<지은 과제 id>", "shape_key": "…"}
 }
 ```
+
+- `deck_pids`는 그 자리가 원본 덱에서 갖는 파트 번호다. 모르면 빈 목록으로 두고, 사람이 DynaForge에서 한 번 고른다.
+- 모델 수준은 여기에 넣지 않는다. DynaForge가 자리마다 따로 갖는다. CAD의 고름이 수준에 흔들리지 않게 하려는 것이다.
+- 지은 과제에서 상세의 몸체는 `<자리 path>/<몸체 이름>`으로 부른다. 억지끼움의 설치 정보(`setinstall/1`)는 몸체마다 한 줄을 내고 `part_uid`에는 `part.item`을 적는다.
 
 StepForge에 필요한 일은 여섯이다. 이름은 StepForge가 정한다.
 
@@ -137,12 +155,14 @@ StepForge의 `part-history` 판정을 자리마다 쓴다.
 
 ## 7. 덱도 같은 고름을 따른다
 
-- DynaForge는 `setconfig/1`을 받아 켠 자리만 상세 조각으로 바꾼다. 바꾸는 일은 있는 `place_fragment`와 `target_fragment`를 쓴다.
-- 끈 자리의 카드는 한 글자도 바뀌지 않는다. 모두 끄면 원본 덱 파일을 그대로 준다.
-- 켠 자리마다 앱, 항목, 판, 모델 수준, 바뀐 파트 번호, 이은 접촉과 세트, 무게 차이를 덱의 기록에 남긴다. 기록은 아래 7.1의 파일이다.
-- 덱 조각이 없는 상세를 켜면 원래 메시로 두고 「CAD에만 들어감」이라고 알린다. 조용히 넘어가지 않는다.
-- CAD와 덱의 고름이 다르면 두 화면에 모두 표시한다. 상세의 `deck.groups`에 없는 묶음(예: 보드 덱에 없는 실장 부품)을 켠 자리도 여기에 든다.
-- InterconnectForge와 BatteryForge의 「폰 덱에 넣기」는 그대로 쓴다. 결과에 같은 기록을 남겨 DynaForge가 켠 자리로 알아보게 한다.
+- DynaForge는 `setconfig/1`을 받아 **늘 원본 덱에서** 켠 자리만 다시 짓는다. 자리는 `path` 순서로 넣는다. 같은 구성이면 같은 덱이 나온다.
+- 모두 끄면 원본 덱 파일을 그대로 준다.
+- 끈 자리의 부품, 요소, 절점, 재질, 섹션은 한 글자도 바뀌지 않는다. 접촉이나 파트 세트처럼 여러 부품을 함께 적은 카드는 켠 부품의 번호만 바뀌고, 바뀐 줄을 모두 기록한다. 켤 부품이 인클루드 안에 있으면 한 파일로 펼친 덱이 나온다.
+- 구성의 `groups`와 조각의 `groups`가 다르면 넣지 않고 알린다. DynaForge가 조각에서 몸체를 골라 빼지는 않는다. 조각 안의 접촉이 끊기기 때문이다. 부품 앱이 그 고름의 조각을 다시 낸다.
+- 조각이 없는 상세를 켜면 원래 메시로 두고 「CAD에만 들어감」이라고 알린다. `refit`인 자리도 원래 메시로 두고 「다시 맞춰야 함」이라고 적는다. `newer`는 구성에 적힌 판을 쓴다.
+- 이웃과 절점을 나눠 쓰는 자리처럼 이음을 옮길 수 없으면 덱을 만들지 않고 그 자리와 까닭을 보인다. 덱에서 두 자리가 파트 번호 하나를 나눠 쓰면 한 자리만 켤 수 없으므로 같은 방식으로 거절한다.
+- CAD와 덱의 고름이 다르면 두 화면에 모두 표시한다.
+- 구성과 켠 자리의 묶음은 게이트웨이가 부른 사람의 자격으로 한 번에 DynaForge에 넘긴다. DynaForge가 StepForge의 토큰을 갖지는 않는다.
 
 ### 7.1 덱의 기록 — `setdeck/1`
 
@@ -153,21 +173,23 @@ StepForge의 `part-history` 판정을 자리마다 쓴다.
   "schema": "setdeck/1",
   "made_by": {"app": "dynaforge", "commit": "…"},
   "base": {"files": [{"file": "…", "sha256": "…"}]},     // 끈 덱(원본). 첫 줄이 주 덱, 나머지는 *INCLUDE로 부르는 파일
-  "deck": {"files": [{"file": "…", "sha256": "…"}]},     // 이 기록이 말하는 켠 덱. 차례는 같다
-  "config": {"project": "…", "revision": "R2", "name": "…", "shape_key": "…"},   // 부품 앱이 직접 바꾼 덱이면 null
+  "deck": {"files": [{"file": "…", "sha256": "…"}]},     // 이 기록이 말하는 켠 덱
+  "config": {"project": "…", "revision": "R2", "name": "…"},   // 부품 앱이 직접 바꾼 덱이면 null
   "slots": [
-    {"slot": "<path>", "app": "…", "item": "…", "version": 3, "groups": ["…"], "level": "…",
-     "pids_out": [{"pid": 12, "name": "…"}],
-     "pids_in": [{"pid": 9001, "part_uid": "…", "name": "…"}],
-     "contacts": ["…"], "sets": ["…"], "mass_delta_g": 0.12}
-  ],
-  "cad_only": [{"slot": "<path>", "groups": ["…"]}]      // CAD에만 들어간 자리와 묶음
+    {"slot": "<path>", "state": "detail",               // detail | original | cad_only | refit
+     "app": "…", "item": "…", "version": 3, "level": "full", "groups": ["…"], "cad_only_groups": ["…"],
+     "removed_pids": [40],
+     "new_parts": [{"pid": 42, "body": "…", "body_uid": "…"}],
+     "contacts": [11], "sets": [50], "mass_before": 0.0, "mass_after": 0.0}   // 무게는 덱의 단위
+  ]
 }
 ```
 
 - 모두 끈 덱은 원본 그대로라 기록이 없다. 켠 덱과 끈 덱의 짝은 `base`의 지문으로 찾는다. 파일 이름으로 찾지 않는다.
+- **새 파트의 번호는 구성마다 달라진다.** 구성끼리, 덱끼리 견줄 때의 열쇠는 파트 번호가 아니라 자리와 몸체 이름이다.
 - 켠 덱을 더 고치는 도구(초기응력, 물성 바꾸기)는 기록을 이어받아 `deck`의 지문을 새로 적는다. 지문이 맞지 않는 기록은 「기록과 덱이 다름」이고, 읽는 쪽은 그 내용을 쓰지 않는다.
-- 모르는 값은 `null`이다. 밀도가 없어 무게를 모르면 `mass_delta_g`도 `null`이다.
+- 모르는 값은 `null`이다.
+- InterconnectForge와 BatteryForge의 「폰 덱에 넣기」는 그대로 쓴다. DynaForge로 보낼 때 적는 출처(`derived_from`)에 같은 `slots`를 더한다. **DynaForge가 먼저 게시된 뒤에 넣는다.** 지금의 DynaForge는 모르는 칸을 거절하고, 그러면 두 앱은 출처를 통째로 빼고 보내 원본과의 이음까지 잃는다.
 
 ## 8. 누가 볼 수 있나
 
@@ -179,9 +201,11 @@ StepForge의 `part-history` 판정을 자리마다 쓴다.
 
 1. 등록만 하고 아무것도 켜지 않으면 세트의 모양 지문과 덱의 바이트가 원본과 같다.
 2. 한 자리를 켰다 끄면 원본과 같다. 다시 켜면 처음 켰을 때와 같다.
-3. 같은 부품이 두 자리에 있을 때 하나만 켜면 다른 하나는 그대로다.
+3. 같은 부품이 두 자리에 있을 때 하나만 켜면 다른 하나는 그대로다. 덱은 두 자리의 파트 번호가 따로일 때만 본다. 번호를 나눠 쓰면 까닭과 함께 거절되는지를 본다.
 4. 디테일 묶음 하나를 끄면 그 몸체만 사라진다.
 5. 펴 놓은 모양, 다른 단위, 틀린 지문, 엉뚱한 자리의 묶음은 까닭과 함께 거절된다.
 6. 일부러 0.1 mm 겹치게 만든 상세는 `new_overlaps`에 나오고, 원래 있던 겹침은 `old_overlaps`에만 나온다.
 7. 개정이 `changed`로 오면 세트는 원래 모양으로 지어지고 `refit`이 보인다.
-8. 켠 상세의 몸체마다 이름, 재질, `part_uid`가 지은 과제와 덱에서 같다.
+8. 켠 상세의 몸체마다 이름, 재질, `body_uid`가 지은 과제와 덱에서 같다.
+9. 층으로 나누기를 켜면 바탕 덩어리가 사라지고 몸체들의 부피 합이 덩어리와 같다(점착층의 여유처럼 앱이 `assumptions`에 적은 차이는 뺀다).
+10. 거울로 뒤집힌 자리는 거절된다.

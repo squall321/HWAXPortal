@@ -8,18 +8,22 @@
 - [x] 총괄 세션에 알림
 
 ## 받을 답
-- [ ] StepForge — 계약 0.2의 이름과 칸, 볼 사람 칸을 둘 수 있는지
-- [ ] DynaForge — 덱 쪽 칸과 기록
+- [ ] StepForge — 계약 0.3의 이름과 칸, 볼 사람 칸을 둘 수 있는지
+- [x] DynaForge(12-28) — 덱 쪽 칸과 기록. `fix-1228`에서 가지를 나눠 시작
 - [ ] InterconnectForge — 공용 화면을 나눠 쓰는 방법
 - [ ] 앱마다 — 이미 있는 것, 걸음마다 걸릴 시간, 디테일 묶음 표
   - [x] DropForge(12-28) — `feat/deck-view`에서 시작
   - [x] PCBForge(12-28)
   - [x] MagneticsForge(12-28) — 가지 `setdetail`에서 시작
+  - [x] ThermalForge(12-28) — 가지 `next`에서 시작
 
 ## 포털이 할 일
 - [ ] 부른 사람의 자격으로 StepForge를 읽고 쓰는 길을 정한다(PLAN 4절)
 - [ ] `forge_step_to_step_forge`에 새 과제 대신 자리에 등록하는 인자를 더한다(StepForge의 등록 기능 뒤)
-- [ ] 계약을 0.2로 고친다
+- [x] 계약을 0.2로 고친다(앱 창 다섯의 답)
+- [ ] 계약을 0.3으로 고친다(StepForge의 답)
+- [ ] 구성과 켠 자리의 묶음을 한 번에 DynaForge로 넘기는 게이트웨이 도구
+- [ ] 화면을 쓰는 사람의 짧은 토큰을 부품 앱에 건네는 길. DropForge의 DynaForge 연결도 이것을 쓴다
 - [ ] 시범 둘의 시험 결과를 받아 적는다
 - [ ] 운영 안내(앱이 게시될 때)
 
@@ -28,4 +32,5 @@
 - [ ] StepForge 과제에 볼 사람을 두는 것
 - [ ] PCBForge의 실행 이미지가 80 MB에서 커지는 것(STEP을 읽는 커널. 형제 앱은 500 MB, 줄여 본 크기를 받은 뒤)
 - [ ] PCBForge에도 항목마다 볼 사람을 둘지(지금 없다)
-- [ ] MagneticsForge — 시트 가운데의 닫힌 자리만 솟거나 꺼진 단차가 실제 부품에 있는지
+- [ ] 판 가운데만 솟거나 꺼진 모양(엠보)이 실제 부품에 흔한지 — MagneticsForge의 시트, ThermalForge의 베이퍼챔버
+- [ ] 볼 사람의 기본값 — 이미 넣은 자료는 지금처럼 모두에게, 새로 정한 항목만 가린다(ThermalForge의 제안)
