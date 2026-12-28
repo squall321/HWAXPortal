@@ -255,8 +255,10 @@ def _gate_names(p: dict) -> dict[str, str]:
     뺀 것>_<이름>)은 접두를 뗀 꼴도 넣는다 — 관문과 같은 셈이다(소문자)."""
     opts = p.get("optional") or []
     # native_prefix — 도구의 원래 이름이 이미 앱 이름으로 시작하는 앱(부품 앱)은 떼지 않는다. 떼면 thermalforge_report 의 'report' 가 inspect_report 에도 걸린다.
-    own = [] if p.get("native_prefix") is True else p.get("apps", [])
-    pre = [str(a).replace("-", "").lower() + "_" for a in [*own, *(o["app"] for o in opts)] if a]
+    # 그 앱을 선택 칸(새 도구가 붙었을 때만)에 다시 적어도 같다.
+    apps = p.get("apps", [])
+    native = apps if p.get("native_prefix") is True else []
+    pre = [str(a).replace("-", "").lower() + "_" for a in [*apps, *(o["app"] for o in opts)] if a and a not in native]
     out: dict[str, str] = {}
     for n in [*p.get("writes", []), *p.get("confirm", []), *(x for o in opts for x in [*(o.get("writes") or []), *(o.get("confirm") or [])])]:
         low = n.strip().lower()

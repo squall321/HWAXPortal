@@ -1282,6 +1282,21 @@ def test_R267_부품_앱의_이름은_접두를_떼지_않아_남의_읽기_도�
     assert any(w.startswith("읽기를 쓰기로 he-cad-thermalforge: 2개") for w in warns), warns
 
 
+def test_R267_새_도구를_선택_칸에_적은_부품_앱도_접두를_떼지_않는다():
+    """InterconnectForge 의 시험값 적기를 선택 칸에 넣자(12-27, FR-37) 선택 칸의 앱 이름으로 접두가 떼여, batteryforge_form · how_to_measure 같은
+    남의 읽기 도구에 확인 카드가 섰다."""
+    sync = _sync()
+    ps = {p["key"]: p for p in _load()["personas"]}
+    assert any(o["app"] == "interconnectforge" for o in ps["he-cad-interconnectforge"]["optional"])
+    for key, app in _PART_APPS.items():
+        names = sync._gate_names(ps[key])
+        assert names and all(n.startswith(app + "_") for n in names), (key, [n for n in names if not n.startswith(app + "_")])
+    # 다른 앱의 선택 칸은 종전대로 뗀 꼴도 넣는다
+    p = {"apps": ["thermalforge"], "native_prefix": True, "writes": [], "confirm": [],
+         "optional": [{"app": "heax-step_forge", "writes": ["heaxstep_forge_cancel_job"]}]}
+    assert set(sync._gate_names(p)) == {"heaxstep_forge_cancel_job", "cancel_job"}
+
+
 def test_C15_거꾸로_점검은_앱이_없는_운영자의_목록도_본다():
     """관문은 정본 파일을 통째로 읽는다 — 이 게이트웨이에 앱이 없어 동기화가 건너뛰는 운영자(he-cad-odbhub)의 목록도 이 박스의 도구에 걸린다."""
     sync = _sync()
