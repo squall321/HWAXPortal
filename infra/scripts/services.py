@@ -191,7 +191,7 @@ def _if_env_state(svc: dict, *, warn: bool = True) -> tuple[bool, str]:
         root = resolve_dir(svc)
         if not root or not (root / "deploy/hwax/.env").is_file():
             return False, "PartManager/deploy/hwax/.env 없음"
-    if svc.get("name") in ("packageforge", "interconnectforge", "thermalforge", "magneticsforge", "dropforge", "pcbforge", "batteryforge", "virtualdeviceforge", "computerforge"):
+    if svc.get("name") in ("packageforge", "interconnectforge", "thermalforge", "magneticsforge", "dropforge", "pcbforge", "batteryforge", "virtualdeviceforge", "computerforge", "housingforge"):
         key = f"{svc['name'].upper()}_ENABLED"
         try:
             if (os.environ.get(key) or _infra_value(key)) == "0":      # 환경 > infra/.env — deploy-all 과 같은 차례(운영 노드에서 도는 앱)
@@ -364,7 +364,7 @@ def resolve_dir(svc: dict) -> Path | None:
         d = Path(svc["dir"]).expanduser()
         return (PORTAL_ROOT / d).resolve() if not d.is_absolute() else d
     override = {"packageforge": "PF_DIR", "interconnectforge": "ICF_DIR", "thermalforge": "TF_DIR", "magneticsforge": "MF_DIR", "dropforge": "DF_DIR", "pcbforge": "PCB_DIR", "batteryforge": "BTF_DIR",
-                "virtualdeviceforge": "VDF_DIR", "computerforge": "CPF_DIR", "siliconforge": "SLF_DIR"}.get(svc.get("name"))
+                "virtualdeviceforge": "VDF_DIR", "computerforge": "CPF_DIR", "housingforge": "HF_DIR", "siliconforge": "SLF_DIR"}.get(svc.get("name"))
     if override:
         # 환경 > infra/.env — 환경만 보면 그 변수를 준 셸에서만 앱이 보이고 `services.sh up` · update-all 은 '설치 안 됨' 으로 본다
         # (docs/forge-rollout FR-21). 못 읽으면 자리를 모르는 것이라 형제 폴더로 짐작하지 않고 닫는다.

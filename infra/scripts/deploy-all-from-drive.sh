@@ -3,7 +3,7 @@
 #   git pull  →  auto-fill the Drive remote in each .env  →  pull the prebuilt artifact from Google
 #   Drive  →  START the service.  Nothing is built here (cae00 can't reach npm / Docker Hub).
 #
-#   ./infra/scripts/deploy-all-from-drive.sh                 # pull + start ALL (portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge)
+#   ./infra/scripts/deploy-all-from-drive.sh                 # pull + start ALL (portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge housingforge)
 #   ./infra/scripts/deploy-all-from-drive.sh portal heax     # only the named ones
 #   ./infra/scripts/deploy-all-from-drive.sh --remote=MyDrive # use a specific rclone remote alias
 #   MXWP_DIR=~/Projects/MXWhitePaper ./infra/scripts/deploy-all-from-drive.sh   # override a repo path
@@ -174,7 +174,7 @@ set_remote() {  # $1=envfile  $2=KEY  $3=path
   printf '  · set %s=%s\n' "$key" "$val"
 }
 
-WANT="${*:-portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge}"
+WANT="${*:-portal mxwp heax aidh signalforge kooremapper partmanager packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge housingforge}"
 want() { printf '%s ' "$WANT" | grep -qiw "$1"; }
 hr() { printf '\n\033[1;36m── %s ───────────────────────────────────────\033[0m [%s]\n' "$*" "$(date +%T)"; }   # 꼬리 시각 — SE-9(docs/request-1125)
 ok() { printf '  \033[1;32m✓\033[0m %s\n' "$*"; }
@@ -295,7 +295,7 @@ RESTART="${NO_RESTART:-0}"
 
 # 부품 앱과 ComputerForge의 <앱>_ENABLED — 환경이 먼저, 없으면 포털 infra/.env(다른 배포 옵션과 같은 차례). 앱이 운영 노드에서 도는 박스는 infra/.env 에 0 을
 # 적어 둔다. 환경만 보던 때는 그 값이 없는 셸에서 돌리면 같은 앱을 이 서버에 다시 깔아 운영 노드 통로와 포트가 부딪혔다(docs/request-1226).
-for _fk in PACKAGEFORGE INTERCONNECTFORGE MAGNETICSFORGE DROPFORGE PCBFORGE BATTERYFORGE THERMALFORGE COMPUTERFORGE; do
+for _fk in PACKAGEFORGE INTERCONNECTFORGE MAGNETICSFORGE DROPFORGE PCBFORGE BATTERYFORGE THERMALFORGE COMPUTERFORGE HOUSINGFORGE; do
   _fk="${_fk}_ENABLED"
   [ -n "${!_fk:-}" ] || printf -v "$_fk" '%s' "$(_envv "$PORTAL_DIR/infra/.env" "$_fk")"
 done
@@ -447,6 +447,28 @@ if want batteryforge; then
     esac
   else
     hwax_skip "BatteryForge" "이 서버에 운영 배포 이력이 없다" "최초 설치는 deploy-all-from-drive.sh batteryforge 로 실행한다"
+  fi
+fi
+
+# 기구 검토는 포털 로그인과 StepForge 권한을 쓴다. 설치가 확인되면 포털보다 먼저 경로를 등록한다.
+_hf_rc=
+if want housingforge; then
+  HF_DIR="${HF_DIR:-$(_envv "$PORTAL_DIR/infra/.env" HF_DIR || true)}"
+  HF_DIR="${HF_DIR:-$PARENT/HousingForge}"
+  if [ "${HOUSINGFORGE_ENABLED:-}" = 0 ] || [ "$RESTART" = 1 ]; then
+    hwax_skip "HousingForge" "자동 설치 또는 재기동이 꺼져 있다" "HOUSINGFORGE_ENABLED와 NO_RESTART를 확인한다"
+  elif [ -n "${HOUSINGFORGE_ENABLED:-}" ] && [ "$HOUSINGFORGE_ENABLED" != 1 ]; then
+    skip "HousingForge — HOUSINGFORGE_ENABLED 는 0 또는 1만 허용한다"
+  elif [ "${HOUSINGFORGE_ENABLED:-}" = 1 ] || [[ " $* " == *" housingforge "* ]] ||
+       [ -e "$HF_DIR/.data/hwax/current" ] || [ "$(hostname -s)" = cae00 ]; then
+    hr "HousingForge  ($HF_DIR)"
+    _hf_rc=0
+    HF_DIR="$HF_DIR" HWAX_PORTAL_DIR="$PORTAL_DIR" RCLONE_REMOTE="${REMOTE_ALIAS%:}" RCLONE_BIN="$RCLONE_BIN" \
+      HF_PORTAL_PORT="$(_envv "$PORTAL_DIR/infra/.env" PORTAL_PORT || true)" \
+      bash "$SELF_REPO/infra/scripts/deploy-housingforge.sh" || _hf_rc=$?
+    if [ "$_hf_rc" = 0 ]; then ok "housingforge up"; else skip "HousingForge 배포 실패(rc=$_hf_rc)"; fi
+  else
+    hwax_skip "HousingForge" "이 서버에 설치 이력이 없다" "최초 설치는 deploy-all-from-drive.sh housingforge 로 실행한다"
   fi
 fi
 
@@ -999,6 +1021,7 @@ if [ "${_mf_rc:-}" = 0 ]; then probe "magneticsforge /api/health" "http://127.0.
 if [ "${_df_rc:-}" = 0 ]; then probe "dropforge /api/health" "http://127.0.0.1:8752/api/health"; fi
 if [ "${_pcb_rc:-}" = 0 ]; then probe "pcbforge /api/health" "http://127.0.0.1:8745/api/health"; fi
 if [ "${_btf_rc:-}" = 0 ]; then probe "batteryforge /api/health" "http://127.0.0.1:8751/api/health"; fi
+if [ "${_hf_rc:-}" = 0 ]; then probe "housingforge /api/health" "http://127.0.0.1:8759/api/health"; fi
 if [ "${_cpf_rc:-}" = 0 ]; then probe "computerforge /api/health" "http://127.0.0.1:8746/api/health"; fi
 if [ "${_tf_rc:-}" = 0 ]; then probe "thermalforge /api/health" "http://127.0.0.1:8743/api/health"; fi
 
@@ -1019,9 +1042,9 @@ if [ -e "$GIT_STALE_FLAG" ]; then
   echo "  ✗ 소스가 갱신되지 않은 레포가 있다 — Drive 산출물만 새것이고 코드는 옛것이다."
   echo "    위의 '✗ git' 줄을 보고 원인을 먼저 해결하라. 서비스는 떠 있어도 옛 코드다."
 fi
-echo "  Portal:  https://hwax.sec.samsung.net/   (tiles: /heax-hub/ /ai-data-hub/ /mx-white-paper/ /signalforge/ /partmanager/ /packageforge/ /interconnectforge/ /thermalforge/ /magneticsforge/ /dropforge/ /pcbforge/ /batteryforge/ /computerforge/)"
+echo "  Portal:  https://hwax.sec.samsung.net/   (tiles: /heax-hub/ /ai-data-hub/ /mx-white-paper/ /signalforge/ /partmanager/ /packageforge/ /interconnectforge/ /thermalforge/ /magneticsforge/ /dropforge/ /pcbforge/ /batteryforge/ /computerforge/ /housingforge/)"
 echo "  DynaForge(KooRemapper): HEAX 하위앱 /apps/kooremapper/ (portal_auth SSO), MCP /apps/kooremapper_mcp/"
-echo "  If a service shows a non-2xx above, re-run just it:  $0 <portal|mxwp|heax|aidh|signalforge|kooremapper|partmanager|packageforge|interconnectforge|thermalforge|magneticsforge|dropforge|pcbforge|batteryforge|computerforge>"
+echo "  If a service shows a non-2xx above, re-run just it:  $0 <portal|mxwp|heax|aidh|signalforge|kooremapper|partmanager|packageforge|interconnectforge|thermalforge|magneticsforge|dropforge|pcbforge|housingforge|batteryforge|computerforge>"
 
 # 종료코드로 무엇이 잘못됐는지 구분해 낸다. DEPLOY_FAILED 는 18곳에서 올라가기만 하고
 # 아무도 읽지 않아, 배포 항목이 통째로 skip 돼도 exit 0 이었다 — 호출자(update-all)가

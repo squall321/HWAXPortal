@@ -364,6 +364,16 @@ services:
     expect: 200
     tier: 10
 
+  - name: housingforge
+    host: local
+    discover: HousingForge
+    update: false
+    start: python3 .data/hwax/current/service.py start
+    stop: python3 .data/hwax/current/service.py stop
+    health: http://127.0.0.1:8759/api/health
+    expect: 200
+    tier: 10
+
   # 일곱 부품 발행기와 함께 한 판으로 설치한다.
   - name: computerforge
     host: local

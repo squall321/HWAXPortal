@@ -79,7 +79,7 @@ restart_agent() {  # $1 = HWAXAgentServer 리포
 
 # update-all(§2) 이 **소유한** 서비스 — 여기서는 위임만 한다. 베끼면 갈라지고, 갈라진 쪽이
 # 하필 초록을 찍는다(노트: dynaforge 축약판이 `set_remote` 누락·루트 프로브로 뒤처져 있었다).
-DELEGATED="portal mxwp heax aidh signalforge kooremapper packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge"
+DELEGATED="portal mxwp heax aidh signalforge kooremapper packageforge interconnectforge thermalforge magneticsforge dropforge pcbforge batteryforge computerforge housingforge"
 
 do_delegate() {   # $1 = deploy-all 대상 이름
   local tgt="$1"
@@ -352,7 +352,7 @@ for t in $WANT; do
     dynaforge|kooremapper) do_dynaforge ;;
     # 포털은 자주 이것만 올린다 — cae00 은 정본에 위임, dev 는 빌드+재기동.
     portal)    if [ "$BOX" = cae00 ]; then do_delegate portal; else do_portal_dev; fi ;;
-    computerforge|batteryforge|pcbforge|dropforge|magneticsforge|interconnectforge|thermalforge|mxwp|heax|aidh|signalforge|packageforge) do_delegate "$t" ;;
+    housingforge|computerforge|batteryforge|pcbforge|dropforge|magneticsforge|interconnectforge|thermalforge|mxwp|heax|aidh|signalforge|packageforge) do_delegate "$t" ;;
     ste)       do_ste ;;
     chat|delib) do_chat ;;
     restart|bounce) do_restart ;;

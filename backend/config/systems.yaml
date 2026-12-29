@@ -210,6 +210,19 @@ systems:
     landing: /apps/step_forge/          # 허브 앱 id — HEAXHub integrations/step_forge
     sort_order: 56
 
+  - id: housingforge
+    name: HousingForge
+    tagline: 기구 설계 · STEP 조립품 검토
+    description: >-
+      StepForge의 세트 모델을 부품별로 열고 단면과 간섭을 검토합니다.
+      부품 배치에 맞춰 기구 초안을 만들고 개인별 이력을 저장합니다.
+    accent: teal
+    category: Design Automation
+    status: available
+    integration_type: proxy
+    hide_unless_routed: true
+    sort_order: 56
+
   - id: dynaforge
     name: DynaForge
     tagline: LS-DYNA K파일 전처리 자동화
