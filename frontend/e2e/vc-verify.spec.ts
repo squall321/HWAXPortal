@@ -110,7 +110,13 @@ for (const fault of [
   });
 }
 
-for (const fault of ['구버전', '공유 정의', '같은 정의 두 자리', '원본을 사본으로 회신']) {
+for (const fault of [
+  '구버전',
+  '실체 검사 미지원',
+  '공유 정의',
+  '같은 정의 두 자리',
+  '원본을 사본으로 회신',
+]) {
   test('설계 변경 전 차단 · ' + fault, async () => {
     const signal = new AbortController().signal;
     const placement = [1, 0, 0, 12, 0, 1, 0, 8, 0, 0, 1, 2, 0, 0, 0, 1];
@@ -127,6 +133,8 @@ for (const fault of ['구버전', '공유 정의', '같은 정의 두 자리', '
     const rows = [{ id: 'VC-0001', version: 1, type: 'vc', body: design }];
     globalThis.fetch = async () => Response.json(rows);
     const [link] = await findLinks(pid, '시제품', signal);
+    if (fault === '실체 검사 미지원')
+      link.design.body.cadLayers = { mode: 'walls', rim: 'bottom', wick: [{}], post: [{}] };
     const product = { id: pid, name: '시제품', parts: 2, running: 0 };
     const project = '/apps/step_forge/api/projects/' + pid;
     const rest_path = '/api/projects/' + pid + '/artifacts/part_step/outer.step';
@@ -215,6 +223,9 @@ for (const fault of ['구버전', '공유 정의', '같은 정의 두 자리', '
         'POST ' + project + '/export-part-step',
         'POST ' + project + '/export-step',
       ]);
+    } else if (fault === '실체 검사 미지원') {
+      expect(last?.reason).toContain('실체별');
+      expect(calls).toEqual(['GET ' + project]);
     } else {
       expect(last?.reason).toContain(fault === '구버전' ? '실행판' : '공유');
       expect(calls).toEqual(

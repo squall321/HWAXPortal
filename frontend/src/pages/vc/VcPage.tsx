@@ -3,7 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listSystems } from '../../api/systems.api';
 import { Page, PageHeader } from '../../components/ui/Page';
-import { findLinks, previewBaseline, vcChoices, type Choice, type VcLink } from './checkParts';
+import {
+  findLinks,
+  previewBaseline,
+  splitChambers,
+  vcChoices,
+  type Choice,
+  type VcLink,
+} from './checkParts';
 import { ensure, instances, modelUrl, signIn, step, type Product, type Tree } from './step';
 import { stages, verify, type Report } from './verify';
 import './vc.css';
@@ -25,6 +32,16 @@ function Results({ report: r }: { report: Report }) {
     ['하우징 간섭 부피', (m) => fmt(m.interference_volume_mm3) + ' mm³'],
     ['VC와 간섭하는 부품', (m) => m.interferences.length + '개'],
   ];
+  if (before.solidCount)
+    rows.push([
+      'VC 실체 수 / 차집합 합계',
+      (m) => m.solidCount + '개 / ' + fmt(m.solids_difference_mm3!) + ' mm³',
+    ]);
+  if (before.placement)
+    rows.push(
+      ['기준점 XYZ (mm)', (m) => [3, 7, 11].map((i) => fmt(m.placement![i])).join(', ')],
+      ['두께 방향 XYZ', (m) => [2, 6, 10].map((i) => fmt(m.placement![i])).join(', ')],
+    );
   return (
     <section className="vc-results">
       <h2>측정 결과</h2>
@@ -140,7 +157,7 @@ export default function VcPage() {
     const chosen = value ? options[Number(value)] : undefined;
     selectLink(chosen?.link, parts);
     if (!chosen || chosen.link) return;
-    setNotice('StepForge 원본에서 기준판을 복원하고 외피를 대조하고 있습니다.');
+    setNotice('StepForge 원본에서 기준판을 복원하고 실체별 형상을 대조하고 있습니다.');
     try {
       const { meta } = await step(ac.signal).part(item.id, chosen.path);
       const preview = await previewBaseline(
@@ -190,7 +207,9 @@ export default function VcPage() {
         setNotice(
           matches.length
             ? 'VC가 여럿입니다. 부품 경로와 기준판을 선택하세요.'
-            : 'VC 이름을 찾지 못했습니다. 전체 경로에서 VC 외피를 직접 지정하세요.',
+            : splitChambers(parts).size
+              ? '벽·윅·기둥이 독립 부품인 조립 마디는 지원하지 않습니다. 하나의 VC 부품 안에 여러 솔리드를 담은 STEP을 사용하세요.'
+              : 'VC 이름을 찾지 못했습니다. 전체 경로에서 VC 외피를 직접 지정하세요.',
         );
     } catch (e) {
       if (!ac.signal.aborted) setNotice(message(e));
@@ -233,6 +252,7 @@ export default function VcPage() {
       vc: link?.path,
       record: link?.key || null,
       version: link?.version || null,
+      cad_layer_mode: link?.design.body.cadLayers?.mode,
       original_step_sha256: link?.sha256,
       original_length_mm: link?.length,
       original_thickness_mm: link?.thickness,
@@ -263,7 +283,7 @@ export default function VcPage() {
     <Page width="wide" className="vc-check">
       <PageHeader
         title="VC 세트 검증"
-        desc="기준판이 없으면 VC 외피에서 생성합니다. 설계 변경은 제품 사본에만 적용합니다."
+        desc="기준판이 없으면 VC의 STEP 형상과 배치에서 생성합니다. 설계 변경은 제품 사본에만 적용합니다."
         actions={<Link to="/apps">앱 목록</Link>}
       />
       <div className="vc-layout">
@@ -306,7 +326,10 @@ export default function VcPage() {
                 </label>
                 {link && (
                   <>
-                    {(!link.key || link.proposed) && (
+                    {(!link.key ||
+                      link.proposed ||
+                      link.design.body.cadLayers ||
+                      link.design.body.cadAxes) && (
                       <div className="vc-reason">
                         <strong>
                           {link.key ? 'STEP에서 복원한 기준판' : '기준판 미리보기 · 저장 전'}
@@ -314,8 +337,15 @@ export default function VcPage() {
                         <p>
                           {!link.key &&
                             '검증을 시작하면 ThermalForge에 기준판과 과제 적용을 저장합니다. '}
-                          외피와 배치는 STEP에서 읽었습니다. 벽·윅·기둥과 증기 공간은 확인이 필요한
-                          설계 제안입니다.
+                          {link.design.body.cadLayers
+                            ? 'STEP에서 윅과 기둥을 구분했습니다. ' +
+                              (link.design.body.cadLayers.mode === 'walls'
+                                ? '벽과 공동은 원본 단면을 따릅니다.'
+                                : '벽 두께와 공동은 추정값입니다.')
+                            : link.proposed &&
+                              '외피와 배치는 STEP에서 읽었습니다. 벽·윅·기둥과 증기 공간은 확인이 필요한 설계 제안입니다.'}
+                          {link.design.body.cadAxes &&
+                            ' 길이와 두께는 부품의 X축과 Z축을 따라 변경하며 기준점과 방향을 유지합니다.'}
                         </p>
                       </div>
                     )}
@@ -386,9 +416,7 @@ export default function VcPage() {
               {busy ? '사본 검증 중…' : '사본 생성 및 검증'}
             </button>
           </fieldset>
-          <p>
-            시험 사본과 교체용 외피가 StepForge에 남습니다. 검증이 끝날 때까지 탭을 열어 두세요.
-          </p>
+          <p>시험 사본과 교체용 VC가 StepForge에 남습니다. 검증이 끝날 때까지 탭을 열어 두세요.</p>
           <p>선택한 하우징과 면 접촉하고 VC가 다른 부품과 겹치지 않아야 통과합니다.</p>
         </section>
         <section className="vc-panel">

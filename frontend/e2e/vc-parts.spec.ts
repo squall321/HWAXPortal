@@ -272,3 +272,61 @@ test('추출할 수 없는 단차, 외피 불일치, 배치나 지문이 다른 
     await expect(preview()).rejects.toThrow();
   }
 });
+
+test('조립 마디 아래의 윅·기둥이나 벽 하나를 VC 전체로 사용하지 않는다', async () => {
+  const parts = ['WICK_BOTTOM', 'POST_1', 'VC_LID', 'BOTTOM_CUP'].map((v) => '/제품/VC/' + v);
+  expect(vcChoices([...parts, '/제품/FRAME'], [])).toEqual([{ path: '/제품/FRAME', manual: true }]);
+});
+
+test('원래 방향과 구멍·기둥 단면을 유지한 복수 실체 STEP만 재조립한다', async () => {
+  const cadAxes = [1, 0, 0, 0, 0, -1, 0, 1, 0];
+  const cadLayers = { mode: 'walls', rim: 'bottom', wick: [{}, {}], post: [{ x: 1 }, { x: 3 }] };
+  globalThis.fetch = async () =>
+    Response.json([
+      {
+        ...row,
+        body: {
+          ...body,
+          cadAxes,
+          cadLayers,
+          files: [{ ...file, note: 'StepForge VC 자동 기준판' }],
+        },
+      },
+    ]);
+  const [link] = await findLinks('p1', '제품A', signal);
+  expect(link.proposed).toBe(false);
+  const solids = btoa('ISO-10303-21;\nMULTI');
+  const placement = [1, 0, 0, 19, 0, 0, -1, 8, 0, 1, 0, 1, 0, 0, 0, 1];
+  for (const fault of ['', '방향', '단면', '실체', '누락']) {
+    globalThis.fetch = async (_, init) => {
+      const design = JSON.parse(String((init?.body as FormData).get('design')));
+      if (fault === '단면') design.body.cadLayers.post[0].x += 1;
+      return Response.json({
+        design,
+        detail: {
+          envelope,
+          placement: fault === '방향' ? origin.placement : placement,
+          thickness_mm: 0.5,
+          vapor: { thickness_mm: 0.25 },
+          solid_step: fault === '누락' ? undefined : solids,
+          solid_count: fault === '실체' ? 5 : 6,
+          bodies: ['bottom_plate', 'top_plate', 'wick_top', 'wick_bottom', 'posts'].map((name) => ({
+            name,
+            solid_count: name === 'posts' ? 2 : 1,
+            volume_mm3: 1,
+          })),
+        },
+      });
+    };
+    const result = edit(link, 10, 0.5, 'demo', signal);
+    if (!fault)
+      await expect(result).resolves.toMatchObject({
+        envelope,
+        solids,
+        placement,
+        solidCount: 6,
+        posts: 2,
+      });
+    else await expect(result).rejects.toThrow(/단면|방향|솔리드/);
+  }
+});

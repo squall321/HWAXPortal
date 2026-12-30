@@ -16,6 +16,8 @@ type Design = {
   outline: { kind: string; w?: number; points?: number[][] };
   wick?: { side: string };
   files?: Attachment[];
+  cadAxes?: number[];
+  cadLayers?: { mode: 'walls' | 'envelope'; rim: string; wick: unknown[]; post: unknown[] };
 };
 type RecordRow = { id: string; version: number; type: string; gone: boolean; body: Design };
 
@@ -30,7 +32,15 @@ export type VcLink = {
   sha256: string;
   design: { body: Design; offset_mm: number[] };
 };
-export type Edited = { envelope: string; posts: number; vapor: number; wick: number };
+export type Edited = {
+  envelope: string;
+  solids?: string;
+  solidCount?: number;
+  placement?: number[];
+  posts: number;
+  vapor: number;
+  wick: number;
+};
 export type Contact = {
   status: 'contact' | 'interference' | 'clearance';
   min_gap_mm: number;
@@ -116,7 +126,27 @@ export async function findLinks(
 
 export type Choice = { path: string; link?: VcLink; manual?: boolean };
 
+const vcName = /(?:^|[^a-z])(?:vc|vapou?r[ _-]*chamber)(?:$|[^a-z])|베이퍼[ _-]*챔버/i;
+
+// 조립 마디 아래 독립 부품으로 나뉜 벽이나 윅 하나만 기준판으로 읽지 않는다.
+export function splitChambers(parts: string[]) {
+  const blocked = new Set<string>();
+  for (const path of parts) {
+    const i = path.lastIndexOf('/');
+    const parent = path.slice(0, i);
+    const leaf = path.slice(i + 1);
+    if (
+      /(?:^|[^a-z])(?:wick|pillar|post)s?(?:$|[^a-z])|윅|기둥/i.test(leaf) &&
+      vcName.test(parent.split('/').pop()!)
+    )
+      blocked.add(parent);
+  }
+  return blocked;
+}
+
 export function vcChoices(parts: string[], links: VcLink[]): Choice[] {
+  const excluded = splitChambers(parts);
+  parts = parts.filter((path) => !excluded.has(path.slice(0, path.lastIndexOf('/'))));
   const known = new Set(links.map((v) => v.path));
   const list: Choice[] = links
     .filter((v) => parts.includes(v.path))
@@ -129,8 +159,10 @@ export function vcChoices(parts: string[], links: VcLink[]): Choice[] {
       .pop()!
       .replace(/\.st(e)?p$/i, '');
     const named =
-      /(?:^|[^a-z])(?:vc|vapou?r[ _-]*chamber)(?:$|[^a-z])|베이퍼[ _-]*챔버/i.test(leaf) &&
-      !/(tape|film|pad|adhesive|gasket|bracket|label|테이프|필름|패드)/i.test(leaf);
+      vcName.test(leaf) &&
+      !/(tape|film|pad|adhesive|gasket|bracket|label|wick|pillar|post|테이프|필름|패드|윅|기둥)/i.test(
+        leaf,
+      );
     if (named) list.push({ path });
     else other.push({ path, manual: true });
   }
@@ -171,7 +203,7 @@ function readLink(
   return {
     key: row?.id ?? '',
     version: row?.version ?? 0,
-    proposed: files[0].note === 'StepForge VC 자동 기준판',
+    proposed: !body.cadLayers && files[0].note === 'StepForge VC 자동 기준판',
     path: slot.part,
     length,
     thickness,
@@ -274,6 +306,9 @@ type Detail = {
   design: VcLink['design'];
   detail: {
     thickness_mm: number;
+    solid_step?: string;
+    solid_count?: number;
+    placement?: number[];
     envelope: string;
     vapor: { thickness_mm: number };
     bodies: { name: string; solid_count: number; volume_mm3: number }[];
@@ -327,6 +362,23 @@ export async function edit(
     )
   )
     throw new Error('ComponentCore 외피 치수, 배치 또는 증기 공간을 확인할 수 없습니다.');
+  const { cadAxes, cadLayers } = link.design.body;
+  if (
+    canonical(design.body.cadAxes) !== canonical(cadAxes) ||
+    canonical(design.body.cadLayers) !== canonical(cadLayers)
+  )
+    throw new Error('ComponentCore가 원래 VC 방향 또는 내부 단면을 보존하지 않았습니다.');
+  if (cadAxes || cadLayers) {
+    const a = cadAxes ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const [x, y, z] = link.design.offset_mm;
+    const expected = [a[0], a[1], a[2], x, a[3], a[4], a[5], y, a[6], a[7], a[8], z, 0, 0, 0, 1];
+    if (
+      a.length !== 9 ||
+      !a.every(Number.isFinite) ||
+      canonical(detail.placement) !== canonical(expected)
+    )
+      throw new Error('내보낸 VC의 기준점 또는 방향이 다릅니다.');
+  }
   const required = ['bottom_plate', 'top_plate', 'posts'];
   if (link.design.body.wick?.side !== '위') required.push('wick_bottom');
   if (link.design.body.wick?.side !== '아래') required.push('wick_top');
@@ -339,7 +391,30 @@ export async function edit(
     throw new Error('ComponentCore의 벽, 윅 또는 기둥이 설계판과 다릅니다.');
   }
   stepBytes(detail.envelope, 'ComponentCore');
-  return { envelope: detail.envelope, posts: posts.solid_count, vapor, wick: required.length - 3 };
+  const edited: Edited = {
+    envelope: detail.envelope,
+    posts: posts.solid_count,
+    vapor,
+    wick: required.length - 3,
+  };
+  if (cadAxes || cadLayers) edited.placement = detail.placement;
+  if (cadLayers) {
+    const count =
+      cadLayers.mode === 'envelope' || cadLayers.rim === 'shell'
+        ? 1 + edited.posts + edited.wick
+        : layers.reduce((sum, layer) => sum + layer.solid_count, 0);
+    if (
+      !detail.solid_step ||
+      detail.solid_count !== count ||
+      edited.posts !== cadLayers.post.length ||
+      edited.wick !== cadLayers.wick.length
+    )
+      throw new Error('원본 VC의 윅과 기둥을 포함한 솔리드 수가 다릅니다.');
+    stepBytes(detail.solid_step, 'ComponentCore');
+    edited.solids = detail.solid_step;
+    edited.solidCount = count;
+  }
+  return edited;
 }
 
 export async function sha256(bytes: ArrayBuffer): Promise<string> {

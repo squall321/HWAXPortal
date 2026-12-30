@@ -207,7 +207,10 @@ export function step(signal: AbortSignal) {
     await waitJob(result.job_id, id);
     const tree = await project<Tree>(id, 'tree');
     const parts = instances(tree);
-    ensure(tree.project === name && parts.length === 1, '교체 외피가 단일 부품이어야 합니다.');
+    ensure(
+      tree.project === name && parts.length === 1,
+      '교체 VC는 여러 솔리드를 포함하더라도 한 부품이어야 합니다.',
+    );
     return { id, path: parts[0].path };
   }
   return { request, project, job, part, intake };

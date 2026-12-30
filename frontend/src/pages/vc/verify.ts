@@ -41,11 +41,16 @@ type Render = { stamp: number; sha256: string[] };
 type Check = Render & {
   parts: number;
   difference_mm3: number;
+  solid_count?: number;
+  solids_difference_mm3?: number;
   interferences: { path: string; volume_mm3: number }[];
 };
-type Measurement = Omit<Edited, 'envelope'> &
+type Measurement = Omit<Edited, 'envelope' | 'solids'> &
   Contact &
-  Pick<Check, 'parts' | 'difference_mm3' | 'interferences' | 'stamp' | 'sha256'> & {
+  Pick<
+    Check,
+    'parts' | 'solids_difference_mm3' | 'difference_mm3' | 'interferences' | 'stamp' | 'sha256'
+  > & {
     files: number;
   };
 export type Report = {
@@ -137,6 +142,9 @@ function measurement(detail: Edited, check: Check, contactResult: Contact): Meas
   const { posts, wick, vapor } = detail;
   const { parts, stamp, interferences, difference_mm3 } = check;
   return {
+    solidCount: check.solid_count,
+    solids_difference_mm3: check.solids_difference_mm3,
+    placement: detail.placement,
     posts,
     wick,
     vapor,
@@ -182,10 +190,14 @@ export async function verify(
         (length !== link.length || thickness !== link.thickness),
       '변경할 양의 치수를 입력하세요.',
     );
-    const meta = await api.project<{ vc_view_check?: boolean }>(pid);
+    const meta = await api.project<{ vc_view_check?: boolean; vc_solid_check?: boolean }>(pid);
     ensure(
       meta.vc_view_check === true,
       'StepForge 실행판이 VC 검증을 지원하지 않습니다. 사본을 만들기 전에 StepForge를 업데이트하세요.',
+    );
+    ensure(
+      !link.design.body.cadLayers || meta.vc_solid_check === true,
+      'StepForge를 실체별 VC 검증을 지원하는 판으로 업데이트하세요.',
     );
     const source = await read(pid);
     ensure(
@@ -244,6 +256,7 @@ export async function verify(
       const checked = await api.project<Check>(copy, 'verify-variant-view', {
         part: slot,
         envelope: detail.envelope,
+        solids: detail.solids,
         stamp: view.stamp,
       });
       ensure(
@@ -258,6 +271,16 @@ export async function verify(
           checked.difference_mm3 <= 1e-6,
         'VC 설계 외피와 세트의 STEP 형상이 다릅니다.',
       );
+      if (detail.solids) {
+        const delta = checked.solids_difference_mm3;
+        ensure(
+          checked.solid_count === detail.solidCount &&
+            typeof delta === 'number' &&
+            delta >= 0 &&
+            delta <= 1e-6,
+          '세트와 기준 설계의 VC 실체 수 또는 윅·기둥의 형상이 다릅니다.',
+        );
+      }
       ensure(
         Array.isArray(checked.interferences) &&
           checked.interferences.every((x) => x.path && x.volume_mm3 > 0),
@@ -268,10 +291,14 @@ export async function verify(
     progress({ stage: 2 });
     const initial = await compare(base, false);
     const frameStep = await api.part(copy, framePath);
-    const before = measurement(base, initial, await contact(original.data, frameStep.data, signal));
+    const before = measurement(
+      base,
+      initial,
+      await contact(base.solids ? base.envelope : original.data, frameStep.data, signal),
+    );
     progress({ before, stage: 3 });
     const next = await edit(link, length, thickness, token, signal);
-    const incoming = await api.intake(name + '_PART', next.envelope, [pid, copy]);
+    const incoming = await api.intake(name + '_PART', next.solids ?? next.envelope, [pid, copy]);
     progress({ part: incoming.id });
     const op = {
       name: 'VC_check',
@@ -327,8 +354,16 @@ export async function verify(
     const check = await compare(next, true);
     progress({ automatic: true, stage: 6 });
     const returned = await api.part(copy, slot);
+    ensure(
+      same(returned.meta.origin.placement, original.meta.origin.placement),
+      '재반출한 VC의 세트 배치가 달라졌습니다.',
+    );
     const housingAfter = await api.part(copy, framePath);
-    const after = measurement(next, check, await contact(returned.data, housingAfter.data, signal));
+    const after = measurement(
+      next,
+      check,
+      await contact(next.solids ? next.envelope : returned.data, housingAfter.data, signal),
+    );
     progress({ after });
     const final = await read(pid);
     ensure(
