@@ -455,6 +455,14 @@
       "key_tools": ["batteryforge_search", "batteryforge_read", "batteryforge_form", "batteryforge_design", "batteryforge_levels", "batteryforge_job", "batteryforge_materials", "batteryforge_upload_instructions"],
       "writes": ["batteryforge_save", "batteryforge_edit", "batteryforge_attach", "batteryforge_build", "batteryforge_insert", "batteryforge_push", "batteryforge_feedback"],
       "confirm": ["batteryforge_por"],
+      "optional": [
+        {
+          "app": "batteryforge",
+          "needs_tool": "batteryforge_detail",
+          "can": ["세트용 배터리 상세 묶음은 batteryforge_detail 로 만든다. 원본 CAD와 상세 모델의 위치를 확인하고, 세트에 어떤 상세를 적용할지는 사용자가 고른다."],
+          "writes": ["batteryforge_detail"]
+        }
+      ],
       "unlisted_writes": {
         "tools": ["batteryforge_take_part", "batteryforge_newer", "batteryforge_outline", "batteryforge_bay", "batteryforge_levels", "batteryforge_deck"],
         "why": "CAD · 덱을 읽거나 견주는 작업만 만들고 등록한 배터리는 바꾸지 않는다 — 목록에 넣으면 잴 때마다 확인 카드가 선다"
@@ -676,14 +684,6 @@
       "key_tools": ["dropforge_guide", "dropforge_decks", "dropforge_deck", "dropforge_estimate", "dropforge_result", "dropforge_case", "dropforge_manifest", "dropforge_handoff"],
       "writes": ["dropforge_start", "dropforge_stop", "dropforge_retry", "dropforge_rename", "dropforge_reread"],
       "confirm": ["dropforge_materials_save", "dropforge_delete"],
-      "optional": [
-        {
-          "app": "dropforge",
-          "needs_tool": "dropforge_dynaforge_take",
-          "can": ["DynaForge 의 덱 받기 — dropforge_dynaforge_sessions 로 세션을 찾고 덱이 여럿이면 고르게 한 뒤 dropforge_dynaforge_take 로 받는다. 받은 덱이 그 뒤 바뀌었는지는 dropforge_dynaforge_check 로 본다. 이 앱이 DynaForge 와 이어지지 않은 박스면 까닭을 그대로 알린다."],
-          "writes": ["dropforge_dynaforge_take"]
-        }
-      ],
       "samples": [
         "이 덱에서 가장 나쁜 낙하 각도 찾아 줘",
         "바닥을 대리석으로 바꾸면 힘이 얼마나 커져?",
