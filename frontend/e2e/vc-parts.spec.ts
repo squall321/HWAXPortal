@@ -275,7 +275,10 @@ test('추출할 수 없는 단차, 외피 불일치, 배치나 지문이 다른 
 
 test('조립 마디 아래의 윅·기둥이나 벽 하나를 VC 전체로 사용하지 않는다', async () => {
   const parts = ['WICK_BOTTOM', 'POST_1', 'VC_LID', 'BOTTOM_CUP'].map((v) => '/제품/VC/' + v);
-  expect(vcChoices([...parts, '/제품/FRAME'], [])).toEqual([{ path: '/제품/FRAME', manual: true }]);
+  expect(vcChoices([...parts, '/제품/FRAME'], [], ['/제품/VC'])).toEqual([
+    { path: '/제품/VC', count: 4 },
+    { path: '/제품/FRAME', manual: true },
+  ]);
 });
 
 test('원래 방향과 구멍·기둥 단면을 유지한 복수 실체 STEP만 재조립한다', async () => {
@@ -328,5 +331,56 @@ test('원래 방향과 구멍·기둥 단면을 유지한 복수 실체 STEP만 
         posts: 2,
       });
     else await expect(result).rejects.toThrow(/단면|방향|솔리드/);
+  }
+});
+
+test('품번만 있는 조립 마디도 윅과 중첩된 기둥을 한 번만 묶고 같은 경로의 기준판을 우선한다', async () => {
+  const slot = '/제품/모듈/1001';
+  const leaves = ['CUP', 'TOP', 'WICK', 'SUPPORT/POST_1', 'SUPPORT/POST_2', 'SUPPORT/POST_3'].map(
+    (p) => slot + '/' + p,
+  );
+  const parts = [...leaves, '/제품/모듈/PCB', '/제품/FRAME'];
+  const groups = ['/제품/모듈', slot, slot + '/SUPPORT'];
+  expect(vcChoices(parts, [], groups).filter((v) => !v.manual)).toEqual([{ path: slot, count: 6 }]);
+  const [link] = await findLinks('p1', '제품A', signal);
+  link.path = slot;
+  const choices = vcChoices(parts, [link], groups);
+  expect(choices[0]).toEqual({ path: slot, count: 6, link });
+  expect(choices.some((c) => c.path.startsWith(slot + '/'))).toBe(false);
+});
+
+test('독립 부품 순서와 조립 STEP이 모두 있어야 한다', async () => {
+  const [link] = await findLinks('p1', '제품A', signal);
+  link.origin.vc_members = ['BOTTOM', 'POST', 'TOP', 'WICK1', 'WICK2'];
+  const assembly = btoa('ISO-10303-21;\nASSEMBLY');
+  for (const fault of ['', '누락', '순서']) {
+    link.design.body.cadLayers = {
+      mode: 'walls',
+      rim: 'bottom',
+      post: [{}],
+      wick: [{}, {}],
+      memberOrder: [0, 2, 3, 4, fault === '순서' ? 2 : 1],
+    };
+    globalThis.fetch = async () =>
+      Response.json({
+        design: link.design,
+        detail: {
+          envelope,
+          solid_count: 5,
+          solid_step: envelope,
+          assembly_step: fault === '누락' ? undefined : assembly,
+          placement: [1, 0, 0, 19, 0, 1, 0, 8, 0, 0, 1, 1, 0, 0, 0, 1],
+          thickness_mm: 0.5,
+          vapor: { thickness_mm: 0.25 },
+          bodies: ['bottom_plate', 'top_plate', 'wick_bottom', 'wick_top', 'posts'].map((name) => ({
+            name,
+            volume_mm3: 2,
+            solid_count: 1,
+          })),
+        },
+      });
+    const response = edit(link, 10, 0.5, 'demo', signal);
+    if (fault) await expect(response).rejects.toThrow('대응');
+    else await expect(response).resolves.toMatchObject({ assembly, solidCount: 5 });
   }
 });

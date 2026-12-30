@@ -8,6 +8,7 @@ type Part = {
   path: string;
   kind: string;
   name: string;
+  transform?: number[];
   world_transform: number[];
   shape_def_id: string;
 };
@@ -37,7 +38,7 @@ type Exported = {
   unit_note?: string;
   parse_pending?: boolean;
   check: { same: boolean };
-  origin: { placement: number[] };
+  origin: { placement: number[]; vc_members?: string[] };
   artifact: { rest_path: string; sha256: string };
 };
 
@@ -102,6 +103,25 @@ export function instances(tree: Tree) {
 }
 
 export const modelUrl = (pid: string) => '/apps/step_forge/view/' + safeId(pid);
+
+// 교체 과제의 노드 순서는 원형과 다를 수 있으므로 기준판이 매긴 부품 번호로 찾는다.
+export function replacementPaths(tree: Tree, count?: number) {
+  const parts = instances(tree);
+  if (count === undefined) {
+    ensure(parts.length === 1, '교체 VC가 한 부품이어야 합니다.');
+    return [parts[0].path];
+  }
+  const paths = new Map(parts.map((p) => [p.path.split('/').pop(), p.path]));
+  ensure(
+    count === parts.length && paths.size === count,
+    '교체용 VC 부품이 누락됐거나 이름이 중복됐습니다.',
+  );
+  return parts.map((_, i) => {
+    const path = paths.get('vc_' + String(i).padStart(4, '0'));
+    ensure(path, '교체용 VC의 부품 번호가 기준판과 다릅니다.');
+    return path;
+  });
+}
 
 export function step(signal: AbortSignal) {
   const root = '/apps/step_forge';
@@ -184,11 +204,11 @@ export function step(signal: AbortSignal) {
     });
     return { meta, data };
   }
-  async function intake(name: string, envelope: string, reserved: string[]) {
+  async function intake(name: string, data: string, reserved: string[], count?: number) {
     const form = new FormData();
     form.set(
       'file',
-      new Blob([Uint8Array.from(atob(envelope), (c) => c.charCodeAt(0))], {
+      new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], {
         type: 'application/step',
       }),
       'vc.step',
@@ -206,12 +226,8 @@ export function step(signal: AbortSignal) {
     );
     await waitJob(result.job_id, id);
     const tree = await project<Tree>(id, 'tree');
-    const parts = instances(tree);
-    ensure(
-      tree.project === name && parts.length === 1,
-      '교체 VC는 여러 솔리드를 포함하더라도 한 부품이어야 합니다.',
-    );
-    return { id, path: parts[0].path };
+    ensure(tree.project === name, '교체 부품 과제가 다릅니다.');
+    return { id, paths: replacementPaths(tree, count) };
   }
   return { request, project, job, part, intake };
 }

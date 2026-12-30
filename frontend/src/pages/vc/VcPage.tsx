@@ -3,14 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listSystems } from '../../api/systems.api';
 import { Page, PageHeader } from '../../components/ui/Page';
-import {
-  findLinks,
-  previewBaseline,
-  splitChambers,
-  vcChoices,
-  type Choice,
-  type VcLink,
-} from './checkParts';
+import { findLinks, previewBaseline, vcChoices, type Choice, type VcLink } from './checkParts';
 import { ensure, instances, modelUrl, signIn, step, type Product, type Tree } from './step';
 import { stages, verify, type Report } from './verify';
 import './vc.css';
@@ -76,6 +69,12 @@ function Results({ report: r }: { report: Report }) {
               ))}
             </details>
           ),
+      )}
+      {r.members && r.automatic && (
+        <p>
+          VC 하위 부품 {r.members.length}개의 조립 경로와 위치·방향, 경로별 STEP 형상을
+          확인했습니다. 교체한 부품 정의는 {r.replacements}개입니다.
+        </p>
       )}
       {r.automatic && (
         <p>열린 3D가 자동 갱신됐습니다. 브라우저가 받은 모든 모델과 STEP 형상이 일치합니다.</p>
@@ -144,6 +143,7 @@ export default function VcPage() {
     const matches = choices.filter(
       (p) =>
         p !== v?.path &&
+        !p.startsWith(v?.path + '/') &&
         /(?:^|[ _-])(frame|housing|프레임|하우징)(?:$|[ #_-])/i.test(p.split('/').pop()!),
     );
     setHousing(matches.length === 1 ? matches[0] : '');
@@ -159,7 +159,16 @@ export default function VcPage() {
     if (!chosen || chosen.link) return;
     setNotice('StepForge 원본에서 기준판을 복원하고 실체별 형상을 대조하고 있습니다.');
     try {
-      const { meta } = await step(ac.signal).part(item.id, chosen.path);
+      const api = step(ac.signal);
+      if (chosen.count) {
+        const meta = await api.project<{ vc_assembly_check?: boolean }>(item.id);
+        ensure(meta.vc_assembly_check, '조립형 VC를 지원하는 StepForge로 업데이트하세요.');
+      }
+      const { meta } = await api.part(item.id, chosen.path);
+      ensure(
+        meta.origin.vc_members?.length === chosen.count,
+        '조립 마디와 반출한 부품 수가 다릅니다.',
+      );
       const preview = await previewBaseline(
         item.id,
         item.name,
@@ -198,7 +207,10 @@ export default function VcPage() {
       ]);
       ac.signal.throwIfAborted();
       const parts = instances(tree).map((p) => p.path);
-      const options = vcChoices(parts, candidates);
+      const assemblies = tree.nodes
+        .filter((n) => !n.shape_def_id && (n.kind === 'instance' || n.kind === 'assembly'))
+        .map((n) => n.path);
+      const options = vcChoices(parts, candidates, assemblies);
       const matches = options.filter((v) => !v.manual);
       setPaths(parts);
       setChoices(options);
@@ -207,9 +219,7 @@ export default function VcPage() {
         setNotice(
           matches.length
             ? 'VC가 여럿입니다. 부품 경로와 기준판을 선택하세요.'
-            : splitChambers(parts).size
-              ? '벽·윅·기둥이 독립 부품인 조립 마디는 지원하지 않습니다. 하나의 VC 부품 안에 여러 솔리드를 담은 STEP을 사용하세요.'
-              : 'VC 이름을 찾지 못했습니다. 전체 경로에서 VC 외피를 직접 지정하세요.',
+            : 'VC 이름을 찾지 못했습니다. 직접 지정에서 VC 전체에 해당하는 조립 마디 또는 단일 부품을 고르세요.',
         );
     } catch (e) {
       if (!ac.signal.aborted) setNotice(message(e));
@@ -237,7 +247,7 @@ export default function VcPage() {
         (saved) => {
           setLink(saved);
           setChoices((items) =>
-            items.map((v, i) => (String(i) === selected ? { path: saved.path, link: saved } : v)),
+            items.map((v, i) => (String(i) === selected ? { ...v, link: saved } : v)),
           );
         },
       );
@@ -319,7 +329,8 @@ export default function VcPage() {
                           : v.manual
                             ? '직접 지정'
                             : '기준판 생성'}{' '}
-                        · {v.path.split('/').pop()} · {v.path}
+                        {v.count ? '· 조립 ' + v.count + '개 ' : ''}· {v.path.split('/').pop()} ·{' '}
+                        {v.path}
                       </option>
                     ))}
                   </select>
@@ -349,6 +360,18 @@ export default function VcPage() {
                         </p>
                       </div>
                     )}
+                    {link.origin.vc_members && (
+                      <details>
+                        <summary>
+                          VC 구성 부품 {link.origin.vc_members.length}개 · 원래 경로 확인
+                        </summary>
+                        <ul>
+                          {link.origin.vc_members.map((path) => (
+                            <li key={path}>{path}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
                     <label>
                       접촉 대상 하우징
                       <select
@@ -360,7 +383,7 @@ export default function VcPage() {
                       >
                         <option value="">하우징 부품 선택</option>
                         {paths
-                          .filter((p) => p !== link.path)
+                          .filter((p) => p !== link.path && !p.startsWith(link.path + '/'))
                           .map((p) => (
                             <option key={p} value={p}>
                               {p.split('/').pop()} · {p}
@@ -436,6 +459,7 @@ export default function VcPage() {
             </p>
           )}
           {report?.name && <small>시험 사본 · {report.name}</small>}
+          {report?.operation && <p role="status">{report.operation}</p>}
           <ol>
             {stages.map((s, i) => (
               <li

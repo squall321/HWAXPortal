@@ -42,10 +42,11 @@ type Check = Render & {
   parts: number;
   difference_mm3: number;
   solid_count?: number;
+  member_count?: number;
   solids_difference_mm3?: number;
   interferences: { path: string; volume_mm3: number }[];
 };
-type Measurement = Omit<Edited, 'envelope' | 'solids'> &
+type Measurement = Omit<Edited, 'envelope' | 'solids' | 'assembly'> &
   Contact &
   Pick<
     Check,
@@ -63,34 +64,149 @@ export type Report = {
   after?: Measurement;
   original?: boolean;
   automatic?: boolean;
+  members?: string[];
+  replacements?: number;
+  operation?: string;
   reason?: string;
   passed?: boolean;
 };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const local = (p: string) => p.slice(p.indexOf('/', 1));
 
-function compareTree(original: Tree, tree: Tree, vc: string, changed: boolean) {
+// 동일 정의를 공유하는 기둥은 한 번만 교체한다. 선택한 VC 밖에서 쓰이는 정의는 건드리지 않는다.
+export function vcTargets(tree: Tree, slot: string, members?: string[]) {
   const parts = instances(tree);
-  const slots = new Map(parts.map((p) => [local(p.path), p]));
-  const base = instances(original);
+  const targets = members
+    ? parts.filter((p) => p.path.startsWith(slot + '/'))
+    : parts.filter((p) => p.path === slot);
+  const byPath = new Map(targets.map((p) => [p.path, p]));
+  const paths = members ? members.map((name) => slot + '/' + name) : [slot];
+  ensure(
+    (!members || members.length >= 3) &&
+      byPath.size === paths.length &&
+      new Set(paths).size === paths.length &&
+      paths.every((p) => byPath.has(p)),
+    'VC와 기준판의 하위 부품 경로가 다릅니다.',
+  );
+  const defs = new Map<string, number[]>();
+  paths.forEach((path, i) => {
+    const id = byPath.get(path)!.shape_def_id;
+    if (!defs.has(id)) defs.set(id, []);
+    defs.get(id)!.push(i);
+  });
+  ensure(
+    [...defs].every(([id, indices]) => tree.shape_defs[id]?.instance_count === indices.length) &&
+      parts.every((p) => !defs.has(p.shape_def_id) || byPath.has(p.path)),
+    'VC 외부와 공유된 부품 정의가 있어 교체를 중단했습니다.',
+  );
+  return [...defs.values()];
+}
+
+export function compareTree(
+  original: Tree,
+  tree: Tree,
+  vc: string,
+  changed: boolean,
+  members?: string[],
+) {
+  const nodes = (t: Tree) => t.nodes.filter((n) => n.kind === 'instance' || n.kind === 'assembly');
+  const slots = new Map(nodes(tree).map((n) => [local(n.path), n]));
+  const base = nodes(original);
   ensure(
     base.length === slots.size &&
-      base.every((p) => same(slots.get(local(p.path))?.world_transform, p.world_transform)),
-    '부품 수 또는 배치가 변경됐습니다.',
+      slots.size === nodes(tree).length &&
+      base.every((n) => {
+        const other = slots.get(local(n.path));
+        return (
+          other?.kind === n.kind &&
+          !!other.shape_def_id === !!n.shape_def_id &&
+          same(other.transform, n.transform) &&
+          same(other.world_transform, n.world_transform)
+        );
+      }),
+    '조립 경로나 부품의 상대·절대 배치가 변경됐습니다.',
   );
   const target = slots.get(local(vc));
   ensure(
-    target &&
-      tree.shape_defs[target.shape_def_id]?.instance_count === 1 &&
-      parts.filter((p) => p.shape_def_id === target.shape_def_id).length === 1,
-    'VC가 없거나 여러 자리에 공유된 정의입니다. 독립된 한 자리만 교체할 수 있습니다.',
+    target && !!target.shape_def_id === !members,
+    'VC 부품 또는 조립 마디를 찾을 수 없습니다.',
   );
+  const groups = vcTargets(tree, target.path, members);
+  if (original !== tree)
+    ensure(
+      same(groups, vcTargets(original, vc, members)),
+      'VC 부품 정의의 공유 관계가 변경됐습니다.',
+    );
   const files = (model: Tree) => model.files.map((f) => [f.relpath, f.sha256]).sort();
   ensure(
     same(files(original), files(tree)) !== changed,
     changed ? '재조립 후 STEP이 바뀌지 않았습니다.' : '원본과 기준 파일 지문이 다릅니다.',
   );
-  return target.path;
+  return { slot: target.path, groups };
+}
+
+type Reply = {
+  project_id: string;
+  dry_run: boolean;
+  part: { path: string };
+  result: string;
+  failure?: { code: string; why?: string };
+  seq?: number;
+  replaced?: unknown;
+};
+
+// 한 부품이라도 미리보기에 실패하면 사본에 교체 연산을 기록하지 않는다.
+export async function replaceVc(
+  api: ReturnType<typeof step>,
+  copy: string,
+  slot: string,
+  incoming: { id: string; paths: string[] },
+  groups: number[][],
+  members?: string[],
+  show?: (operation: string) => void,
+) {
+  const planned: number[] = [];
+  async function replace(index: number, dry_run: boolean) {
+    const part = members ? slot + '/' + members[index] : slot;
+    const reply = await api.project<Reply>(copy, 'shape-op', {
+      name: members ? 'VC_check_' + index : 'VC_check',
+      kind: 'replace_part',
+      part,
+      dry_run,
+      args: {
+        scope: 'definition',
+        from_project: incoming.id,
+        from_part: incoming.paths[index],
+        frame: 'world',
+        placement_mm: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      },
+    });
+    ensure(
+      reply.project_id === copy && reply.dry_run === dry_run && reply.part?.path === part,
+      '사본과 VC 교체 부품 경로가 다릅니다.',
+    );
+    if (dry_run && members && reply.result === 'failed' && reply.failure?.code === 'no_op')
+      return false;
+    ensure(
+      reply.result === (dry_run ? 'preview' : 'recorded'),
+      'VC 교체 실패 · ' + part + ' · ' + (reply.failure?.why ?? reply.result),
+    );
+    return reply;
+  }
+  for (const [seq, [index]] of groups.entries()) {
+    if (members) show?.(`교체 미리보기 ${seq + 1}/${groups.length} · ${members[index]}`);
+    if (await replace(index, true)) planned.push(index);
+  }
+  ensure(planned.length, '변경된 VC 부품이 없습니다.');
+  for (const [seq, index] of planned.entries()) {
+    if (members) show?.(`사본에 기록 ${seq + 1}/${planned.length} · ${members[index]}`);
+    const reply = await replace(index, false);
+    ensure(
+      reply && !reply.replaced && reply.seq === seq + 1,
+      '사본에 예상하지 않은 교체 연산이 있습니다.',
+    );
+  }
+  return planned.length;
 }
 
 // 화면의 최초 준비와 실제 자동 갱신 이벤트를 분리한다. 새로고침만으로는 통과하지 않는다.
@@ -190,7 +306,16 @@ export async function verify(
         (length !== link.length || thickness !== link.thickness),
       '변경할 양의 치수를 입력하세요.',
     );
-    const meta = await api.project<{ vc_view_check?: boolean; vc_solid_check?: boolean }>(pid);
+    const members = link.origin.vc_members;
+    const meta = await api.project<{
+      vc_view_check?: boolean;
+      vc_solid_check?: boolean;
+      vc_assembly_check?: boolean;
+    }>(pid);
+    ensure(
+      !members || meta.vc_assembly_check === true,
+      '조립형 VC를 지원하는 StepForge로 업데이트하세요.',
+    );
     ensure(
       meta.vc_view_check === true,
       'StepForge 실행판이 VC 검증을 지원하지 않습니다. 사본을 만들기 전에 StepForge를 업데이트하세요.',
@@ -203,10 +328,11 @@ export async function verify(
     ensure(
       source.project === product.name &&
         housing !== link.path &&
+        !housing.startsWith(link.path + '/') &&
         instances(source).some((n) => n.path === housing),
       'VC와 같은 세트의 하우징을 선택하세요.',
     );
-    compareTree(source, source, link.path, false);
+    compareTree(source, source, link.path, false, members);
     if (link.key) await checkLink();
     const original = await api.part(pid, link.path);
     assertOrigin(link, original.meta.origin, original.meta.artifact.sha256);
@@ -230,6 +356,7 @@ export async function verify(
     }
     progress({
       stage: 1,
+      members,
       baseline: { id: link.key, version: link.version, created, proposed: link.proposed },
     });
     const name = 'VC_CHECK_' + crypto.randomUUID().slice(0, 12);
@@ -248,7 +375,7 @@ export async function verify(
     await api.job(copy, 'run-job', { kind: 'parse', params: { visualize: true } });
     const baseline = await read(copy);
     ensure(baseline.project === name, '제품 사본 이름이 다릅니다.');
-    const slot = compareTree(source, baseline, link.path, false);
+    const { slot, groups } = compareTree(source, baseline, link.path, false, members);
     const framePath = '/' + name + local(housing);
     const rendered = observe(frame, copy, slot, signal);
     const compare = async (detail: Edited, after: boolean) => {
@@ -257,6 +384,7 @@ export async function verify(
         part: slot,
         envelope: detail.envelope,
         solids: detail.solids,
+        members,
         stamp: view.stamp,
       });
       ensure(
@@ -271,6 +399,8 @@ export async function verify(
           checked.difference_mm3 <= 1e-6,
         'VC 설계 외피와 세트의 STEP 형상이 다릅니다.',
       );
+      if (members)
+        ensure(checked.member_count === members.length, '하위 부품별 STEP 대조가 누락됐습니다.');
       if (detail.solids) {
         const delta = checked.solids_difference_mm3;
         ensure(
@@ -298,38 +428,17 @@ export async function verify(
     );
     progress({ before, stage: 3 });
     const next = await edit(link, length, thickness, token, signal);
-    const incoming = await api.intake(name + '_PART', next.solids ?? next.envelope, [pid, copy]);
+    const incoming = await api.intake(
+      name + '_PART',
+      next.assembly ?? next.solids ?? next.envelope,
+      [pid, copy],
+      members?.length,
+    );
     progress({ part: incoming.id });
-    const op = {
-      name: 'VC_check',
-      kind: 'replace_part',
-      part: slot,
-      args: {
-        scope: 'definition',
-        from_project: incoming.id,
-        from_part: incoming.path,
-        frame: 'world',
-        placement_mm: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-      },
-    };
-    for (const dry_run of [true, false]) {
-      const reply = await api.project<{
-        project_id: string;
-        dry_run: boolean;
-        part: { path: string };
-        ok?: boolean;
-        seq?: number;
-      }>(copy, 'shape-op', { ...op, dry_run });
-      ensure(
-        reply.ok !== false &&
-          reply.project_id === copy &&
-          reply.dry_run === dry_run &&
-          reply.part?.path === slot &&
-          (dry_run || reply.seq === 1),
-        '사본의 단일 VC 교체를 확인하지 못했습니다.',
-      );
-    }
-    progress({ stage: 4 });
+    const replacements = await replaceVc(api, copy, slot, incoming, groups, members, (operation) =>
+      progress({ operation }),
+    );
+    progress({ stage: 4, replacements, operation: undefined });
     const built: Variant | undefined = (
       await api.job(copy, 'export-step', {
         variant: { build: true, run: 'none', carryover: false },
@@ -338,7 +447,7 @@ export async function verify(
     ensure(
       built?.project_id === copy &&
         built.source_project === pid &&
-        built.ops === 1 &&
+        built.ops === replacements &&
         built.roundtrip?.ok &&
         built.view_ready &&
         built.job_id === null &&
@@ -348,14 +457,16 @@ export async function verify(
     progress({ stage: 5 });
     const changed = await read(copy);
     ensure(
-      changed.project === name && compareTree(source, changed, link.path, true) === slot,
+      changed.project === name &&
+        compareTree(source, changed, link.path, true, members).slot === slot,
       'VC 부품 경로가 달라졌습니다.',
     );
     const check = await compare(next, true);
     progress({ automatic: true, stage: 6 });
     const returned = await api.part(copy, slot);
     ensure(
-      same(returned.meta.origin.placement, original.meta.origin.placement),
+      same(returned.meta.origin.placement, original.meta.origin.placement) &&
+        same(returned.meta.origin.vc_members, members),
       '재반출한 VC의 세트 배치가 달라졌습니다.',
     );
     const housingAfter = await api.part(copy, framePath);
@@ -370,7 +481,7 @@ export async function verify(
       final.project === source.project && same(final.shape_defs, source.shape_defs),
       '원본의 형상 정의가 변경됐습니다.',
     );
-    compareTree(source, final, link.path, false);
+    compareTree(source, final, link.path, false, members);
     await checkLink();
     ensure(
       (await api.project<{ variant_view: number }>(copy)).variant_view === check.stamp,

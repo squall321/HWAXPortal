@@ -2,6 +2,7 @@
 type Origin = {
   project_name: string;
   placement: number[];
+  vc_members?: string[];
   revision: Record<string, unknown>;
   check_later: { rest: { body: { at: string; part: string; taken_as?: string } } };
 };
@@ -17,7 +18,13 @@ type Design = {
   wick?: { side: string };
   files?: Attachment[];
   cadAxes?: number[];
-  cadLayers?: { mode: 'walls' | 'envelope'; rim: string; wick: unknown[]; post: unknown[] };
+  cadLayers?: {
+    mode: 'walls' | 'envelope';
+    rim: string;
+    wick: unknown[];
+    post: unknown[];
+    memberOrder?: number[];
+  };
 };
 type RecordRow = { id: string; version: number; type: string; gone: boolean; body: Design };
 
@@ -35,6 +42,7 @@ export type VcLink = {
 export type Edited = {
   envelope: string;
   solids?: string;
+  assembly?: string;
   solidCount?: number;
   placement?: number[];
   posts: number;
@@ -124,49 +132,63 @@ export async function findLinks(
   return links;
 }
 
-export type Choice = { path: string; link?: VcLink; manual?: boolean };
+export type Choice = { path: string; link?: VcLink; manual?: boolean; count?: number };
 
-const vcName = /(?:^|[^a-z])(?:vc|vapou?r[ _-]*chamber)(?:$|[^a-z])|베이퍼[ _-]*챔버/i;
-
-// 조립 마디 아래 독립 부품으로 나뉜 벽이나 윅 하나만 기준판으로 읽지 않는다.
-export function splitChambers(parts: string[]) {
-  const blocked = new Set<string>();
-  for (const path of parts) {
-    const i = path.lastIndexOf('/');
-    const parent = path.slice(0, i);
-    const leaf = path.slice(i + 1);
-    if (
-      /(?:^|[^a-z])(?:wick|pillar|post)s?(?:$|[^a-z])|윅|기둥/i.test(leaf) &&
-      vcName.test(parent.split('/').pop()!)
+function namedVc(path: string) {
+  const leaf = path
+    .split('/')
+    .pop()!
+    .replace(/\.st(e)?p$/i, '');
+  return (
+    /(?:^|[^a-z])(?:vc|vapou?r[ _-]*chamber)(?:$|[^a-z])|베이퍼[ _-]*챔버/i.test(leaf) &&
+    !/(tape|film|pad|adhesive|gasket|bracket|label|wick|pillar|post|테이프|필름|패드|윅|기둥)/i.test(
+      leaf,
     )
-      blocked.add(parent);
-  }
-  return blocked;
+  );
 }
 
-export function vcChoices(parts: string[], links: VcLink[]): Choice[] {
-  const excluded = splitChambers(parts);
-  parts = parts.filter((path) => !excluded.has(path.slice(0, path.lastIndexOf('/'))));
-  const known = new Set(links.map((v) => v.path));
-  const list: Choice[] = links
-    .filter((v) => parts.includes(v.path))
-    .map((link) => ({ path: link.path, link }));
-  const other: Choice[] = [];
-  for (const path of parts) {
-    if (known.has(path)) continue;
-    const leaf = path
-      .split('/')
-      .pop()!
-      .replace(/\.st(e)?p$/i, '');
-    const named =
-      vcName.test(leaf) &&
-      !/(tape|film|pad|adhesive|gasket|bracket|label|wick|pillar|post|테이프|필름|패드|윅|기둥)/i.test(
-        leaf,
-      );
-    if (named) list.push({ path });
-    else other.push({ path, manual: true });
+export function vcChoices(parts: string[], links: VcLink[], assemblies: string[] = []): Choice[] {
+  // 중간 마디가 있는 기둥도 포함한다. 제품 전체를 VC로 선택하거나 알려진 VC의 벽 하나를 따로 고르지 않는다.
+  const counts = new Map<string, number>();
+  const wicks = new Set<string>();
+  const posts = new Set<string>();
+  function ancestors(path: string) {
+    const paths = [];
+    for (let i = path.lastIndexOf('/'); i > 0; i = path.lastIndexOf('/', i - 1))
+      paths.push(path.slice(0, i));
+    return paths;
   }
-  return [...list, ...other];
+  for (const p of parts) {
+    const leaf = p.split('/').pop()!;
+    const wick = /(?:^|[^a-z])wicks?(?:$|[^a-z])|윅/i.test(leaf);
+    const post = /(?:^|[^a-z])(?:post|pillar)s?(?:$|[^a-z])|기둥/i.test(leaf);
+    for (const path of ancestors(p)) {
+      counts.set(path, (counts.get(path) ?? 0) + 1);
+      if (wick) wicks.add(path);
+      if (post) posts.add(path);
+    }
+  }
+  const groups = assemblies.filter(
+    (p) => (counts.get(p) ?? 0) >= 3 && counts.get(p)! < parts.length,
+  );
+  const linked = new Set(links.map((v) => v.path));
+  // 품번만 있는 조립 마디는 윅과 기둥을 함께 포함하는 가장 가까운 마디를 후보로 제안한다.
+  const candidates = groups.filter(
+    (p) => linked.has(p) || namedVc(p) || (wicks.has(p) && posts.has(p)),
+  );
+  const parents = new Set(candidates.flatMap(ancestors));
+  const known = new Set(candidates.filter((p) => linked.has(p) || namedVc(p) || !parents.has(p)));
+  const visible = [...groups, ...parts].filter((p) => !ancestors(p).some((a) => known.has(a)));
+  const choices: Choice[] = [],
+    other: Choice[] = [];
+  for (const path of visible) {
+    const choice = counts.has(path) ? { path, count: counts.get(path) } : { path };
+    if (linked.has(path)) {
+      for (const link of links.filter((v) => v.path === path)) choices.push({ ...choice, link });
+    } else if (known.has(path) || namedVc(path)) choices.push(choice);
+    else other.push({ ...choice, manual: true });
+  }
+  return [...choices, ...other];
 }
 
 function readLink(
@@ -307,6 +329,7 @@ type Detail = {
   detail: {
     thickness_mm: number;
     solid_step?: string;
+    assembly_step?: string;
     solid_count?: number;
     placement?: number[];
     envelope: string;
@@ -413,6 +436,21 @@ export async function edit(
     stepBytes(detail.solid_step, 'ComponentCore');
     edited.solids = detail.solid_step;
     edited.solidCount = count;
+  }
+  const members = link.origin.vc_members;
+  if (members) {
+    const order = cadLayers?.memberOrder;
+    if (
+      !detail.assembly_step ||
+      !order ||
+      order.length !== members.length ||
+      new Set(order).size !== members.length ||
+      order.some((i) => !Number.isInteger(i) || i < 0 || i >= members.length) ||
+      edited.solidCount !== members.length
+    )
+      throw new Error('VC 조립 부품과 변경 실체의 대응을 확인할 수 없습니다.');
+    stepBytes(detail.assembly_step, 'ComponentCore');
+    edited.assembly = detail.assembly_step;
   }
   return edited;
 }

@@ -234,3 +234,95 @@ for (const fault of [
     }
   });
 }
+
+const members = ['BOTTOM', 'SUPPORT/P1', 'SUPPORT/P2', 'TOP', 'WICK'];
+function assembly(project: string) {
+  const point = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const paths = ['VC', 'VC/SUPPORT', ...members.map((n) => 'VC/' + n), 'FRAME'];
+  const ids = ['', '', 'cup', 'post', 'post', 'lid', 'wick', 'frame'];
+  return {
+    project,
+    unit_system: 'mm',
+    files: [{ relpath: 'sample.step', sha256: 'a'.repeat(64) }],
+    nodes: paths.map((n, i) => ({
+      path: '/' + project + '/' + n,
+      name: n,
+      kind: 'instance',
+      shape_def_id: ids[i],
+      transform: [...point],
+      world_transform: [...point],
+    })),
+    shape_defs: Object.fromEntries(
+      ids.map((id) => [id, { instance_count: id === 'post' ? 2 : 1 }]),
+    ),
+  };
+}
+
+test('VC에 속한 반복 기둥은 한 번만 교체하고 외부와 공유하는 정의는 거절한다', () => {
+  const original = assembly('시제품'),
+    copy = assembly('copy');
+  const plan = vc.compareTree(original, copy, path, false, members);
+  expect(plan).toEqual({ slot: '/copy/VC', groups: [[0], [1, 2], [3], [4]] });
+  copy.nodes.at(-1)!.shape_def_id = 'post';
+  expect(() => vc.compareTree(original, copy, path, false, members)).toThrow('공유');
+});
+
+test('하위 부품과 중간 마디의 상대 배치·절대 배치 및 누락을 검사한다', () => {
+  const original = assembly('시제품');
+  for (const fault of ['옮김', '중간 마디', '누락', '정의 분리']) {
+    const copy = assembly('copy');
+    if (fault === '옮김') copy.nodes[4].world_transform[3] = 3;
+    if (fault === '중간 마디') copy.nodes[1].transform[3] = -2;
+    if (fault === '누락') copy.nodes.pop();
+    if (fault === '정의 분리') {
+      copy.nodes[4].shape_def_id = 'post2';
+      copy.shape_defs.post.instance_count = 1;
+      copy.shape_defs.post2 = { instance_count: 1 };
+    }
+    expect(() => vc.compareTree(original, copy, path, false, members)).toThrow(/배치|공유/);
+  }
+  expect(() =>
+    vc.compareTree(original, assembly('copy'), path, false, [...members.slice(0, -1), 'TOP']),
+  ).toThrow('경로');
+});
+
+test('전체 미리보기 통과 후에만 사본에 기록하며 무변경 연산은 제외한다', async () => {
+  const tree = assembly('copy'),
+    groups = vc.vcTargets(tree, '/copy/VC', members);
+  const incoming = { id: 'replacement', paths: members.map((_, i) => 'vc_' + i) };
+  for (const refuse of [true, false]) {
+    const log: string[] = [];
+    let seq = 0;
+    const api = {
+      project: async (
+        id: string,
+        route: string,
+        op: { dry_run: boolean; part: string; args: { from_part: string } },
+      ) => {
+        const i = members.findIndex((p) => op.part === '/copy/VC/' + p);
+        expect(route).toBe('shape-op');
+        expect(op.args.from_part).toBe('vc_' + i);
+        log.push((op.dry_run ? 'preview' : 'record') + i);
+        const failure = i === 1 ? 'no_op' : refuse && i === 4 ? 'invalid' : '';
+        return {
+          project_id: id,
+          part: { path: op.part },
+          dry_run: op.dry_run,
+          seq: op.dry_run ? undefined : ++seq,
+          result: failure ? 'failed' : op.dry_run ? 'preview' : 'recorded',
+          failure: { code: failure },
+        };
+      },
+    } as unknown as Parameters<typeof vc.replaceVc>[0];
+    const trial = vc.replaceVc(api, 'copy', '/copy/VC', incoming, groups, members);
+    if (refuse) await expect(trial).rejects.toThrow('VC 교체 실패');
+    else await expect(trial).resolves.toBe(3);
+    expect(log).toEqual([
+      'preview0',
+      'preview1',
+      'preview3',
+      'preview4',
+      ...(refuse ? [] : ['record0', 'record3', 'record4']),
+    ]);
+  }
+});
