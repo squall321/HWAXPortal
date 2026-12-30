@@ -152,6 +152,15 @@ class CatalogRegistry:
             if s.id in seen:
                 raise ValueError(f"duplicate system id in catalog: {s.id}")
             seen.add(s.id)
+            # 포털 내부 화면은 같은 이름의 독립 서버나 로컬 주소로 우회하지 않는다.
+            if s.id in {"layoutforge", "sceneforge", "docforge"}:
+                if s.id == "layoutforge" and not (
+                    routes.get("housingforge")
+                    and any(t.id == "housingforge" and t.enabled for t in catalog.systems)
+                ):
+                    s.enabled = False
+                    s.status = "coming_soon"
+                continue
             ov = overlay.get(s.id) or {}
             if ov and s.integration_type != "external-url":
                 # 핸드오프 타일의 url 은 **서명된 로그인 토큰을 보내는 곳**이다 — 추적되지 않는 파일로 바꾸게 두지 않는다

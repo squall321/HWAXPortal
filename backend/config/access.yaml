@@ -159,7 +159,7 @@ platforms:
     hide_unless_routed: true   # knox-bridge 가 안 열리는 박스에서는 권한 표·요청에서 뺀다(권한 계산은 그대로)
   - id: stepforge
     label: StepForge
-    systems: [stepforge, housingforge, ccvcdev]
+    systems: [stepforge, housingforge, layoutforge, ccvcdev]
     # step-forge 는 게이트웨이 REST 다리의 사이트 키다(heax-step_forge 는 그 앱의 MCP 백엔드).
     # ⚠ 표에 없는 키는 게이트웨이가 "전체 공개" 로 판정한다 — 사이트를 붙이기 **전에** 적는다.
     gateway: [heax-step_forge, step-forge]
@@ -185,7 +185,14 @@ platforms:
   - id: paperingest
     label: Paper Ingest
     gateway: [heax-paper_ingest]
+  - id: humanforge
+    label: HumanForge
+    systems: [humanforge]
+  - id: sceneforge
+    label: SceneForge
+    systems: [sceneforge]
   - id: docforge
+    systems: [docforge]
     label: DocForge(문서 → Report Archive 정밀 변환)
     # HEAX 앱 doc_forge 의 MCP 백엔드. ⚠ 앱을 status beta 로 올려 게이트웨이에 싣기 **전에** 여기 적는다(표에 없는 키는 '전체 공개').
     # 챗 업로드 목적지 '정밀 변환' 은 이것과 plat:reportarchive 를 둘 다 요구한다(docs/doc-to-ra DF-D17).
