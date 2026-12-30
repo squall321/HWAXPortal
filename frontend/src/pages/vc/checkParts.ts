@@ -5,7 +5,12 @@ type Origin = {
   revision: Record<string, unknown>;
   check_later: { rest: { body: { at: string; part: string; taken_as?: string } } };
 };
-type Attachment = { id: string; origin?: Origin; at?: { x: number; y: number; z: number } };
+type Attachment = {
+  id: string;
+  note?: string;
+  origin?: Origin;
+  at?: { x: number; y: number; z: number };
+};
 type Design = {
   thickness: number;
   outline: { kind: string; w?: number; points?: number[][] };
@@ -16,6 +21,7 @@ type RecordRow = { id: string; version: number; type: string; gone: boolean; bod
 
 export type VcLink = {
   key: string;
+  proposed: boolean;
   version: number;
   path: string;
   length: number;
@@ -55,8 +61,16 @@ async function request<T>(
     signal.throwIfAborted();
     throw new Error(app + '에 연결할 수 없습니다.');
   });
-  if (!response.ok)
+  if (!response.ok) {
+    if (path === baselineUrl) {
+      const error = await response.json().catch(() => null);
+      const reason = typeof error?.detail === 'string' ? error.detail.slice(0, 320) : '';
+      if (response.status === 404)
+        throw new Error('ThermalForge 기준판 자동 생성 기능과 실행판을 확인하세요.');
+      if (reason) throw new Error('ThermalForge · ' + reason);
+    }
     throw new Error(app + ' 요청 실패 (' + response.status + '). 권한과 입력을 확인하세요.');
+  }
   const data = await response.json().catch(() => {
     signal.throwIfAborted();
     throw new Error(app + ' 응답을 읽을 수 없습니다.');
@@ -86,51 +100,155 @@ export async function findLinks(
   if (!Array.isArray(rows)) throw new Error('ThermalForge 설계판 목록이 올바르지 않습니다.');
   const links: VcLink[] = [];
   for (const row of rows) {
-    if (row.type !== 'vc' || row.gone || !Array.isArray(row.body?.files)) continue;
-    const files = row.body.files.filter((f) => f.origin);
-    if (files.length !== 1) continue;
-    const { id, origin, at } = files[0];
-    const slot = origin?.check_later?.rest?.body;
     if (
-      !origin ||
-      origin.project_name !== project ||
-      slot?.at !== pid ||
-      !slot.part?.startsWith('/')
-    )
-      continue;
-    const offset = [at?.x, at?.y, at?.z];
-    const length = lengthOf(row.body.outline);
-    const { thickness } = row.body;
-    if (
+      row.type !== 'vc' ||
+      row.gone ||
       !/^VC-\d+$/.test(row.id) ||
       !Number.isInteger(row.version) ||
-      row.version < 1 ||
-      !/^[a-f0-9]{64}$/.test(id) ||
-      !origin.revision ||
-      !Array.isArray(origin.placement) ||
-      origin.placement.length !== 16 ||
-      !origin.placement.every(Number.isFinite) ||
-      !at ||
-      !offset.every(Number.isFinite) ||
-      ![length, thickness].every((n) => Number.isFinite(n) && n > 0)
+      row.version < 1
     )
       continue;
-    // ThermalForge 설계 JSON 다운로드와 같은 물리량만 전달한다. 파일 배치점은 CAD 정의 원점과 다를 수 있다.
-    const body = { ...row.body };
-    for (const field of ['files', 'tests', 'memo', 'extra', 'vendor', 'partNo', 'stage'])
-      Reflect.deleteProperty(body, field);
-    links.push({
-      key: row.id,
-      version: row.version,
-      path: slot.part,
-      length,
-      thickness,
-      origin,
-      sha256: id,
-      design: { body, offset_mm: [at.x, at.y, at.z] },
-    });
+    const link = readLink(pid, project, row.body, row);
+    if (link) links.push(link);
   }
   return links;
+}
+
+export type Choice = { path: string; link?: VcLink; manual?: boolean };
+
+export function vcChoices(parts: string[], links: VcLink[]): Choice[] {
+  const known = new Set(links.map((v) => v.path));
+  const list: Choice[] = links
+    .filter((v) => parts.includes(v.path))
+    .map((link) => ({ path: link.path, link }));
+  const other: Choice[] = [];
+  for (const path of parts) {
+    if (known.has(path)) continue;
+    const leaf = path
+      .split('/')
+      .pop()!
+      .replace(/\.st(e)?p$/i, '');
+    const named =
+      /(?:^|[^a-z])(?:vc|vapou?r[ _-]*chamber)(?:$|[^a-z])|베이퍼[ _-]*챔버/i.test(leaf) &&
+      !/(tape|film|pad|adhesive|gasket|bracket|label|테이프|필름|패드)/i.test(leaf);
+    if (named) list.push({ path });
+    else other.push({ path, manual: true });
+  }
+  return [...list, ...other];
+}
+
+function readLink(
+  pid: string,
+  project: string,
+  source: Design,
+  row?: RecordRow,
+): VcLink | undefined {
+  if (!Array.isArray(source?.files)) return;
+  const files = source.files.filter((f) => f.origin);
+  if (files.length !== 1) return;
+  const { id, origin, at } = files[0];
+  const slot = origin?.check_later?.rest?.body;
+  if (!origin || origin.project_name !== project || slot?.at !== pid || !slot.part?.startsWith('/'))
+    return;
+  const offset = [at?.x, at?.y, at?.z];
+  const length = lengthOf(source.outline);
+  const { thickness } = source;
+  if (
+    !/^[a-f0-9]{64}$/.test(id) ||
+    !origin.revision ||
+    !Array.isArray(origin.placement) ||
+    origin.placement.length !== 16 ||
+    !origin.placement.every(Number.isFinite) ||
+    !at ||
+    !offset.every(Number.isFinite) ||
+    ![length, thickness].every((n) => Number.isFinite(n) && n > 0)
+  )
+    return;
+  // ThermalForge 설계 JSON 다운로드와 같은 물리량만 전달한다. 파일 배치점은 CAD 정의 원점과 다를 수 있다.
+  const body = { ...source };
+  for (const field of ['files', 'tests', 'memo', 'extra', 'vendor', 'partNo', 'stage'])
+    Reflect.deleteProperty(body, field);
+  return {
+    key: row?.id ?? '',
+    version: row?.version ?? 0,
+    proposed: files[0].note === 'StepForge VC 자동 기준판',
+    path: slot.part,
+    length,
+    thickness,
+    origin,
+    sha256: id,
+    design: { body, offset_mm: [at.x, at.y, at.z] },
+  };
+}
+
+const baselineUrl = '/thermalforge/api/stepforge/vc-baseline';
+function baseline<T>(
+  project: string,
+  part: string,
+  origin: unknown,
+  sha256: string,
+  save: boolean,
+  signal: AbortSignal,
+) {
+  return request<T>('ThermalForge', baselineUrl, signal, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ project, part, origin, sha256, save }),
+  });
+}
+
+export async function previewBaseline(
+  pid: string,
+  project: string,
+  path: string,
+  origin: unknown,
+  digest: string,
+  signal: AbortSignal,
+) {
+  const data = await baseline<{ body: Design; created: boolean; difference_mm3: number }>(
+    pid,
+    path,
+    origin,
+    digest,
+    false,
+    signal,
+  );
+  const link = readLink(pid, project, data.body);
+  if (
+    !link ||
+    link.path !== path ||
+    data.created !== false ||
+    !Number.isFinite(data.difference_mm3) ||
+    data.difference_mm3 < 0 ||
+    data.difference_mm3 > 1e-6
+  )
+    throw new Error('원본과 기준판 미리보기의 VC 외피가 일치하지 않습니다.');
+  assertOrigin(link, origin, digest);
+  return link;
+}
+
+export async function saveBaseline(pid: string, preview: VcLink, signal: AbortSignal) {
+  const { path, origin, sha256 } = preview;
+  const saved = await baseline<{ id: string; version: number; created: boolean }>(
+    pid,
+    path,
+    origin,
+    sha256,
+    true,
+    signal,
+  );
+  const links = await findLinks(pid, origin.project_name, signal);
+  const link = links.find(
+    (row) => row.key === saved.id && row.version === saved.version && row.path === path,
+  );
+  if (
+    !link ||
+    typeof saved.created !== 'boolean' ||
+    canonical(link.design) !== canonical(preview.design)
+  )
+    throw new Error('저장된 기준판과 미리보기가 다릅니다. 제품을 다시 선택하세요.');
+  assertOrigin(link, origin, sha256);
+  return { link, created: saved.created };
 }
 
 // REST의 객체 키 순서는 비교에서 제외한다. 판, 배치, 파일 식별값과 배열 순서는 보존한다.

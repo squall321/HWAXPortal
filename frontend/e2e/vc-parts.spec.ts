@@ -1,6 +1,15 @@
 // 합성 설계판과 모의 포털 응답으로 제품 출처, 변경 치수, 외피와 하우징 지문을 검증한다.
 import { test, expect } from '@playwright/test';
-import { assertOrigin, contact, edit, findLinks, sha256 } from '../src/pages/vc/checkParts';
+import {
+  assertOrigin,
+  contact,
+  edit,
+  findLinks,
+  previewBaseline,
+  saveBaseline,
+  sha256,
+  vcChoices,
+} from '../src/pages/vc/checkParts';
 
 const signal = new AbortController().signal;
 const origin = {
@@ -187,4 +196,79 @@ test('권한 실패나 취소 시 다음 앱으로 넘어가지 않는다', asyn
     throw new Error('network');
   };
   await expect(findLinks('p1', '제품A', controller.signal)).rejects.toThrow(/aborted/i);
+});
+
+test('기존 기준판이 없는 VC 자리는 생성 후보에 두고 부착물과 알 수 없는 이름은 직접 고른다', async () => {
+  const [known] = await findLinks('p1', '제품A', signal);
+  const another = '/제품A/모듈/Vapour Chamber.step';
+  const other = ['/제품A/부품/VC_PAD', '/제품A/부품/VC-TAPE', '/제품A/SERVICE', '/제품A/부품/0001'];
+  const found = vcChoices([known.path, ...other, another], [known]);
+  expect(found.filter((v) => !v.manual)).toEqual([
+    { path: known.path, link: known },
+    { path: another },
+  ]);
+  expect(found.filter((v) => v.manual).map((v) => v.path)).toEqual(other);
+  for (const name of ['VC', 'VC_1', 'VAPORCHAMBER', '베이퍼 챔버']) {
+    expect(vcChoices(['/제품A/' + name], [known])).toEqual([{ path: '/제품A/' + name }]);
+  }
+});
+
+test('미리보기와 실제 저장 요청을 구분하고 저장된 POR을 다시 읽어 대조한다', async () => {
+  const path = origin.check_later.rest.body.part;
+  const source = { ...body, files: [{ ...file, note: 'StepForge VC 자동 기준판' }] };
+  const calls: string[] = [];
+  let changed = false;
+  globalThis.fetch = async (url, init) => {
+    if (url === '/thermalforge/api/records?type=vc') {
+      calls.push('목록');
+      return Response.json([{ ...row, body: changed ? { ...source, thickness: 0.72 } : source }]);
+    }
+    expect(url).toBe('/thermalforge/api/stepforge/vc-baseline');
+    expect(new Headers(init?.headers).get('X-CSRF-Token')).toBe('example value');
+    const ask = JSON.parse(String(init?.body));
+    expect(ask).toEqual({ project: 'p1', part: path, sha256: file.id, origin, save: ask.save });
+    calls.push(ask.save ? '저장' : '미리보기');
+    return Response.json(
+      ask.save
+        ? { id: row.id, version: row.version, created: !changed }
+        : { body: source, created: false, difference_mm3: 0 },
+    );
+  };
+  const preview = await previewBaseline('p1', '제품A', path, origin, file.id, signal);
+  expect(calls).toEqual(['미리보기']);
+  expect(preview).toMatchObject({
+    key: '',
+    version: 0,
+    proposed: true,
+    length: 10,
+    thickness: 0.5,
+  });
+  expect(await saveBaseline('p1', preview, signal)).toMatchObject({
+    created: true,
+    link: { key: row.id, version: row.version, proposed: true },
+  });
+  expect(calls).toEqual(['미리보기', '저장', '목록']);
+  changed = true;
+  await expect(saveBaseline('p1', preview, signal)).rejects.toThrow('미리보기');
+});
+
+test('추출할 수 없는 단차, 외피 불일치, 배치나 지문이 다른 판은 사본 생성으로 넘기지 않는다', async () => {
+  const preview = () =>
+    previewBaseline('p1', '제품A', origin.check_later.rest.body.part, origin, file.id, signal);
+  globalThis.fetch = async () =>
+    Response.json({ detail: '단차를 복원할 수 없습니다.' }, { status: 422 });
+  await expect(preview()).rejects.toThrow('단차');
+  for (const data of [
+    { difference_mm3: 0.001 },
+    { difference_mm3: null },
+    { created: true },
+    { body: { ...body, files: [{ ...file, id: 'c'.repeat(64) }] } },
+    {
+      body: { ...body, files: [{ ...file, origin: { ...origin, placement: Array(16).fill(1) } }] },
+    },
+  ]) {
+    globalThis.fetch = async () =>
+      Response.json({ created: false, body, difference_mm3: 0, ...data });
+    await expect(preview()).rejects.toThrow();
+  }
 });

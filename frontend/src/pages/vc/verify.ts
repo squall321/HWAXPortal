@@ -4,6 +4,7 @@ import {
   contact,
   edit,
   findLinks,
+  saveBaseline,
   type Contact,
   type Edited,
   type VcLink,
@@ -21,7 +22,7 @@ import {
 } from './step';
 
 export const stages = [
-  '설계판과 원본 대조',
+  '기준판 연결과 원본 대조',
   '사본과 기준 3D 생성',
   '기준 형상·접촉 검사',
   'VC 상세 편집',
@@ -49,6 +50,7 @@ type Measurement = Omit<Edited, 'envelope'> &
   };
 export type Report = {
   stage: number;
+  baseline?: { id: string; version: number; created: boolean; proposed: boolean };
   copy?: string;
   name?: string;
   part?: string;
@@ -153,8 +155,10 @@ export async function verify(
   frame: HTMLIFrameElement,
   signal: AbortSignal,
   show: (r: Report) => void,
+  connected?: (saved: VcLink) => void,
 ) {
-  const { product, link, housing, length, thickness } = options;
+  const { product, housing, length, thickness } = options;
+  let { link } = options;
   const pid = safeId(product.id);
   const api = step(signal);
   const report: Report = { stage: 0 };
@@ -191,7 +195,7 @@ export async function verify(
       'VC와 같은 세트의 하우징을 선택하세요.',
     );
     compareTree(source, source, link.path, false);
-    await checkLink();
+    if (link.key) await checkLink();
     const original = await api.part(pid, link.path);
     assertOrigin(link, original.meta.origin, original.meta.artifact.sha256);
     ensure(
@@ -204,7 +208,18 @@ export async function verify(
     const token = await componentToken(signal);
     const base = await edit(link, link.length, link.thickness, token, signal);
 
-    progress({ stage: 1 });
+    let created = false;
+    if (!link.key) {
+      const saved = await saveBaseline(pid, link, signal);
+      signal.throwIfAborted();
+      link = saved.link;
+      created = saved.created;
+      connected?.(link);
+    }
+    progress({
+      stage: 1,
+      baseline: { id: link.key, version: link.version, created, proposed: link.proposed },
+    });
     const name = 'VC_CHECK_' + crypto.randomUUID().slice(0, 12);
     const opened = (
       await api.job(pid, 'export-step', { source: 'raw', variant: { name, run: 'none' } })

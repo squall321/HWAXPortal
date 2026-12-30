@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listSystems } from '../../api/systems.api';
 import { Page, PageHeader } from '../../components/ui/Page';
-import { findLinks, type VcLink } from './checkParts';
+import { findLinks, previewBaseline, vcChoices, type Choice, type VcLink } from './checkParts';
 import { ensure, instances, modelUrl, signIn, step, type Product, type Tree } from './step';
 import { stages, verify, type Report } from './verify';
 import './vc.css';
@@ -71,7 +71,8 @@ function Results({ report: r }: { report: Report }) {
 export default function VcPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [pid, setPid] = useState('');
-  const [links, setLinks] = useState<VcLink[]>([]);
+  const [choices, setChoices] = useState<Choice[]>([]);
+  const [selected, setSelected] = useState('');
   const [link, setLink] = useState<VcLink>();
   const [paths, setPaths] = useState<string[]>([]);
   const [housing, setHousing] = useState('');
@@ -130,12 +131,41 @@ export default function VcPage() {
     );
     setHousing(matches.length === 1 ? matches[0] : '');
   }
+  async function choose(value: string, item: Product, options: Choice[], parts: string[]) {
+    current.current?.abort();
+    const ac = new AbortController();
+    current.current = ac;
+    setSelected(value);
+    setNotice('');
+    const chosen = value ? options[Number(value)] : undefined;
+    selectLink(chosen?.link, parts);
+    if (!chosen || chosen.link) return;
+    setNotice('StepForge 원본에서 기준판을 복원하고 외피를 대조하고 있습니다.');
+    try {
+      const { meta } = await step(ac.signal).part(item.id, chosen.path);
+      const preview = await previewBaseline(
+        item.id,
+        item.name,
+        chosen.path,
+        meta.origin,
+        meta.artifact.sha256,
+        ac.signal,
+      );
+      ac.signal.throwIfAborted();
+      selectLink(preview, parts);
+      setNotice('');
+    } catch (error) {
+      if (!ac.signal.aborted) setNotice(message(error));
+    }
+  }
+
   async function selectProduct(id: string) {
     current.current?.abort();
     const ac = new AbortController();
     current.current = ac;
     setPid(id);
-    setLinks([]);
+    setChoices([]);
+    setSelected('');
     setPaths([]);
     selectLink(undefined, []);
     const item = products.find((p) => p.id === id);
@@ -151,15 +181,17 @@ export default function VcPage() {
       ]);
       ac.signal.throwIfAborted();
       const parts = instances(tree).map((p) => p.path);
-      const linked = candidates.filter((v) => parts.includes(v.path));
-      ensure(
-        linked.length,
-        '이 개정의 VC 경로와 일치하는 ThermalForge 기준판이 없습니다. 원본은 변경되지 않았습니다.',
-      );
+      const options = vcChoices(parts, candidates);
+      const matches = options.filter((v) => !v.manual);
       setPaths(parts);
-      setLinks(linked);
-      selectLink(linked.length === 1 ? linked[0] : undefined, parts);
-      setNotice('');
+      setChoices(options);
+      if (matches.length === 1) await choose('0', item, options, parts);
+      else
+        setNotice(
+          matches.length
+            ? 'VC가 여럿입니다. 부품 경로와 기준판을 선택하세요.'
+            : 'VC 이름을 찾지 못했습니다. 전체 경로에서 VC 외피를 직접 지정하세요.',
+        );
     } catch (e) {
       if (!ac.signal.aborted) setNotice(message(e));
     }
@@ -183,6 +215,12 @@ export default function VcPage() {
         viewer.current,
         ac.signal,
         setReport,
+        (saved) => {
+          setLink(saved);
+          setChoices((items) =>
+            items.map((v, i) => (String(i) === selected ? { path: saved.path, link: saved } : v)),
+          );
+        },
       );
     } finally {
       if (!ac.signal.aborted) setBusy(false);
@@ -193,8 +231,8 @@ export default function VcPage() {
     const result = {
       product,
       vc: link?.path,
-      record: link?.key,
-      version: link?.version,
+      record: link?.key || null,
+      version: link?.version || null,
       original_step_sha256: link?.sha256,
       original_length_mm: link?.length,
       original_thickness_mm: link?.thickness,
@@ -225,7 +263,7 @@ export default function VcPage() {
     <Page width="wide" className="vc-check">
       <PageHeader
         title="VC 세트 검증"
-        desc="제품 세트의 사본에서만 VC를 교체합니다. 원본과 열 설계판은 유지됩니다."
+        desc="기준판이 없으면 VC 외피에서 생성합니다. 설계 변경은 제품 사본에만 적용합니다."
         actions={<Link to="/apps">앱 목록</Link>}
       />
       <div className="vc-layout">
@@ -245,26 +283,42 @@ export default function VcPage() {
               </select>
             </label>
             {notice && <p role="status">{notice}</p>}
-            {links.length > 0 && (
+            {product && choices.length > 0 && (
               <>
                 <label>
                   VC · ThermalForge 설계판
                   <select
-                    value={link ? links.indexOf(link) : ''}
-                    onChange={(e) =>
-                      selectLink(e.target.value ? links[Number(e.target.value)] : undefined)
-                    }
+                    value={selected}
+                    onChange={(e) => void choose(e.target.value, product, choices, paths)}
                   >
                     <option value="">VC 자리 선택</option>
-                    {links.map((v, i) => (
+                    {choices.map((v, i) => (
                       <option key={i} value={i}>
-                        {v.key} · {v.version}판 · {v.path.split('/').pop()} · {v.path}
+                        {v.link
+                          ? v.link.key + ' · ' + v.link.version + '판'
+                          : v.manual
+                            ? '직접 지정'
+                            : '기준판 생성'}{' '}
+                        · {v.path.split('/').pop()} · {v.path}
                       </option>
                     ))}
                   </select>
                 </label>
                 {link && (
                   <>
+                    {(!link.key || link.proposed) && (
+                      <div className="vc-reason">
+                        <strong>
+                          {link.key ? 'STEP에서 복원한 기준판' : '기준판 미리보기 · 저장 전'}
+                        </strong>
+                        <p>
+                          {!link.key &&
+                            '검증을 시작하면 ThermalForge에 기준판과 과제 적용을 저장합니다. '}
+                          외피와 배치는 STEP에서 읽었습니다. 벽·윅·기둥과 증기 공간은 확인이 필요한
+                          설계 제안입니다.
+                        </p>
+                      </div>
+                    )}
                     <label>
                       접촉 대상 하우징
                       <select
@@ -345,6 +399,14 @@ export default function VcPage() {
             {status}
             {busy && report ? ' · ' + stages[report.stage] : ''}
           </h2>
+          {report?.baseline && (
+            <p>
+              <a href={'/thermalforge/#/vc/' + report.baseline.id} target="_blank" rel="noreferrer">
+                {report.baseline.id} · {report.baseline.version}판
+              </a>
+              {report.baseline.created ? ' 기준판 자동 생성 · 연결 완료' : ' 기존 기준판 연결'}
+            </p>
+          )}
           {report?.name && <small>시험 사본 · {report.name}</small>}
           <ol>
             {stages.map((s, i) => (
