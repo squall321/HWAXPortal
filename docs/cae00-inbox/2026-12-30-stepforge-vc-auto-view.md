@@ -12,6 +12,13 @@
 
 ## Q1. 실제 앱에서 시험이 가능한가요?
 
+**12월 30일 반입 기준**. 게시한 파일과 운영에서 실제로 실행 중인 판을 따로 확인합니다.
+
+- HWAXPortal은 `6fde934e`의 시험 도구와 안내를 포함하는 main을 받습니다. 화면은 기존 `images-20261228-223138Z`와 같습니다.
+- StepForge는 `HEAXHub/dist/dist-20261230-134314Z`에 있는 `step_forge.sif`와 `step_forge.sif.hash` 두 파일이 한 쌍입니다. 이 폴더는 StepForge 전용입니다. 두 파일을 받은 폴더에서 함께 받은 `SHA256SUMS`로 `sha256sum -c SHA256SUMS`를 실행합니다.
+- 이미지 SHA-256은 `8659f4ea9e7eb3c23fc3bc8021690b21b053fdd882de4ce0922e93699d137293`입니다. `.sif.hash` 안의 허브 캐시 키는 `099b4fe0c7316adfbe8e2094da37e5d78bd7b5de92d55ef7b94d6338ce806c6f`입니다.
+- 대기·실행 작업이 없고 기존 실행판과 DB의 백업을 확인한 뒤 전환합니다. 바로 앞 배포판은 `dist-20261228-092205Z`(`d0e9cbec`)입니다. 두 판 모두 도구가 226개이므로 개수만으로는 구분할 수 없습니다.
+
 StepForge를 실행하는 노드의 빌드가 [1a20fa06](https://github.com/squall321/StepForge/commit/1a20fa06438d6109bc144ffc2e00119760b9b26f) 또는 이 변경을 포함하는 판인지 확인합니다. 포털이 요청을 전달만 하는 경우 포털의 백업 이미지를 기준으로 삼지 않습니다. 시험용 설계안에서 과제 조회에 `variant_view`가 나오는지 확인합니다.
 
 시험 계정으로 StepForge, ThermalForge, 개인 ComponentCore 시험판, HousingForge에 접근해야 합니다. 시험 PC에는 Python과 Playwright Chromium, 대조할 곳에는 해당 StepForge 실행 이미지와 Apptainer가 필요합니다. 도구나 권한이 없으면 보류합니다. 업데이트는 시험이나 설치를 자동 실행하지 않습니다.
