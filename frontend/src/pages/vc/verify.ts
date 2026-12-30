@@ -1,0 +1,350 @@
+// 원본 지문을 고정하고 별도 설계안 하나에서만 교체·재조립과 브라우저 응답 검증을 진행한다.
+import {
+  assertOrigin,
+  contact,
+  edit,
+  findLinks,
+  type Contact,
+  type Edited,
+  type VcLink,
+} from './checkParts';
+import {
+  componentToken,
+  ensure,
+  instances,
+  modelUrl,
+  safeId,
+  step,
+  type Product,
+  type Tree,
+  type Variant,
+} from './step';
+
+export const stages = [
+  '설계판과 원본 대조',
+  '사본과 기준 3D 생성',
+  '기준 형상·접촉 검사',
+  'VC 상세 편집',
+  '사본 재조립',
+  '자동 갱신·STEP 대조',
+  '접촉·간섭·원본 확인',
+];
+export type Options = {
+  product: Product;
+  link: VcLink;
+  housing: string;
+  length: number;
+  thickness: number;
+};
+type Render = { stamp: number; sha256: string[] };
+type Check = Render & {
+  parts: number;
+  difference_mm3: number;
+  interferences: { path: string; volume_mm3: number }[];
+};
+type Measurement = Omit<Edited, 'envelope'> &
+  Contact &
+  Pick<Check, 'parts' | 'difference_mm3' | 'interferences' | 'stamp' | 'sha256'> & {
+    files: number;
+  };
+export type Report = {
+  stage: number;
+  copy?: string;
+  name?: string;
+  part?: string;
+  before?: Measurement;
+  after?: Measurement;
+  original?: boolean;
+  automatic?: boolean;
+  reason?: string;
+  passed?: boolean;
+};
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const local = (p: string) => p.slice(p.indexOf('/', 1));
+
+function compareTree(original: Tree, tree: Tree, vc: string, changed: boolean) {
+  const parts = instances(tree);
+  const slots = new Map(parts.map((p) => [local(p.path), p]));
+  const base = instances(original);
+  ensure(
+    base.length === slots.size &&
+      base.every((p) => same(slots.get(local(p.path))?.world_transform, p.world_transform)),
+    '부품 수 또는 배치가 변경됐습니다.',
+  );
+  const target = slots.get(local(vc));
+  ensure(
+    target &&
+      tree.shape_defs[target.shape_def_id]?.instance_count === 1 &&
+      parts.filter((p) => p.shape_def_id === target.shape_def_id).length === 1,
+    'VC가 없거나 여러 자리에 공유된 정의입니다. 독립된 한 자리만 교체할 수 있습니다.',
+  );
+  const files = (model: Tree) => model.files.map((f) => [f.relpath, f.sha256]).sort();
+  ensure(
+    same(files(original), files(tree)) !== changed,
+    changed ? '재조립 후 STEP이 바뀌지 않았습니다.' : '원본과 기준 파일 지문이 다릅니다.',
+  );
+  return target.path;
+}
+
+// 화면의 최초 준비와 실제 자동 갱신 이벤트를 분리한다. 새로고침만으로는 통과하지 않는다.
+export function observe(frame: HTMLIFrameElement, pid: string, part: string, signal: AbortSignal) {
+  let announced = 0;
+  let initial: Render | undefined;
+  let update: Render | undefined;
+  const onMessage = (e: MessageEvent) => {
+    const d = e.data;
+    if (
+      e.origin !== location.origin ||
+      e.source !== frame.contentWindow ||
+      d?.projectId !== pid ||
+      !Number.isFinite(d.stamp) ||
+      d.stamp <= 0
+    )
+      return;
+    if (d.type === 'sf:variant-view' && initial && d.stamp > initial.stamp) announced = d.stamp;
+    if (
+      d.type !== 'sf:vc-rendered' ||
+      !Array.isArray(d.sha256) ||
+      !d.sha256.length ||
+      !d.sha256.every((h: unknown) => typeof h === 'string' && /^[a-f0-9]{64}$/.test(h))
+    )
+      return;
+    const record = { stamp: d.stamp, sha256: [...d.sha256].sort() };
+    if (!initial) initial = record;
+    else if (announced === record.stamp && !same(initial.sha256, record.sha256)) update = record;
+  };
+  window.addEventListener('message', onMessage, { signal });
+  frame.src = modelUrl(pid) + '?' + new URLSearchParams({ part, vc_check: '1', embed: 'tab' });
+  return async (after: boolean) => {
+    const end = Date.now() + 600_000;
+    while (Date.now() < end) {
+      signal.throwIfAborted();
+      const ready = after ? update : initial;
+      if (ready) return ready;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    throw new Error(
+      after
+        ? '3D 자동 갱신 신호나 새 파일을 확인하지 못했습니다.'
+        : '기준 3D 표시를 확인하지 못했습니다. StepForge 실행판과 탭 표시 상태를 확인하세요.',
+    );
+  };
+}
+
+function measurement(detail: Edited, check: Check, contactResult: Contact): Measurement {
+  const { posts, wick, vapor } = detail;
+  const { parts, stamp, interferences, difference_mm3 } = check;
+  return {
+    posts,
+    wick,
+    vapor,
+    parts,
+    stamp,
+    interferences,
+    difference_mm3,
+    sha256: check.sha256,
+    files: check.sha256.length,
+    ...contactResult,
+  };
+}
+
+export async function verify(
+  options: Options,
+  frame: HTMLIFrameElement,
+  signal: AbortSignal,
+  show: (r: Report) => void,
+) {
+  const { product, link, housing, length, thickness } = options;
+  const pid = safeId(product.id);
+  const api = step(signal);
+  const report: Report = { stage: 0 };
+  function progress(patch: Partial<Report>) {
+    Object.assign(report, patch);
+    if (!signal.aborted) show({ ...report });
+  }
+  const read = (id: string) => api.project<Tree>(id, 'tree');
+  const checkLink = async () => {
+    const latest = await findLinks(pid, product.name, signal);
+    ensure(
+      latest.some((row) => same(row, link)),
+      '기준 설계판이 변경됐습니다. 제품을 다시 선택하세요.',
+    );
+  };
+  try {
+    progress({ stage: 0 });
+    ensure(crypto.subtle, '검증은 HTTPS 또는 로컬 포털에서 실행하세요.');
+    ensure(
+      [length, thickness].every((x) => Number.isFinite(x) && x > 0) &&
+        (length !== link.length || thickness !== link.thickness),
+      '변경할 양의 치수를 입력하세요.',
+    );
+    const meta = await api.project<{ vc_view_check?: boolean }>(pid);
+    ensure(
+      meta.vc_view_check === true,
+      'StepForge 실행판이 VC 검증을 지원하지 않습니다. 사본을 만들기 전에 StepForge를 업데이트하세요.',
+    );
+    const source = await read(pid);
+    ensure(
+      source.project === product.name &&
+        housing !== link.path &&
+        instances(source).some((n) => n.path === housing),
+      'VC와 같은 세트의 하우징을 선택하세요.',
+    );
+    compareTree(source, source, link.path, false);
+    await checkLink();
+    const original = await api.part(pid, link.path);
+    assertOrigin(link, original.meta.origin, original.meta.artifact.sha256);
+    ensure(
+      same(
+        original.meta.origin.placement,
+        source.nodes.find((p) => p.path === link.path)?.world_transform,
+      ),
+      '설계판과 VC 배치가 다릅니다.',
+    );
+    const token = await componentToken(signal);
+    const base = await edit(link, link.length, link.thickness, token, signal);
+
+    progress({ stage: 1 });
+    const name = 'VC_CHECK_' + crypto.randomUUID().slice(0, 12);
+    const opened = (
+      await api.job(pid, 'export-step', { source: 'raw', variant: { name, run: 'none' } })
+    )?.variant;
+    ensure(
+      opened?.imported &&
+        opened.name === name &&
+        opened.source_project === pid &&
+        safeId(opened.project_id) !== pid,
+      '새 설계안의 출처를 확인할 수 없습니다.',
+    );
+    const copy = opened.project_id;
+    progress({ copy, name });
+    await api.job(copy, 'run-job', { kind: 'parse', params: { visualize: true } });
+    const baseline = await read(copy);
+    ensure(baseline.project === name, '제품 사본 이름이 다릅니다.');
+    const slot = compareTree(source, baseline, link.path, false);
+    const framePath = '/' + name + local(housing);
+    const rendered = observe(frame, copy, slot, signal);
+    const compare = async (detail: Edited, after: boolean) => {
+      const view = await rendered(after);
+      const checked = await api.project<Check>(copy, 'verify-variant-view', {
+        part: slot,
+        envelope: detail.envelope,
+        stamp: view.stamp,
+      });
+      ensure(
+        checked.stamp === view.stamp &&
+          checked.parts === instances(source).length &&
+          same([...checked.sha256].sort(), view.sha256),
+        '브라우저가 받은 3D와 STEP 검사에 사용된 모델이 다릅니다.',
+      );
+      ensure(
+        Number.isFinite(checked.difference_mm3) &&
+          checked.difference_mm3 >= 0 &&
+          checked.difference_mm3 <= 1e-6,
+        'VC 설계 외피와 세트의 STEP 형상이 다릅니다.',
+      );
+      ensure(
+        Array.isArray(checked.interferences) &&
+          checked.interferences.every((x) => x.path && x.volume_mm3 > 0),
+        '간섭 검사 결과가 불완전합니다.',
+      );
+      return checked;
+    };
+    progress({ stage: 2 });
+    const initial = await compare(base, false);
+    const frameStep = await api.part(copy, framePath);
+    const before = measurement(base, initial, await contact(original.data, frameStep.data, signal));
+    progress({ before, stage: 3 });
+    const next = await edit(link, length, thickness, token, signal);
+    const incoming = await api.intake(name + '_PART', next.envelope, [pid, copy]);
+    progress({ part: incoming.id });
+    const op = {
+      name: 'VC_check',
+      kind: 'replace_part',
+      part: slot,
+      args: {
+        scope: 'definition',
+        from_project: incoming.id,
+        from_part: incoming.path,
+        frame: 'world',
+        placement_mm: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      },
+    };
+    for (const dry_run of [true, false]) {
+      const reply = await api.project<{
+        project_id: string;
+        dry_run: boolean;
+        part: { path: string };
+        ok?: boolean;
+        seq?: number;
+      }>(copy, 'shape-op', { ...op, dry_run });
+      ensure(
+        reply.ok !== false &&
+          reply.project_id === copy &&
+          reply.dry_run === dry_run &&
+          reply.part?.path === slot &&
+          (dry_run || reply.seq === 1),
+        '사본의 단일 VC 교체를 확인하지 못했습니다.',
+      );
+    }
+    progress({ stage: 4 });
+    const built: Variant | undefined = (
+      await api.job(copy, 'export-step', {
+        variant: { build: true, run: 'none', carryover: false },
+      })
+    )?.variant;
+    ensure(
+      built?.project_id === copy &&
+        built.source_project === pid &&
+        built.ops === 1 &&
+        built.roundtrip?.ok &&
+        built.view_ready &&
+        built.job_id === null &&
+        !built.carryover_jobs?.some((job) => job.queued),
+      '재조립과 STEP 왕복 또는 3D 생성에 실패했습니다.',
+    );
+    progress({ stage: 5 });
+    const changed = await read(copy);
+    ensure(
+      changed.project === name && compareTree(source, changed, link.path, true) === slot,
+      'VC 부품 경로가 달라졌습니다.',
+    );
+    const check = await compare(next, true);
+    progress({ automatic: true, stage: 6 });
+    const returned = await api.part(copy, slot);
+    const housingAfter = await api.part(copy, framePath);
+    const after = measurement(next, check, await contact(returned.data, housingAfter.data, signal));
+    progress({ after });
+    const final = await read(pid);
+    ensure(
+      final.project === source.project && same(final.shape_defs, source.shape_defs),
+      '원본의 형상 정의가 변경됐습니다.',
+    );
+    compareTree(source, final, link.path, false);
+    await checkLink();
+    ensure(
+      (await api.project<{ variant_view: number }>(copy)).variant_view === check.stamp,
+      '검증 중 사본이 다시 변경됐습니다.',
+    );
+    const passed =
+      after.interferences.length === 0 &&
+      after.status === 'contact' &&
+      after.contact_area_mm2 > 0 &&
+      after.min_gap_mm === 0 &&
+      after.interference_volume_mm3 === 0;
+    progress({
+      original: true,
+      passed,
+      stage: stages.length,
+      reason: passed
+        ? undefined
+        : after.interferences.length || after.status === 'interference'
+          ? 'VC에 간섭이 있습니다.'
+          : '선택한 하우징과 면 접촉하지 않습니다.',
+    });
+  } catch (e) {
+    progress({
+      reason: e instanceof Error ? e.message : '검증에 필요한 정보를 확인하지 못했습니다.',
+    });
+  }
+}

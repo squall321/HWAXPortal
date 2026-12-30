@@ -331,3 +331,20 @@ systems:
     integration_type: proxy
     hide_unless_routed: true              # 목적지 없는 박스에서는 '곧 공개' 로도 안 보인다(사용자 결정 2026-09-17)
     sort_order: 75
+
+  - id: ccvcdev
+    name: ComponentCore VC 시험판
+    tagline: VC 상세 형상 편집 · 하우징 접촉 검사
+    description: >-
+      ThermalForge의 VC 설계 사본을 수정하고 같은 세트의 하우징과 접촉 및 간섭을 확인합니다.
+      개인 사본에서만 편집하며 원본 설계에 자동 반영되지 않습니다.
+    accent: cyan
+    category: Design Automation
+    integration_type: jwt-handoff
+    audience: ccvcdev
+    handoff_mode: auto_post
+    handoff_param: token
+    url: /ccvcdev/api/auth/portal-callback
+    required_role: plat:thermalforge
+    hide_unless_routed: true
+    sort_order: 57
