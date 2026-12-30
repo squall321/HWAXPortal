@@ -4408,4 +4408,7 @@ if [ "$FAIL" = 1 ]; then
   echo "  재시도: 같은 명령 재실행"
   exit 1
 fi
+if [[ "${INBOX_NOTE:-}" == *"docs/cae00-inbox/2026-12-30-stepforge-vc-auto-view.md"* ]]; then
+  echo "  · 플랫폼 연동 시험 제안 — 실제 제품 세트의 사본에서 VC 변경 후 StepForge 3D 자동 갱신과 STEP 일치를 확인하세요. 자동 실행하지 않습니다."
+fi
 ok "전체 최신화 완료 — 운영 준비 상태"
