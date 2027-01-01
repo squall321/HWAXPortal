@@ -2,8 +2,8 @@
 # 고정한 Drive 실행본을 검증하고 정상 기동한 뒤에만 포털의 기구 검토 경로를 등록한다.
 set -euo pipefail
 umask 077
-release=HousingForge-c28c80c9-df1745ee-portal
-sha=6abc447118fd4755f66fe627cdca48cdd59eea055287dae7137235d15a824308
+release=HousingForge-bd98b92d-df1745ee-portal
+sha=07e7b797e6498e3e0aa7c0603e8de692f24099f1f7eee7722f3e94e7d6acd287
 portal="$(cd "${HWAX_PORTAL_DIR:?}" && pwd -P)"
 store="${HF_DIR:?}/.data/hwax"
 port="${HF_PORTAL_PORT:-8723}"
