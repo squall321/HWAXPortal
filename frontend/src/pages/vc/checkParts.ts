@@ -3,6 +3,8 @@ type Origin = {
   project_name: string;
   placement: number[];
   vc_members?: string[];
+  vc_selection?: boolean;
+  vc_member_counts?: number[];
   revision: Record<string, unknown>;
   check_later: { rest: { body: { at: string; part: string; taken_as?: string } } };
 };
@@ -24,6 +26,7 @@ type Design = {
     wick: unknown[];
     post: unknown[];
     memberOrder?: number[];
+    memberCounts?: number[];
   };
 };
 type RecordRow = { id: string; version: number; type: string; gone: boolean; body: Design };
@@ -132,9 +135,15 @@ export async function findLinks(
   return links;
 }
 
-export type Choice = { path: string; link?: VcLink; manual?: boolean; count?: number };
+export type Choice = {
+  path: string;
+  link?: VcLink;
+  manual?: boolean;
+  count?: number;
+  selection?: string[];
+};
 
-function namedVc(path: string) {
+export function namedVc(path: string) {
   const leaf = path
     .split('/')
     .pop()!
@@ -147,7 +156,18 @@ function namedVc(path: string) {
   );
 }
 
-export function vcChoices(parts: string[], links: VcLink[], assemblies: string[] = []): Choice[] {
+export const namedWick = (path: string) =>
+  /(?:^|[^a-z])wicks?(?:$|[^a-z])|윅/i.test(path.split('/').pop()!);
+export const namedPost = (path: string) =>
+  /(?:^|[^a-z])(?:post|pillar)s?(?:$|[^a-z])|기둥/i.test(path.split('/').pop()!);
+
+export function vcChoices(
+  parts: string[],
+  links: VcLink[],
+  assemblies: string[] = [],
+  multi = new Set<string>(),
+): Choice[] {
+  const hasMultiple = new Set<string>();
   // 중간 마디가 있는 기둥도 포함한다. 제품 전체를 VC로 선택하거나 알려진 VC의 벽 하나를 따로 고르지 않는다.
   const counts = new Map<string, number>();
   const wicks = new Set<string>();
@@ -159,17 +179,17 @@ export function vcChoices(parts: string[], links: VcLink[], assemblies: string[]
     return paths;
   }
   for (const p of parts) {
-    const leaf = p.split('/').pop()!;
-    const wick = /(?:^|[^a-z])wicks?(?:$|[^a-z])|윅/i.test(leaf);
-    const post = /(?:^|[^a-z])(?:post|pillar)s?(?:$|[^a-z])|기둥/i.test(leaf);
+    const wick = namedWick(p),
+      post = namedPost(p);
     for (const path of ancestors(p)) {
       counts.set(path, (counts.get(path) ?? 0) + 1);
+      if (multi.has(p)) hasMultiple.add(path);
       if (wick) wicks.add(path);
       if (post) posts.add(path);
     }
   }
   const groups = assemblies.filter(
-    (p) => (counts.get(p) ?? 0) >= 3 && counts.get(p)! < parts.length,
+    (p) => (counts.get(p) ?? 0) >= (hasMultiple.has(p) ? 2 : 3) && counts.get(p)! < parts.length,
   );
   const linked = new Set(links.map((v) => v.path));
   // 품번만 있는 조립 마디는 윅과 기둥을 함께 포함하는 가장 가까운 마디를 후보로 제안한다.
@@ -440,13 +460,21 @@ export async function edit(
   const members = link.origin.vc_members;
   if (members) {
     const order = cadLayers?.memberOrder;
+    const counts = link.origin.vc_member_counts;
+    if (
+      canonical(counts) !== canonical(cadLayers?.memberCounts) ||
+      (counts &&
+        (counts.length !== members.length || counts.some((n) => !Number.isInteger(n) || n < 1)))
+    )
+      throw new Error('기준판의 부품별 솔리드 수가 StepForge와 다릅니다.');
+    const total = counts ? counts.reduce((a, b) => a + b, 0) : members.length;
     if (
       !detail.assembly_step ||
       !order ||
-      order.length !== members.length ||
-      new Set(order).size !== members.length ||
-      order.some((i) => !Number.isInteger(i) || i < 0 || i >= members.length) ||
-      edited.solidCount !== members.length
+      order.length !== total ||
+      new Set(order).size !== total ||
+      order.some((i) => !Number.isInteger(i) || i < 0 || i >= total) ||
+      edited.solidCount !== total
     )
       throw new Error('VC 조립 부품과 변경 실체의 대응을 확인할 수 없습니다.');
     stepBytes(detail.assembly_step, 'ComponentCore');

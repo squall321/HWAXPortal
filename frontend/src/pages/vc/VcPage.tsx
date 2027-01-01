@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listSystems } from '../../api/systems.api';
 import { Page, PageHeader } from '../../components/ui/Page';
-import { findLinks, previewBaseline, vcChoices, type Choice, type VcLink } from './checkParts';
+import { findLinks, previewBaseline, type Choice, type VcLink } from './checkParts';
 import { ensure, instances, modelUrl, signIn, step, type Product, type Tree } from './step';
+import { outsideVc, productChoices, selectedChoice } from './selection';
 import { stages, verify, type Report } from './verify';
 import './vc.css';
 
@@ -72,7 +73,7 @@ function Results({ report: r }: { report: Report }) {
       )}
       {r.members && r.automatic && (
         <p>
-          VC 하위 부품 {r.members.length}개의 조립 경로와 위치·방향, 경로별 STEP 형상을
+          VC 구성 부품 {r.members.length}개의 조립 경로와 위치·방향, 경로별 STEP 형상을
           확인했습니다. 교체한 부품 정의는 {r.replacements}개입니다.
         </p>
       )}
@@ -89,6 +90,8 @@ export default function VcPage() {
   const [pid, setPid] = useState('');
   const [choices, setChoices] = useState<Choice[]>([]);
   const [selected, setSelected] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [search, setSearch] = useState('');
   const [link, setLink] = useState<VcLink>();
   const [paths, setPaths] = useState<string[]>([]);
   const [housing, setHousing] = useState('');
@@ -140,11 +143,8 @@ export default function VcPage() {
     setReport(undefined);
     setLength(v ? String(+(v.length + 1).toFixed(6)) : '');
     setThickness(v ? String(+(v.thickness + 0.05).toFixed(6)) : '');
-    const matches = choices.filter(
-      (p) =>
-        p !== v?.path &&
-        !p.startsWith(v?.path + '/') &&
-        /(?:^|[ _-])(frame|housing|프레임|하우징)(?:$|[ #_-])/i.test(p.split('/').pop()!),
+    const matches = outsideVc(choices, v).filter((p) =>
+      /(?:^|[ _-])(frame|housing|프레임|하우징)(?:$|[ #_-])/i.test(p.split('/').pop()!),
     );
     setHousing(matches.length === 1 ? matches[0] : '');
   }
@@ -155,19 +155,31 @@ export default function VcPage() {
     setSelected(value);
     setNotice('');
     const chosen = value ? options[Number(value)] : undefined;
+    if (value === 'mixed') {
+      const currentChoice = choices[Number(selected)];
+      setPicked((currentChoice?.selection ?? []).map((p) => '/' + item.name + '/' + p));
+      setSearch('');
+    }
     selectLink(chosen?.link, parts);
     if (!chosen || chosen.link) return;
     setNotice('StepForge 원본에서 기준판을 복원하고 실체별 형상을 대조하고 있습니다.');
     try {
       const api = step(ac.signal);
       if (chosen.count) {
-        const meta = await api.project<{ vc_assembly_check?: boolean }>(item.id);
+        const meta = await api.project<{
+          vc_assembly_check?: boolean;
+          vc_selection_check?: boolean;
+        }>(item.id);
+        ensure(
+          !chosen.selection || meta.vc_selection_check,
+          '혼합 부품 VC를 지원하는 StepForge로 업데이트하세요.',
+        );
         ensure(meta.vc_assembly_check, '조립형 VC를 지원하는 StepForge로 업데이트하세요.');
       }
-      const { meta } = await api.part(item.id, chosen.path);
+      const { meta } = await api.part(item.id, chosen.path, chosen.selection);
       ensure(
         meta.origin.vc_members?.length === chosen.count,
-        '조립 마디와 반출한 부품 수가 다릅니다.',
+        '선택한 VC와 반출한 부품 수가 다릅니다.',
       );
       const preview = await previewBaseline(
         item.id,
@@ -183,6 +195,13 @@ export default function VcPage() {
     } catch (error) {
       if (!ac.signal.aborted) setNotice(message(error));
     }
+  }
+
+  function previewPicked(item: Product) {
+    const choice = selectedChoice(item.name, picked, choices);
+    const options = choices.includes(choice) ? choices : [...choices, choice];
+    setChoices(options);
+    void choose(String(options.indexOf(choice)), item, options, paths);
   }
 
   async function selectProduct(id: string) {
@@ -206,11 +225,9 @@ export default function VcPage() {
         findLinks(id, item.name, ac.signal),
       ]);
       ac.signal.throwIfAborted();
-      const parts = instances(tree).map((p) => p.path);
-      const assemblies = tree.nodes
-        .filter((n) => !n.shape_def_id && (n.kind === 'instance' || n.kind === 'assembly'))
-        .map((n) => n.path);
-      const options = vcChoices(parts, candidates, assemblies);
+      const nodes = instances(tree);
+      const parts = nodes.map((p) => p.path);
+      const options = productChoices(tree, candidates, nodes);
       const matches = options.filter((v) => !v.manual);
       setPaths(parts);
       setChoices(options);
@@ -219,7 +236,7 @@ export default function VcPage() {
         setNotice(
           matches.length
             ? 'VC가 여럿입니다. 부품 경로와 기준판을 선택하세요.'
-            : 'VC 이름을 찾지 못했습니다. 직접 지정에서 VC 전체에 해당하는 조립 마디 또는 단일 부품을 고르세요.',
+            : 'VC를 찾지 못했습니다. 부품을 직접 묶거나 조립 마디 또는 단일 부품을 고르세요.',
         );
     } catch (e) {
       if (!ac.signal.aborted) setNotice(message(e));
@@ -322,6 +339,7 @@ export default function VcPage() {
                     onChange={(e) => void choose(e.target.value, product, choices, paths)}
                   >
                     <option value="">VC 자리 선택</option>
+                    {paths.length > 2 && <option value="mixed">흩어진 부품 직접 묶기</option>}
                     {choices.map((v, i) => (
                       <option key={i} value={i}>
                         {v.link
@@ -329,12 +347,62 @@ export default function VcPage() {
                           : v.manual
                             ? '직접 지정'
                             : '기준판 생성'}{' '}
-                        {v.count ? '· 조립 ' + v.count + '개 ' : ''}· {v.path.split('/').pop()} ·{' '}
-                        {v.path}
+                        {v.count ? (v.selection ? '· 선택 ' : '· 조립 ') + v.count + '개 ' : ''}·{' '}
+                        {v.path.split('/').pop()} · {v.path}
                       </option>
                     ))}
                   </select>
                 </label>
+                {selected === 'mixed' && (
+                  <div className="vc-pick">
+                    <p>
+                      같은 VC의 벽과 윅, 기둥을 선택하세요. 한 부품의 솔리드는 함께 이동합니다.
+                      하우징과 다른 부품은 제외하세요.
+                    </p>
+                    <label>
+                      부품 경로 검색
+                      <input
+                        type="search"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </label>
+                    <div className="vc-pick-list">
+                      {paths
+                        .filter((p) => p.toLowerCase().includes(search.toLowerCase()))
+                        .map((p) => (
+                          <label key={p}>
+                            <input
+                              type="checkbox"
+                              checked={picked.includes(p)}
+                              onChange={(e) =>
+                                setPicked(
+                                  e.target.checked ? [...picked, p] : picked.filter((v) => v !== p),
+                                )
+                              }
+                            />
+                            {p.slice(product.name.length + 2)}
+                          </label>
+                        ))}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={picked.length < 2 || picked.length === paths.length}
+                      onClick={() => previewPicked(product)}
+                    >
+                      선택한 {picked.length}개 부품으로 기준판 미리보기
+                    </button>
+                  </div>
+                )}
+                {choices[Number(selected)]?.selection && selected !== '' && (
+                  <button
+                    type="button"
+                    className="vc-change"
+                    onClick={() => void choose('mixed', product, choices, paths)}
+                  >
+                    구성 부품 다시 선택
+                  </button>
+                )}
                 {link && (
                   <>
                     {(!link.key ||
@@ -363,11 +431,19 @@ export default function VcPage() {
                     {link.origin.vc_members && (
                       <details>
                         <summary>
-                          VC 구성 부품 {link.origin.vc_members.length}개 · 원래 경로 확인
+                          VC 구성 부품 {link.origin.vc_members.length}개 ·{' '}
+                          {link.origin.vc_member_counts
+                            ? '솔리드 ' +
+                              link.origin.vc_member_counts.reduce((a, b) => a + b, 0) +
+                              '개 · '
+                            : ''}
+                          원래 경로 확인
                         </summary>
                         <ul>
-                          {link.origin.vc_members.map((path) => (
-                            <li key={path}>{path}</li>
+                          {link.origin.vc_members.map((path, i) => (
+                            <li key={path}>
+                              {path} · 솔리드 {link.origin.vc_member_counts?.[i] ?? 1}개
+                            </li>
                           ))}
                         </ul>
                       </details>
@@ -382,13 +458,11 @@ export default function VcPage() {
                         }}
                       >
                         <option value="">하우징 부품 선택</option>
-                        {paths
-                          .filter((p) => p !== link.path && !p.startsWith(link.path + '/'))
-                          .map((p) => (
-                            <option key={p} value={p}>
-                              {p.split('/').pop()} · {p}
-                            </option>
-                          ))}
+                        {outsideVc(paths, link).map((p) => (
+                          <option key={p} value={p}>
+                            {p.split('/').pop()} · {p}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <details>

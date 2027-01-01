@@ -1,5 +1,6 @@
 // 합성 설계판과 모의 포털 응답으로 제품 출처, 변경 치수, 외피와 하우징 지문을 검증한다.
 import { test, expect } from '@playwright/test';
+import { selectedChoice, productChoices, outsideVc } from '../src/pages/vc/selection';
 import {
   assertOrigin,
   contact,
@@ -383,4 +384,111 @@ test('독립 부품 순서와 조립 STEP이 모두 있어야 한다', async () 
     if (fault) await expect(response).rejects.toThrow('대응');
     else await expect(response).resolves.toMatchObject({ assembly, solidCount: 5 });
   }
+});
+
+test('섞여 있는 VC는 회전한 부품들의 세계 범위에서만 묶고 이전 선택을 다시 연다', async () => {
+  const paths = [
+    'A/POSTS',
+    'B/WICK_BOTTOM',
+    'VC_BOTTOM_CUP',
+    'VC_TOP_LID',
+    'A/BRACKET',
+    'B/BATTERY',
+    'FRAME',
+    'C/POST_4',
+  ];
+  const nodes = paths.map((name, i) => ({
+    path: '/제품A/' + name,
+    name,
+    kind: 'instance',
+    shape_def_id: name,
+    world_transform: [0, -1, 0, i === 7 ? 200 : 2, 1, 0, 0, 5, 0, 0, 1, 0, 0, 0, 0, 1],
+  }));
+  const tree = {
+    project: '제품A',
+    unit_system: 'mm',
+    files: [],
+    nodes,
+    shape_defs: Object.fromEntries(
+      paths.map((name) => [
+        name,
+        {
+          instance_count: 1,
+          solid_count: name === 'A/POSTS' ? 5 : 1,
+          bbox: [0, 0, 0, 80, 48, 0.46],
+        },
+      ]),
+    ),
+  };
+  const found = productChoices(tree, [], nodes).filter((c) => !c.manual);
+  expect(found).toEqual([{ path: '/제품A/VC_BOTTOM_CUP', count: 4, selection: paths.slice(0, 4) }]);
+  const [link] = await findLinks('p1', '제품A', signal);
+  link.path = found[0].path;
+  link.origin.vc_members = found[0].selection;
+  link.origin.vc_selection = true;
+  const choices = productChoices(tree, [link], nodes);
+  expect(choices.filter((c) => !c.manual)).toEqual([{ ...found[0], link }]);
+  expect(
+    outsideVc(
+      nodes.map((n) => n.path),
+      link,
+    ),
+  ).toEqual(nodes.slice(4).map((n) => n.path));
+  expect(
+    selectedChoice(
+      '제품A',
+      nodes
+        .slice(0, 4)
+        .reverse()
+        .map((n) => n.path),
+      choices,
+    ).link,
+  ).toBe(link);
+});
+
+test('여러 솔리드가 들어 있는 두 부품 조립체도 기존 VC 마디 경로를 유지한다', () => {
+  const parts = ['/제품/VC/BODY', '/제품/VC/WICK_POSTS', '/제품/FRAME'];
+  expect(vcChoices(parts, [], ['/제품/VC'], new Set([parts[1]]))[0]).toEqual({
+    path: '/제품/VC',
+    count: 2,
+  });
+});
+
+test('부품의 솔리드 합계가 같아도 기준판에서 경계나 순서가 바뀌면 거절한다', async () => {
+  const [link] = await findLinks('p1', '제품A', signal);
+  link.origin.vc_members = ['POSTS', 'WALLS_WICKS'];
+  link.origin.vc_member_counts = [2, 4];
+  const layers = {
+    mode: 'walls' as const,
+    rim: 'bottom',
+    post: [{}, {}],
+    wick: [{}, {}],
+    memberOrder: [0, 1, 2, 3, 4, 5],
+    memberCounts: [2, 4],
+  };
+  link.design.body.cadLayers = layers;
+  globalThis.fetch = async () =>
+    Response.json({
+      design: link.design,
+      detail: {
+        envelope,
+        thickness_mm: 0.5,
+        placement: [1, 0, 0, 19, 0, 1, 0, 8, 0, 0, 1, 1, 0, 0, 0, 1],
+        solid_count: 6,
+        solid_step: envelope,
+        assembly_step: envelope,
+        vapor: { thickness_mm: 0.25 },
+        bodies: ['bottom_plate', 'top_plate', 'wick_top', 'wick_bottom', 'posts'].map((name) => ({
+          name,
+          solid_count: name === 'posts' ? 2 : 1,
+          volume_mm3: 1,
+        })),
+      },
+    });
+  await expect(edit(link, 10, 0.5, 'test', signal)).resolves.toMatchObject({ solidCount: 6 });
+  layers.memberCounts = [3, 3];
+  await expect(edit(link, 10, 0.5, 'test', signal)).rejects.toThrow('부품별');
+  layers.memberCounts = [2, 4];
+  layers.memberOrder[3] = 4;
+  await expect(edit(link, 10, 0.5, 'test', signal)).rejects.toThrow('대응');
 });

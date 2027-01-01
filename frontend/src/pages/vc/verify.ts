@@ -65,6 +65,8 @@ export type Report = {
   original?: boolean;
   automatic?: boolean;
   members?: string[];
+  member_counts?: number[];
+  selection?: boolean;
   replacements?: number;
   operation?: string;
   reason?: string;
@@ -73,24 +75,46 @@ export type Report = {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const local = (p: string) => p.slice(p.indexOf('/', 1));
 
+type Layout = Pick<VcLink['origin'], 'vc_selection' | 'vc_member_counts'>;
+
 // 동일 정의를 공유하는 기둥은 한 번만 교체한다. 선택한 VC 밖에서 쓰이는 정의는 건드리지 않는다.
-export function vcTargets(tree: Tree, slot: string, members?: string[]) {
+export function vcTargets(tree: Tree, slot: string, members?: string[], layout: Layout = {}) {
   const parts = instances(tree);
-  const targets = members
-    ? parts.filter((p) => p.path.startsWith(slot + '/'))
-    : parts.filter((p) => p.path === slot);
+  const root = layout.vc_selection ? '/' + tree.project : slot;
+  const paths = members ? members.map((name) => root + '/' + name) : [slot];
+  const selected = new Set(paths);
+  const targets =
+    members && !layout.vc_selection
+      ? parts.filter((p) => p.path.startsWith(slot + '/'))
+      : parts.filter((p) => selected.has(p.path));
   const byPath = new Map(targets.map((p) => [p.path, p]));
-  const paths = members ? members.map((name) => slot + '/' + name) : [slot];
+  const counts = layout.vc_member_counts;
   ensure(
-    (!members || members.length >= 3) &&
+    !layout.vc_selection || (members && selected.has(slot)),
+    '대표 부품이 VC 선택에 없습니다.',
+  );
+  if (counts)
+    ensure(
+      counts.length === members?.length &&
+        counts.every((n) => Number.isInteger(n) && n >= 1) &&
+        counts.reduce((a, b) => a + b, 0) >= 3,
+      'VC 부품별 솔리드 수가 올바르지 않습니다.',
+    );
+  ensure(
+    (!members || members.length >= (counts ? 2 : 3)) &&
       byPath.size === paths.length &&
-      new Set(paths).size === paths.length &&
+      selected.size === paths.length &&
       paths.every((p) => byPath.has(p)),
     'VC와 기준판의 하위 부품 경로가 다릅니다.',
   );
   const defs = new Map<string, number[]>();
   paths.forEach((path, i) => {
     const id = byPath.get(path)!.shape_def_id;
+    if (members && (counts || tree.shape_defs[id]?.solid_count != null))
+      ensure(
+        tree.shape_defs[id]?.solid_count === (counts?.[i] ?? 1),
+        '조립 트리에서 부품별 솔리드 수가 달라졌습니다.',
+      );
     if (!defs.has(id)) defs.set(id, []);
     defs.get(id)!.push(i);
   });
@@ -108,6 +132,7 @@ export function compareTree(
   vc: string,
   changed: boolean,
   members?: string[],
+  layout: Layout = {},
 ) {
   const nodes = (t: Tree) => t.nodes.filter((n) => n.kind === 'instance' || n.kind === 'assembly');
   const slots = new Map(nodes(tree).map((n) => [local(n.path), n]));
@@ -128,13 +153,13 @@ export function compareTree(
   );
   const target = slots.get(local(vc));
   ensure(
-    target && !!target.shape_def_id === !members,
+    target && !!target.shape_def_id === (!members || !!layout.vc_selection),
     'VC 부품 또는 조립 마디를 찾을 수 없습니다.',
   );
-  const groups = vcTargets(tree, target.path, members);
+  const groups = vcTargets(tree, target.path, members, layout);
   if (original !== tree)
     ensure(
-      same(groups, vcTargets(original, vc, members)),
+      same(groups, vcTargets(original, vc, members, layout)),
       'VC 부품 정의의 공유 관계가 변경됐습니다.',
     );
   const files = (model: Tree) => model.files.map((f) => [f.relpath, f.sha256]).sort();
@@ -306,12 +331,18 @@ export async function verify(
         (length !== link.length || thickness !== link.thickness),
       '변경할 양의 치수를 입력하세요.',
     );
-    const members = link.origin.vc_members;
+    const { vc_members: members, vc_member_counts: counts, vc_selection: selection } = link.origin;
+    const paths = selection ? members : undefined;
     const meta = await api.project<{
       vc_view_check?: boolean;
       vc_solid_check?: boolean;
       vc_assembly_check?: boolean;
+      vc_selection_check?: boolean;
     }>(pid);
+    ensure(
+      !(selection || counts) || meta.vc_selection_check,
+      '혼합 부품 VC를 지원하는 StepForge로 업데이트하세요.',
+    );
     ensure(
       !members || meta.vc_assembly_check === true,
       '조립형 VC를 지원하는 StepForge로 업데이트하세요.',
@@ -327,14 +358,15 @@ export async function verify(
     const source = await read(pid);
     ensure(
       source.project === product.name &&
+        !paths?.includes(housing.slice(product.name.length + 2)) &&
         housing !== link.path &&
         !housing.startsWith(link.path + '/') &&
         instances(source).some((n) => n.path === housing),
       'VC와 같은 세트의 하우징을 선택하세요.',
     );
-    compareTree(source, source, link.path, false, members);
+    compareTree(source, source, link.path, false, members, link.origin);
     if (link.key) await checkLink();
-    const original = await api.part(pid, link.path);
+    const original = await api.part(pid, link.path, paths);
     assertOrigin(link, original.meta.origin, original.meta.artifact.sha256);
     ensure(
       same(
@@ -357,6 +389,8 @@ export async function verify(
     progress({
       stage: 1,
       members,
+      member_counts: counts,
+      selection,
       baseline: { id: link.key, version: link.version, created, proposed: link.proposed },
     });
     const name = 'VC_CHECK_' + crypto.randomUUID().slice(0, 12);
@@ -375,8 +409,10 @@ export async function verify(
     await api.job(copy, 'run-job', { kind: 'parse', params: { visualize: true } });
     const baseline = await read(copy);
     ensure(baseline.project === name, '제품 사본 이름이 다릅니다.');
-    const { slot, groups } = compareTree(source, baseline, link.path, false, members);
+    const { slot, groups } = compareTree(source, baseline, link.path, false, members, link.origin);
     const framePath = '/' + name + local(housing);
+    if (paths) frame.dataset.vcPaths = JSON.stringify(paths.map((p) => '/' + name + '/' + p));
+    else delete frame.dataset.vcPaths;
     const rendered = observe(frame, copy, slot, signal);
     const compare = async (detail: Edited, after: boolean) => {
       const view = await rendered(after);
@@ -385,6 +421,8 @@ export async function verify(
         envelope: detail.envelope,
         solids: detail.solids,
         members,
+        member_counts: counts,
+        selection,
         stamp: view.stamp,
       });
       ensure(
@@ -433,10 +471,17 @@ export async function verify(
       next.assembly ?? next.solids ?? next.envelope,
       [pid, copy],
       members?.length,
+      counts,
     );
     progress({ part: incoming.id });
-    const replacements = await replaceVc(api, copy, slot, incoming, groups, members, (operation) =>
-      progress({ operation }),
+    const replacements = await replaceVc(
+      api,
+      copy,
+      selection ? '/' + name : slot,
+      incoming,
+      groups,
+      members,
+      (operation) => progress({ operation }),
     );
     progress({ stage: 4, replacements, operation: undefined });
     const built: Variant | undefined = (
@@ -458,15 +503,16 @@ export async function verify(
     const changed = await read(copy);
     ensure(
       changed.project === name &&
-        compareTree(source, changed, link.path, true, members).slot === slot,
+        compareTree(source, changed, link.path, true, members, link.origin).slot === slot,
       'VC 부품 경로가 달라졌습니다.',
     );
     const check = await compare(next, true);
     progress({ automatic: true, stage: 6 });
-    const returned = await api.part(copy, slot);
+    const returned = await api.part(copy, slot, paths);
     ensure(
       same(returned.meta.origin.placement, original.meta.origin.placement) &&
-        same(returned.meta.origin.vc_members, members),
+        same(returned.meta.origin.vc_members, members) &&
+        same(returned.meta.origin.vc_member_counts, counts),
       '재반출한 VC의 세트 배치가 달라졌습니다.',
     );
     const housingAfter = await api.part(copy, framePath);
@@ -481,7 +527,7 @@ export async function verify(
       final.project === source.project && same(final.shape_defs, source.shape_defs),
       '원본의 형상 정의가 변경됐습니다.',
     );
-    compareTree(source, final, link.path, false, members);
+    compareTree(source, final, link.path, false, members, link.origin);
     await checkLink();
     ensure(
       (await api.project<{ variant_view: number }>(copy)).variant_view === check.stamp,

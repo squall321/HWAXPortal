@@ -17,7 +17,7 @@ export type Tree = {
   unit_system: string;
   files: { relpath: string; sha256: string }[];
   nodes: Part[];
-  shape_defs: Record<string, { instance_count: number }>;
+  shape_defs: Record<string, { instance_count: number; solid_count?: number; bbox?: number[] }>;
 };
 export type Variant = {
   project_id: string;
@@ -38,7 +38,12 @@ type Exported = {
   unit_note?: string;
   parse_pending?: boolean;
   check: { same: boolean };
-  origin: { placement: number[]; vc_members?: string[] };
+  origin: {
+    placement: number[];
+    vc_members?: string[];
+    vc_selection?: boolean;
+    vc_member_counts?: number[];
+  };
   artifact: { rest_path: string; sha256: string };
 };
 
@@ -105,13 +110,13 @@ export function instances(tree: Tree) {
 export const modelUrl = (pid: string) => '/apps/step_forge/view/' + safeId(pid);
 
 // 교체 과제의 노드 순서는 원형과 다를 수 있으므로 기준판이 매긴 부품 번호로 찾는다.
-export function replacementPaths(tree: Tree, count?: number) {
+export function replacementPaths(tree: Tree, count?: number, counts?: number[]) {
   const parts = instances(tree);
   if (count === undefined) {
     ensure(parts.length === 1, '교체 VC가 한 부품이어야 합니다.');
     return [parts[0].path];
   }
-  const paths = new Map(parts.map((p) => [p.path.split('/').pop(), p.path]));
+  const paths = new Map(parts.map((p) => [p.path.split('/').pop(), p]));
   ensure(
     count === parts.length && paths.size === count,
     '교체용 VC 부품이 누락됐거나 이름이 중복됐습니다.',
@@ -119,7 +124,12 @@ export function replacementPaths(tree: Tree, count?: number) {
   return parts.map((_, i) => {
     const path = paths.get('vc_' + String(i).padStart(4, '0'));
     ensure(path, '교체용 VC의 부품 번호가 기준판과 다릅니다.');
-    return path;
+    if (counts)
+      ensure(
+        tree.shape_defs[path.shape_def_id]?.solid_count === counts[i],
+        '교체용 부품별 솔리드 수가 기준판과 다릅니다.',
+      );
+    return path.path;
   });
 }
 
@@ -173,8 +183,19 @@ export function step(signal: AbortSignal) {
     const started = await project<{ job_id: string }>(pid, path, body);
     return waitJob(started.job_id, pid);
   }
-  async function part(pid: string, path: string) {
-    const meta = await project<Exported>(pid, 'export-part-step', { part: path, frame: 'world' });
+  async function part(pid: string, path: string, selection?: string[]) {
+    const meta = await project<Exported>(pid, 'export-part-step', {
+      part: path,
+      frame: 'world',
+      vc_paths: selection,
+    });
+    ensure(
+      selection
+        ? meta.origin?.vc_selection === true &&
+            JSON.stringify(meta.origin.vc_members) === JSON.stringify(selection)
+        : !meta.origin?.vc_selection,
+      '선택한 VC 부품과 반출한 경로가 다릅니다.',
+    );
     ensure(
       meta.project_id === pid &&
         meta.path === path &&
@@ -204,7 +225,13 @@ export function step(signal: AbortSignal) {
     });
     return { meta, data };
   }
-  async function intake(name: string, data: string, reserved: string[], count?: number) {
+  async function intake(
+    name: string,
+    data: string,
+    reserved: string[],
+    count?: number,
+    counts?: number[],
+  ) {
     const form = new FormData();
     form.set(
       'file',
@@ -227,7 +254,7 @@ export function step(signal: AbortSignal) {
     await waitJob(result.job_id, id);
     const tree = await project<Tree>(id, 'tree');
     ensure(tree.project === name, '교체 부품 과제가 다릅니다.');
-    return { id, paths: replacementPaths(tree, count) };
+    return { id, paths: replacementPaths(tree, count, counts) };
   }
   return { request, project, job, part, intake };
 }

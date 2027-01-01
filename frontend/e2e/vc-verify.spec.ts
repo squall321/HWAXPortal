@@ -326,3 +326,25 @@ test('전체 미리보기 통과 후에만 사본에 기록하며 무변경 연�
     ]);
   }
 });
+
+test('선택형은 중간 마디의 다른 부품을 제외하고 사본 경로와 솔리드 수를 검증한다', () => {
+  const source = assembly('원본'),
+    copy = assembly('사본');
+  const names = ['VC/BOTTOM', 'VC/SUPPORT/P1', 'VC/SUPPORT/P2', 'VC/WICK'];
+  const layout = { vc_selection: true, vc_member_counts: [1, 2, 2, 1] };
+  for (const t of [source, copy]) {
+    for (const [id, def] of Object.entries(t.shape_defs))
+      Object.assign(def, { solid_count: id === 'post' ? 2 : 1 });
+  }
+  const check = () => vc.compareTree(source, copy, '/원본/VC/BOTTOM', false, names, layout);
+  expect(check()).toEqual({ slot: '/사본/VC/BOTTOM', groups: [[0], [1, 2], [3]] });
+  Object.assign(copy.shape_defs.post, { solid_count: 1 });
+  expect(check).toThrow('솔리드');
+  expect(() => vc.vcTargets(source, '/원본/FRAME', names, layout)).toThrow('대표');
+  expect(() =>
+    vc.vcTargets(source, '/원본/VC/BOTTOM', names.slice(0, 2), {
+      vc_selection: true,
+      vc_member_counts: [1, 2],
+    }),
+  ).toThrow('공유');
+});
