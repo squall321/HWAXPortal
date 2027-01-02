@@ -22,6 +22,14 @@
 
 entries:
   - date: 2027-01-02
+    title: "DocForge가 문서에서 빠지던 내용을 찾아 옮기고, 모델을 절반만 부릅니다"
+    tag: 배포
+    items:
+      - "발표자료, Word, 엑셀, PDF에서 말없이 빠지거나 틀리던 글, 표, 차트 값을 고쳤습니다. 도형으로 그린 표와 흐름도도 뜻이 글로 남습니다."
+      - "그림을 봐야 뜻을 아는 쪽만 모델이 판독합니다. 한국어 문서 127건에서 부르는 횟수가 3,206번에서 1,406번으로 줄었습니다(가짜 판독 서버로 센 수)."
+      - "잠긴 문서와 옛 형식(.ppt, .doc, .xls)은 맡길 때 바로 까닭을 알려 줍니다. 전에는 내용이 거의 없는 결과가 나왔습니다."
+      - "기술 — DocForge 0.6.0, release be7fef7, Drive dist-20270102-062751Z, 캐시 열쇠 16c6bb4e. PDF의 OCR 기본값이 꺼짐으로 바뀌었습니다(DOCFORGE_PDF_OCR). MCP 도구는 7개이고, 새 도구 docforge_read는 게이트웨이가 부른 사람을 알릴 때까지 닫혀 있습니다. 되돌릴 판은 dist-20261204-095347Z입니다."
+  - date: 2027-01-02
     title: "「앱」 화면에 LayoutForge, SceneForge, DocForge, HumanForge가 생겼습니다"
     tag: 연결
     items:

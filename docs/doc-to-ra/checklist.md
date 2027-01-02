@@ -64,5 +64,7 @@
 - [x] DocForge 운영자 페르소나 `he-doc-docforge`(infra/personas/he-team.json — RA 는 선택 앱, DocForge 가 게이트웨이에 실리면 동기화가 만든다 · DF-D20)
 
 ## M5 운영
+- [x] DocForge 0.6.0 배치 dev 쪽(사용자 승인 2027-01-02) — release `be7fef7` · HEAXHub `6a95707` · Drive `dist-20270102-062751Z` · 열쇠 `16c6bb4e` · 허브 포트 9610, cae00 안내 [2027-01-02-docforge](../cae00-inbox/2027-01-02-docforge.md)
+- [ ] 짝이 되는 패치 셋(게이트웨이 사람 표지 · 에이전트 서버 조각 고르기 · 운영자 도구) — DocForge `var/handoff-0.6.0/`, 사용자 결정
 - [ ] cae00 — 굵은 SIF(모델 · LibreOffice · 글꼴) · Drive(지문 목록 합치기) · server-setup(사람 몫)
 - [x] 상태판 · RA 에서 고친 것을 평가 표본으로 · 절차서 — 풀림 infra/scripts/gen-status-config.py:257-271(백엔드별 검사 — heax-doc_forge) · DocForge `d2808ea`(E16 사람 편집량) · docs/doc-to-ra/server-setup.md — 실데이터로 쌓는 것은 cae00 실사용 뒤 (10-31 정리)
