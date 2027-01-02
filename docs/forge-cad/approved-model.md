@@ -1,6 +1,6 @@
 # 승인한 CAD 개정의 해석 모델을 DynaForge로 나르는 길
 
-판 **0.5 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함. 0.5에서 승인 원장을 부품 앱이 갖고 결과만 StepForge로 보내기로 하고, 받는 주소 둘을 정함). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
+판 **0.6 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함. 0.5에서 승인 원장을 부품 앱이 갖고 결과만 StepForge로 보내기로 하고, 받는 주소 둘을 정함. 0.6에서 개정을 받는 주소의 칸과 답, 거절의 이름을 StepForge가 지은 대로 적음). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
 
 **세트 전체의 낙하 덱은 이 길이 아니다.** 여기서 나르는 것은 고른 부품과 이웃만 담은 모델이다. 세트 덱은 이미 있는 개정 이월(`docs/cad-revision-loop/contract.md` 5절)이 만든다. 승인한 개정이 StepForge 과제의 새 개정이 되면 이월이 저절로 걸리고, DynaForge가 바뀐 파트만 다시 나눈 새 세션을 짓는다. 지금 비어 있는 것은 그 앞의 한 걸음, 곧 승인 원장의 개정을 과제의 새 개정으로 올리는 일이다. 이것을 먼저 짓고 이 문서의 길은 그다음이다.
 
@@ -28,11 +28,32 @@
 - **앱이 적은 값을 그대로 믿지 않는다.** `source_sha256`은 받은 STEP의 지문과 같아야 하고, `part_sha256`과 `placement`는 받은 STEP에서 다시 내어 견준다. DynaForge의 「원장과 대조함」 표시가 이 값에 기댄다.
 - 개정이 먼저, 모델이 다음이다. 아직 과제로 올라가지 않은 개정의 모델은 `revision_required`로 거절한다.
 - 현재판인지는 StepForge의 과제 계보로 정한다. 앞 판이 이미 다른 개정으로 바뀌었으면 `stale_revision`으로 거절하고 덮지 않는다.
-- 개정을 보낸 첫 답에는 잡 번호만 있다. 새 과제 번호는 `GET /api/projects/{앞 판 과제}/cad-revisions?sha256=<보낸 STEP의 지문>`으로 묻는다. 상태는 `none`, `building`, `built`, `failed`이고 `built`면 `step_project_id`가 붙는다. 부품 앱은 이 번호를 자기 원장에 적는다.
 - 앞 판 과제에 사람이 정한 개정(과제코드와 개정 이름)이 없으면 `revision_undecided`로 거절한다. StepForge에서 앞 판의 개정을 먼저 정해야 한다.
 - 같은 것을 다시 보내면 앞의 것을 돌려준다. 개정은 앞 판 과제와 STEP 지문으로, 모델은 `approved_sha256`으로 찾는다.
 - 물성 연결은 StepForge가 다시 낼 수 없다. 보낸 앱, 사람, 시각을 함께 적어 앱이 말한 값임을 남긴다.
 - 파일 하나는 512 MB까지다(추천값. StepForge가 정한다).
+
+#### 개정 올리기의 칸과 답(StepForge가 지은 대로, 게시 전)
+
+`POST /api/projects/{앞 판 과제}/cad-revisions`는 멀티파트다.
+
+| 칸 | 뜻 |
+|---|---|
+| `file` | 승인한 **세트** STEP 전체. 512 MB까지 |
+| `previous_sha256` | 그 STEP이 대신할, 앞 판 과제에 든 STEP의 지문 |
+| `rev_label` | 새 개정의 이름. 사람이 정한다 |
+| `app` | 보낸 앱의 이름 |
+| `review_id`, `note` | 없어도 된다 |
+
+올린 사람은 칸으로 받지 않고 단언에서 읽는다. 상태는 `GET /api/projects/{앞 판 과제}/cad-revisions?sha256=<보낸 STEP의 지문>`으로 본다.
+
+- **답은 둘이 같다.** `state`, `sha256`, `previous_project_id`, `step_project_id`, `name`, `rev_label`, `job_id`, `error`, `detail`이고 늘 모두 있다. HTTP 상태는 이미 있는 개정이면 200, 새로 걸었거나 짓는 중이면 202다.
+- `state`는 `none`, `building`, `built`, `failed`다. `built`면 `step_project_id`가 새 과제의 번호다. 그 과제를 읽는 일과 이월은 그 뒤에 이어서 돈다.
+- `failed`면 `error`가 까닭의 이름이고 `detail`이 화면에 그대로 보일 한 줄이다. 같은 POST를 다시 보내면 다시 짓는다.
+- **거절**은 `{"error": 이름, "detail": 한 줄}`이다. 400은 `invalid_request`, `invalid_step`. 413은 `too_large`. 409는 `revision_undecided`, `not_parsed`, `step_file_mismatch`, `unchanged`, `stale_revision`, `label_taken`. 잡이 돌다 `failed`로 남기는 이름은 `parts_differ`, `file_missing`, `canceled`, `interrupted`, `build_failed`이고, 그사이 사정이 바뀌면 409의 이름도 여기에 나온다. 사람의 단언이 없으면 401, 서비스 단언이면 403이다.
+- **새 개정은 초안으로 선다.** 현재판으로 삼는 것은 StepForge에서 사람이 정한다. 자동 이월은 초안에도 걸린다.
+- **부품 하나의 STEP은 받지 않는다**(`parts_differ`). 세트 전체여야 하고 부품의 경로와 자리가 앞 판과 같아야 한다.
+- 원장 라이브러리에는 보낼 값을 모으는 `Receiver.raise_input(actor, project_id)`와, `built` 뒤에 새 과제 번호를 적는 `Receiver.record_step_project(actor, project_id, revision_id, step_project_id)`가 생긴다. 적고 나면 `revision()`의 답에 `step_project_id`가 나온다.
 
 ### 먼저 필요한 것 — 반출을 승인한 모델의 표
 
