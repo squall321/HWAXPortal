@@ -131,6 +131,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // 권한이 없으면 입구를 아예 숨긴다(docs/access-control). 업로드는 종전 그룹 설정도 인정한다.
   const can = useCan();
   const canUp = can('feat:upload') || canUpload(user?.groups);
+  const docForge = !onSubmitText && can('feat:upload') && can('plat:docforge') && can('plat:reportarchive')
+    && new URLSearchParams(window.location.search).get('docforge') === '1';
   // 박스 설정으로 정하는 확장자(SimFlow — SIMFLOW_UPLOAD_EXTS)를 서버에 묻고 위 목록에 더한다 — 고르기 · 끌어 놓기 둘 다(docs/request-1027 HP-15)
   const [serverExts, setServerExts] = useState<string[]>([]);
   useEffect(() => {
@@ -537,6 +539,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           ))}
         </div>
       )}
+      {docForge && !staged && !resume && !streaming && (
+        <div className="upl-panel df-resume">
+          <div className="upl-head">
+            <b>DocForge 정밀 변환</b>
+            <span className="upl-file">변환 가능한 문서를 선택하면 Report Archive로 보내기 전에 내용을 확인합니다.</span>
+            <button type="button" className="upl-go" onClick={() => fileRef.current?.click()}>문서 선택</button>
+          </div>
+        </div>
+      )}
       {!staged && !resume && canUp && can('plat:docforge') && (
         <DocforgeResume refresh={resumeTick} onResume={setResume} />
       )}
@@ -558,7 +569,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <UploadRouter
           key={staged.staging_id}
           staged={staged}
-          initialPick={preDest?.id === staged.staging_id ? preDest.dest : undefined}
+          initialPick={preDest?.id === staged.staging_id ? preDest.dest : docForge ? 'reportarchive_precise' : undefined}
           onClose={() => setStaged(null)}
           onFill={fillInput}
           onDispatched={addUploadNotice}

@@ -34,6 +34,8 @@ def visible_systems(request: Request, catalog: CatalogRegistry,
                     principal: Principal) -> list[LinkedSystem]:
     """이 사람에게 보이는 타일 — required_role 에 더해 그 타일의 플랫폼 허가(access-control)."""
     systems = catalog.visible_for(principal.groups)
+    if "feat:upload" not in principal.groups:
+        systems = [s for s in systems if s.id != "docforge"]
     access = getattr(request.app.state, "access", None)
     return systems if access is None else filter_tiles(access.get(), systems, principal.groups)
 

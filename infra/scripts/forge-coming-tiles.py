@@ -24,6 +24,7 @@ COMING = [
     ("speakerforge", "SpeakerForge", "스피커와 리시버의 움직임과 소리", "스피커와 리시버가 전기를 움직임으로, 움직임을 소리로 바꾸는 과정을 다룹니다.", "rose"),
     ("sensorforge", "SensorForge", "온도와 움직임을 재는 모듈", "칩, 작은 기판, 구멍, 하우징을 합친 센서 모듈이 읽은 값과 실제 값이 얼마나, 왜 다른지 답합니다.", "cyan"),
     ("shieldingforge", "ShieldingForge", "실드캔과 차폐 시트, 접지 접촉 설계", "실드캔, 차폐 시트, 개스킷, 접지 접촉이 전자파를 얼마나 막는지 설계합니다.", "violet"),
+    ("performanceforge", "PerformanceForge", "방열 설계가 성능에 주는 영향", "AP 패키지와 기판, 방열 설계를 바꿔 가며 온도와 클럭, 작업이 끝나는 시간을 함께 견줍니다.", "emerald"),
 ]
 
 

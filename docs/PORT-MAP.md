@@ -83,6 +83,7 @@ HEAXHub 가 띄우지 않고 스스로 뜨는 포지(웹은 허브에 proxy 엔�
 | 8751 | BatteryForge 화면 · API · MCP(한 포트) | 운영 | `BatteryForge/deploy/hwax/_service.sh` |
 | 8752 | DropForge 화면 · API · MCP(한 포트) | 운영 | `DropForge/deploy/hwax/_service.sh` |
 | 8759 | HousingForge 화면 · API | 포털 로그인과 StepForge 권한 사용 | `infra/scripts/deploy-housingforge.sh` |
+| 8762 | PerformanceForge 화면 · API | **예약**(아직 배포하지 않는다) | `PerformanceForge/README.md` |
 
 SceneForge 의 HEAX 두 엔트리 · 권한표 · 게이트웨이 위임 · 배포 줄은 그 포지의 골격이 뜬 뒤에 붙인다(KooRemapper
 `docs/requests/hwax-portal-drop-twin-request-2026-10-28.md` ③ · §8). 예약을 지우거나 옮기면 그 요청서의 받는 쪽에 알린다.

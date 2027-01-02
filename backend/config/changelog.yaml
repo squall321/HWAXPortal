@@ -22,6 +22,15 @@
 
 entries:
   - date: 2027-01-02
+    title: "「앱」 화면에 LayoutForge, SceneForge, DocForge, HumanForge가 생겼습니다"
+    tag: 연결
+    items:
+      - "LayoutForge는 카메라와 포트 같은 부품의 자리를 옮기는 화면입니다. HousingForge와 같은 계정으로 오갑니다."
+      - "SceneForge는 PC에 받아 둔 렌더 결과 폴더를 열어 영상과 그림을 봅니다. 파일은 서버로 보내지 않고, 목록에 적힌 크기와 지문이 다르면 열지 않습니다."
+      - "DocForge는 챗 입력창으로 데려가 문서를 고르게 합니다. 업로드와 DocForge, Report Archive 권한이 모두 있어야 보입니다."
+      - "HumanForge는 아직 준비 중입니다. 서버가 연결되면 저절로 열립니다."
+      - "기술 — 권한표에 humanforge와 sceneforge 칸을 더했습니다. 허가받은 사람에게만 타일이 보입니다. HousingForge 타일이 안 보일 때 까닭을 찾는 읽기 전용 점검 infra/scripts/check-housingforge.py를 넣었습니다."
+  - date: 2027-01-02
     title: "DynaForge에서 세트 덱의 부품 상세를 켜고 끌 수 있습니다"
     tag: 배포
     items:

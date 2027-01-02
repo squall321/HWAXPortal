@@ -41,7 +41,7 @@ def test_준비_중_타일은_박스_파일에만_더하고_주소가_생기면_
     assert r.returncode == 0, r.stdout + r.stderr
     got = yaml.safe_load(local.read_text())
     assert got["cameraforge"]["name"] == "손으로 고친 이름" and got["packageforge"]["hide_unless_routed"] is True
-    assert len(got) == 8 and "더할 것이 없다" in _run(tmp_path, "--apply").stdout and yaml.safe_load(local.read_text()) == got
+    assert len(got) == 9 and "더할 것이 없다" in _run(tmp_path, "--apply").stdout and yaml.safe_load(local.read_text()) == got
     with caplog.at_level(logging.WARNING):
         reg = CatalogRegistry(_Settings(tmp_path))
     coming = [i for i in got if i != "packageforge"]
@@ -55,7 +55,7 @@ def test_준비_중_타일은_박스_파일에만_더하고_주소가_생기면_
 
 def test_권한표에도_적어_허가_없는_사람에게_보이지_않는다(tmp_path):
     shutil.copy(ROOT / "backend/config/systems.yaml", tmp_path)
-    ids = ["powerforge", "displayforge", "cameraforge", "actuatorforge", "speakerforge", "sensorforge", "shieldingforge"]
+    ids = ["powerforge", "displayforge", "cameraforge", "actuatorforge", "speakerforge", "sensorforge", "shieldingforge", "performanceforge"]
     row = lambda i, n: {"id": i, "label": n, "systems": [i], "gateway": [i]}      # 앱의 register_hwax.py 가 견주는 꼴 그대로
     old = row("packageforge", "PackageForge")
     for k, text in enumerate(["", "# 손으로 쓴 주석\nplatforms:\n  - " + json.dumps(old) + "\nother: 1   # 남는다\n",
