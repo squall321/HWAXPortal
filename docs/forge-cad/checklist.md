@@ -47,6 +47,7 @@
 
 ## 2027-01-02 — 게시된 판과 이어받기(FC-45 ~ FC-47)
 - [x] 부품 앱 여섯의 상세 묶음이 GitHub main에 들어간 것을 확인함(12-30에 게시). InterconnectForge `9dc9edc`, BatteryForge `29e26b7`, MagneticsForge `671ff62`, PCBForge `b892030`, ThermalForge `3ae63ab`, DropForge `cf0ac35`. 위의 「게시 전」과 「사용자의 게시 승인을 기다린다」는 이 여섯에는 더 해당하지 않는다
+- [x] 켜고 끈 상세를 StepForge → 게이트웨이 → DynaForge까지 이어 봄(01-02, DynaForge 창, 합성 자료) — StepForge `5c969a42`, 게이트웨이 `c0a91ac`, DynaForge `5a9d0901`. 검사 58항 가운데 57항이 됐다. 안 된 하나는 덱 조각이 없는 상세만 켰을 때의 안내 글이라 게이트웨이 `f185dd0`에서 고쳤다(전체 시험 1,802건 통과). DynaForge 쪽의 같은 글은 승인 모델 가지에 들어간다. 보지 않은 것은 실제 포털 로그인, 화면에서 누르는 길, 큰 덱, 솔버 실행이다
 - [ ] StepForge의 켜고 끄기(가지 `feat-0102-merge`)를 게시한다. DynaForge의 켠 덱은 01-02에 올라갔고, StepForge까지 올라가야 세트에서 상세를 켤 수 있다
 - [ ] 둘이 게시되면 앱의 `.env`에 포털 중계 주소를 적는 안내를 받은 편지함에 쓴다. 지금 적으면 받는 쪽이 없어 단추를 눌러도 거절된다
 - [x] 공용 인계서를 실제 클로드 담당 창에 보냄. 창이 없는 HousingForge, LayoutForge, PackageForge는 포털 창의 하위 작업으로 이어 간다
