@@ -1,6 +1,6 @@
 # 승인한 CAD 개정의 해석 모델을 DynaForge로 나르는 길
 
-판 **0.2 초안**(2027-01-02, DynaForge의 답으로 받는 주소와 서명을 고침). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
+판 **0.3 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
 
 아직 짓지 않았다. StepForge의 승인 원장이 공용 main에 들어간 뒤에 짓는다.
 
@@ -14,11 +14,19 @@
 
 ## StepForge가 내줄 것(읽기)
 
+### 먼저 필요한 것 — 반출을 승인한 모델의 표
+
+지금의 원장에는 모델도 반출 승인도 남지 않는다. 뽑는 함수는 바이트를 돌려주고, 내보내는 함수는 부른 쪽의 폴더에 쓴다. 그래서 명세를 승인할 때 두 파일과 그 지문, 승인한 사람, 시각, 부품 번호마다의 `target`을 함께 남기는 표가 먼저다.
+
+### 주소
+
+한 승인 개정에서 요소 크기, 종류, 부품, 물성을 바꿔 모델을 여러 번 뽑을 수 있다. `review_id`만으로는 모델이 정해지지 않으므로 주소에 명세 지문을 함께 쓴다.
+
 | 주소 | 주는 것 |
 |---|---|
-| `GET /api/cad-reviews/{review_id}/receipt` | 아래 JSON |
-| `GET /api/cad-reviews/{review_id}/model/model.json` | 명세의 바이트 그대로 |
-| `GET /api/cad-reviews/{review_id}/model/model.k` | 덱의 바이트 그대로 |
+| `GET /api/cad-reviews/{review_id}/models/{approved_sha256}/receipt` | 아래 JSON |
+| `GET /api/cad-reviews/{review_id}/models/{approved_sha256}/model.json` | 명세의 바이트 그대로 |
+| `GET /api/cad-reviews/{review_id}/models/{approved_sha256}/model.k` | 덱의 바이트 그대로 |
 
 ```jsonc
 {
@@ -27,14 +35,14 @@
   "project_id": "…", "revision_id": "…",
   "approved_sha256": "…",          // 반출을 승인한 model.json의 지문
   "deck_sha256": "…",
-  "is_current": true,              // 지금도 현재판인가
-  "targets": {"1": {…}, "2": {…}}  // 부품 번호마다 원장이 발급한 target 그대로
+  "targets": {"1": {…}, "2": {…}}  // 부품 번호마다의 target
 }
 ```
 
-- 반출을 승인하기 전이면 셋 다 거절한다. 까닭은 지금 코드의 이름(`approval_required`)을 쓴다.
-- `targets`의 값은 `Receiver.source`가 새 개정에서 낸 것이다. 열쇠는 JSON이라 글자이고, DynaForge가 정수로 바꿔 읽는다.
-- 물성 연결이 그 뒤에 바뀌었으면(`matnexus.check_current`) 여기서 거절한다. 나른 뒤에는 DynaForge가 원장을 볼 수 없다.
+- **읽을 수 있는 사람은 그 과제를 읽을 수 있는 사람이다.** 승인과 선택은 전처럼 승인한 본인만 한다. StepForge에 들어온 사람은 모든 과제를 본다는 결정(FC-32)을 따른다.
+- `targets`의 번호는 명세에서, 값은 원장에서 온다. 원장은 부품 경로만 알고 덱의 번호는 모른다. 명세의 번호와 경로 짝을 쓰되, 견줄 값은 원장이 새 개정에서 낸 것을 그대로 싣는다. 열쇠는 JSON이라 글자이고, DynaForge가 정수로 바꿔 읽는다.
+- 그 개정이 지금 현재판이 아니거나 물성 연결이 바뀌었으면 셋 다 거절한다(`stale_revision`과 지금 코드의 이름들). 그래서 영수증에 현재판인지 적는 칸은 두지 않는다.
+- 반출을 승인하지 않은 지문이면 `approval_required`로 거절한다.
 
 ## DynaForge가 받을 것(쓰기)
 
@@ -42,7 +50,7 @@
 
 - 세션 번호를 주소에 두지 않는다. 세션을 만든 응답을 잃으면 다음 부름이 빈 세션을 또 만들기 때문이다. 부른 사람의 세션 가운데 승인 지문이 같은 것이 있으면 200으로 그 세션을, 없으면 비공개 세션을 만들어 201로 돌려준다.
 - `app/modules/sessions/receipt.py`의 `receiver`를 지난다. 명세를 먼저, 덱을 나중에 저장한다.
-- 거절은 `data.error`에 까닭의 이름을 싣는다. `cad_target_mismatch`, `material_mismatch`, `approval_mismatch`, `session_conflict`, `storage_mismatch`, `stale_revision`(409, `is_current`가 거짓), `receipt_proof`(403), `bad_receipt`(422), `too_large`(413, 파일 하나 512 MB).
+- 거절은 `data.error`에 까닭의 이름을 싣는다. `cad_target_mismatch`, `material_mismatch`, `approval_mismatch`, `session_conflict`, `storage_mismatch`, `receipt_proof`(403), `bad_receipt`(422), `too_large`(413, 파일 하나 512 MB).
 - 과제와 개정은 파일의 출처 칸에 남기고 세션의 `linked_cad`에는 적지 않는다. 적으면 허브의 서비스 계정이 비공개 세션의 파일을 읽을 수 있다.
 
 ### 원장에서 온 것인지 가르는 서명
@@ -57,9 +65,11 @@
 
 ## 게이트웨이 도구
 
-`step_forge_approved_model_to_dynaforge(review_id, session_name="")`. 명세와 덱을 흘려 나르고(메모리에 통째로 올리지 않는다) 두 지문을 받는 도중에 잰다. 하나라도 `receipt`와 다르거나 현재판이 아니면 DynaForge에 보내지 않는다. 덱이 크면 DynaForge의 검사가 몇 분 걸리므로, 시간이 넘으면 같은 부름을 다시 하라고 답한다. DynaForge에 받는 주소가 있는 판일 때만 목록에 나온다.
+`step_forge_approved_model_to_dynaforge(review_id, model_sha256, session_name="")`. 명세와 덱을 흘려 나르고(메모리에 통째로 올리지 않는다) 두 지문을 받는 도중에 잰다. 하나라도 `receipt`와 다르면 DynaForge에 보내지 않는다. 덱이 크면 DynaForge의 검사가 몇 분 걸리므로, 시간이 넘으면 같은 부름을 다시 하라고 답한다. DynaForge에 받는 주소가 있는 판일 때만 목록에 나온다.
+
+나르는 동안 원장이 바뀔 수 있다. DynaForge에 저장된 뒤 `receipt`를 한 번 더 읽어 처음과 같은지 본다. 거절되거나 다르면 세션은 지우지 않고, 「나르는 사이에 더 새로운 개정이 선택됐습니다」라고 세션 번호와 함께 알린다.
 
 ## 아직 정하지 않은 것
 
-- StepForge의 승인 원장이 어느 저장소로 main에 들어가는지. 지금은 격리 사본의 비공개 SQLite다. 경로 이름은 StepForge가 바꿔도 된다.
+- StepForge의 승인 원장이 어떤 저장 방식으로 main에 들어가는지. 지금은 격리 사본의 비공개 SQLite다. 경로 이름은 StepForge가 바꿔도 된다.
 - 원장의 `project_id`가 StepForge main의 과제 번호와 같은지.
