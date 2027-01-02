@@ -1,10 +1,10 @@
 # 승인한 CAD 개정의 해석 모델을 DynaForge로 나르는 길
 
-판 **0.6 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함. 0.5에서 승인 원장을 부품 앱이 갖고 결과만 StepForge로 보내기로 하고, 받는 주소 둘을 정함. 0.6에서 개정을 받는 주소의 칸과 답, 거절의 이름을 StepForge가 지은 대로 적음). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
+판 **0.7 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함. 0.5에서 승인 원장을 부품 앱이 갖고 결과만 StepForge로 보내기로 하고, 받는 주소 둘을 정함. 0.6에서 개정을 받는 주소의 칸과 답, 거절의 이름을 StepForge가 지은 대로 적음. 0.7에서 DynaForge가 지은 크기 한도와 세션을 지웠을 때의 동작을 적음). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
 
 **세트 전체의 낙하 덱은 이 길이 아니다.** 여기서 나르는 것은 고른 부품과 이웃만 담은 모델이다. 세트 덱은 이미 있는 개정 이월(`docs/cad-revision-loop/contract.md` 5절)이 만든다. 승인한 개정이 StepForge 과제의 새 개정이 되면 이월이 저절로 걸리고, DynaForge가 바뀐 파트만 다시 나눈 새 세션을 짓는다. 지금 비어 있는 것은 그 앞의 한 걸음, 곧 승인 원장의 개정을 과제의 새 개정으로 올리는 일이다. 이것을 먼저 짓고 이 문서의 길은 그다음이다.
 
-받는 쪽(DynaForge `receipt-0102`)과 나르는 쪽(게이트웨이 · 에이전트 서버 가지 `feat/approved-model-0102`)은 지었고 게시하지 않았다. 남은 것은 StepForge의 표, 읽는 주소, 목록 도구다.
+받는 쪽(DynaForge `receipt-0102`)과 나르는 쪽(게이트웨이 · 에이전트 서버 가지 `feat/approved-model-0102`)은 지었고 게시하지 않았다. StepForge의 읽는 주소와 목록 도구는 가지 `feat-0102-models`에서 짓는 중이다.
 
 ## 정한 것
 
@@ -91,11 +91,11 @@ MCP 읽기 도구 `list_approved_models(project_id="")`. 반출을 승인한 모
 
 ## DynaForge가 받을 것(쓰기)
 
-`POST /api/v1/approved-models`. 본문은 multipart이고 칸은 `receipt`(위의 JSON), `model`(`model.json`), `deck`(`model.k`), 없어도 되는 `name`(새 세션의 이름)이다.
+`POST /api/v1/approved-models`. 본문은 multipart이고 칸은 `receipt`(위의 JSON), `model`(`model.json`), `deck`(`model.k`), 없어도 되는 `name`(새 세션의 이름)이다. 앞의 셋은 모두 파일 칸이다. `receipt`도 읽은 바이트를 그대로 보낸다. JSON을 다시 쓰면 지문과 서명이 달라진다. `receipt`는 1 MB, 명세는 32 MB, 덱은 512 MB까지다.
 
 - 세션 번호를 주소에 두지 않는다. 세션을 만든 응답을 잃으면 다음 부름이 빈 세션을 또 만들기 때문이다. 부른 사람의 세션 가운데 승인 지문이 같은 것이 있으면 200으로 그 세션을, 없으면 비공개 세션을 만들어 201로 돌려준다.
 - `app/modules/sessions/receipt.py`의 `receiver`를 지난다. 명세를 먼저, 덱을 나중에 저장한다.
-- 거절은 `data.error`에 까닭의 이름을 싣는다. `cad_target_mismatch`, `material_mismatch`, `approval_mismatch`, `session_conflict`, `storage_mismatch`, `receipt_proof`(403), `bad_receipt`(422), `too_large`(413, 파일 하나 512 MB).
+- 거절은 `data.error`에 까닭의 이름을 싣는다. `cad_target_mismatch`, `material_mismatch`, `approval_mismatch`, `session_conflict`, `storage_mismatch`, `receipt_proof`(403), `bad_receipt`(422), `too_large`(413). 409로 거절할 때 `data.session_id`에 걸린 세션이 오면, 그 세션을 지운 뒤 같은 부름을 다시 하면 새로 받는다.
 - 과제와 개정은 파일의 출처 칸에 남기고 세션의 `linked_cad`에는 적지 않는다. 적으면 허브의 서비스 계정이 비공개 세션의 파일을 읽을 수 있다.
 
 ### 원장에서 온 것인지 가르는 서명
