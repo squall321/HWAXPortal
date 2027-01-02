@@ -446,7 +446,7 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   지금 값 기준 상대 범위다 — v1.6: 씨앗 규칙의 상대 배수이고 사람 값 표지가 붙으며 `save_proposal_rule` 로 고친다. 수정안은 곧바로 설계 변수(§7)가 된다.
   「낮은 이용률 → 경량 창」 은 PID 마다 이용률 입력이 이 계약에 서기 전까지 표지만 낸다 — 그 입력의 초안이 아래 §9.1 이다.
 
-### 9.1 파트 이용률 — 덜어 낼 파트를 고르는 입력(**v1.9 초안 둘째 · 2027-01-02 — pyKooCAE 회신 반영 · DynaForge · StepForge 회신 전**)
+### 9.1 파트 이용률 — 덜어 낼 파트를 고르는 입력(**v1.9 초안 셋째 · 2027-01-02 — pyKooCAE · DynaForge 회신 반영 · StepForge 회신 전**)
 
 핫스폿은 가장 큰 자리만 말하므로 「이 파트는 통째로 남는다」 를 말하지 못한다. 그 말은 파트마다 한 줄인 이 꼴로 한다.
 
@@ -473,8 +473,11 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - **응력만 본다.** 강성(처짐) · 좌굴 · 접촉 · 방열 · 외관은 보지 않는다. 수정안의 `why` 에 그 말이 들어가고, 고른 창은 늘 §10 연구로 다시 푼다.
 - `peak` · `limit` 는 덱 단위 그대로다(SI 덱이면 Pa). 단위계를 모르면 `unit` 은 null 이고 `ratio` 는 그대로 선다. `quantity` 가 `max_principal` 이면 요소 번호가 없어 `where.elem` 이 null 일 수 있다.
 - 내는 쪽 — 연구는 pyKooCAE(`StudyKpi`), 전각도 · 충격 리포트는 DynaForge. `deck` 은 핫스폿과 같이 허브가 채운다. 받는 쪽은 StepForge 이고 한 번에 1 ~ 200 줄이다. 강체 파트는 싣지 않는다.
-- 남은 물음 — (DynaForge) 돌리기로 한 케이스 수와 파트마다의 `complete` 를 낼 수 있는가(못 내면 그 리포트의 줄은 늘 `complete` 거짓이다). (StepForge) 창을 낼 면을 파트 안에서 어떻게 고르는가 — 넓은
-  평면 차례면 되는가, 사람이 면을 짚어야 하는가.
+- **DynaForge 가 내는 줄**(01-02 회신 · 아직 짓기 전) — `complete` 가 참일 수 있는 것은 **돌리기로 한 수를 아는 한 단계 전각도 리포트**뿐이다. 그 수는 DynaForge 가 낸 잡의 인자 `num_directions` 나 사람이 붙인
+  scenario.json 의 `expected_runs` 에서 온다. 나머지는 `asked` null · `complete` 거짓이다. 여러 단계 낙하는 `degraded_input` 이 리포트에 실리지 않아 거짓이고, 충격 리포트는 `part_yield` 를 읽지 않아
+  `ratio` 도 null 이다. 리포트를 `--yield-map` 으로 만들었으면 한계 목록이 그 파일의 것으로 바뀌는데 실린 목록만으로는 가르지 못한다. 그래서 전각도 리포트의 줄은 `limit_source` 를 `part_yield` 로 적되
+  `reason` 에 「한계 파일로 바뀌었을 수 있음」 을 남긴다(가를 표지가 리포트에 실리면 걷는다). 해석 꾸러미의 `safety_factor_complete` 는 어느 한 케이스에서라도 쟀으면 참이라 `complete` 로 쓰지 않는다.
+- 남은 물음 — (StepForge) 창을 낼 면을 파트 안에서 어떻게 고르는가. 넓은 평면 차례면 되는가, 사람이 면을 짚어야 하는가.
 
 ## 10. 연구(study) — pyKooCAE 가 주인
 
@@ -597,4 +600,4 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   `auto_changes` 의 `ready.main_deck` · `lineage.kind`(RL-D48).
 - v1.8 덧붙임(2026-12-25) — StepForge D-730 ~ D-736(main `87716778` · 코드 `176fda66` · `dist-20261224-190028Z`) 착지: §4 기억은 파트를 따른다 · §5 앞 개정을 안 따라온 덱(`left_behind` · `off_place` · `already_in_deck`)과 허브의 멈춤
   `deck_off_place` · §6 `leave_out` · §7 새 치수와 연산 · `fault`(RL-D49). DynaForge 와 pyKooCAE 가 고칠 것은 없다.
-- v1.9 초안(2027-01-02) — §9.1 파트 이용률 한 줄의 꼴(피크 ÷ 한계 · 한계의 정본은 KMM 의 `part_yield` 목록 · 케이스는 DOE × 단계 · 모르면 null · 빠진 것이 있으면 경량 창 규칙을 걸지 않음 · 문턱은 사람). pyKooCAE 회신 반영, DynaForge · StepForge 회신 전(RL-D51). §7 에 빠진 런이 있는 KPI 의 판정을 더함(RL-D52).
+- v1.9 초안(2027-01-02) — §9.1 파트 이용률 한 줄의 꼴(피크 ÷ 한계 · 한계의 정본은 KMM 의 `part_yield` 목록 · 케이스는 DOE × 단계 · 모르면 null · 빠진 것이 있으면 경량 창 규칙을 걸지 않음 · 문턱은 사람). pyKooCAE · DynaForge 회신 반영, StepForge 회신 전(RL-D51). §7 에 빠진 런이 있는 KPI 의 판정을 더함(RL-D52).
