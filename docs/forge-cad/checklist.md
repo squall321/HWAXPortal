@@ -35,7 +35,7 @@
 - [ ] 앱이 새 길로 바꾼 뒤 로그인한 사람으로 한 번 끝까지 해 본다
 - [ ] 시범 둘의 시험 결과를 받아 적는다
 - [ ] 운영 안내(앱이 게시될 때)
-- [ ] DropForge의 새 판이 게시되면 — ① `he-team.json`의 DropForge 선택 칸(`dropforge_dynaforge_take`)을 지운다. 새 판에서는 세 도구가 없어진다. 선택 칸이라 도구가 없으면 저절로 빠지므로 어느 쪽을 먼저 받아도 운영자는 그대로다 ② 안내에 `DROPFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 `DROPFORGE_DYNAFORGE_TOKEN`은 지운다고 쓴다
+- [ ] DropForge의 새 판(`aacff2d`, 시험 405건 통과)이 게시되면 — ① `he-team.json`의 `dropforge_dynaforge_take`는 이미 뺐다(`c6231410`). 새 읽기 도구 `dropforge_model_preview`를 운영자 안내에 넣는다 ② 안내에 `DROPFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 `DROPFORGE_DYNAFORGE_TOKEN`은 지운다고 쓴다. `DROPFORGE_ITEM_ACCESS`와 `DROPFORGE_LOCAL`은 적지 않는다 ③ 그 장비 안에서 로그인 없이 부르던 REST가 `/api/health`를 빼고 401이 된다고 안내에 쓴다(포털 코드에는 그렇게 부르는 곳이 없다) ④ 새 과제 번호를 묻는 기능은 StepForge의 새 개정 주소가 먼저 게시돼야 된다
 - [x] InterconnectForge의 새 도구 `interconnectforge_detail`(만들기)을 운영자의 선택 칸에 넣음(12-28). 도구가 없는 판에서는 저절로 빠져 게시와 차례가 엮이지 않는다
 - [ ] InterconnectForge의 새 판이 게시되면 — 안내에 쓴다. ① `.env`는 고치지 않아도 전처럼 된다. 부른 사람의 자격으로 잇게 하려면 `INTERCONNECTFORGE_STEPFORGE_URL`과 `INTERCONNECTFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 토큰 둘을 비운다 ② 각지게 솟은 자리가 있는 FPCB는 STEP을 한 번 다시 넣는다. 앞 판이 그 자리를 말없이 구멍으로 읽었다 ③ 되돌릴 판은 `c39f702`
 - [x] PCBForge의 새 도구 `pcbforge_set_bundle`(만들기)을 운영자의 선택 칸에 넣음(12-28). `pcbforge_cad`(읽기)도 함께 알린다
@@ -57,7 +57,8 @@
 - [x] ThermalForge(01-02) — 저장된 덱에서 밀도, 온도 범위, 온도 단위가 어긋나면 거절한다(격리 사본 `07d7577`). 온도 단위를 읽지 않던 결함은 게시된 판에는 없다
 - [x] DropForge(01-02) — 교체하는 덱을 원본판, 계보, 몸체 번호, 발생 경로, 배치, 홀 자리로 따로 대조한다(격리 사본 `9947a60`). 이월로 선 DynaForge 세션을 근거로 받는 일도 됨(`35076f0`, 관련 시험 109건, 실제로 잇는 것은 StepForge 다음 판 뒤). 부착 검토가 남은 세션은 막지 않고 알린다
 - [x] PCBForge(01-02) — 읽지 못한 홀이 있으면 기판 교체를 막음(격리 사본 `9070415`, 엔진 가지 `pcb-unread-holes`의 `1b4f8b4`). 공용 전체 시험은 게시 전에 돌린다
-- [ ] PCBForge를 다음에 게시할 때 — 배포 스크립트는 엔진을 엔진 저장소의 로컬 main에서 짓는데, 그 main에 이미 게시된 엔진(`6b53bb1`)도 없다. 합치지 않고 지으면 홀 정보가 없는 옛 엔진이 들어간다. 합칠지는 PCBForge 창이 사용자에게 묻는다
+- [ ] PCBForge를 다음에 게시할 때 — ① 배포 스크립트는 엔진을 엔진 저장소의 로컬 main에서 짓는다. 먼저 엔진 가지 `pcb-wedge-shear`(`0ee3785`, 게시된 `6b53bb1`을 품고 있다)를 엔진 main에 합친다. 합치지 않고 지으면 홀 정보가 없는 옛 엔진이 들어간다 ② `codex/layout-placement-1228`(`89236f2`)을 개발 가지에 합친 판이어야 한다. 빠지면 LayoutForge의 기판 위치 연결이 등록에서 실패한다(01-02에 그 창에 맡김) ③ 합치기와 게시는 포털 창이 사용자에게 함께 묻는다
+- [ ] 부품 앱을 게시하기 전에 — 저장소 폴더에서 `python3 -S -c "import server.deploy_db"`가 열리는지 본다. 설치할 장비의 파이썬에는 꾸러미가 없다. 게시된 일곱 판은 정상이고 InterconnectForge의 개발 판 `6b78376`이 막혔다(01-02에 그 창에 알림)
 - [x] DynaForge의 승인 개정 수신부(01-02, 가지 `receipt-0102`의 `aaebb3cd`, 게시 판 `5a9d0901`에는 들어 있지 않음)
 - [x] 두 앱 사이를 나르는 길의 규격 초안 `approved-model.md`
 - [x] StepForge의 승인 이력과 물성 이어받기(01-02, 격리 사본 `e37badc6`). 부르는 차례는 그 사본의 `docs/cad8-receiver/CALLS.md`
