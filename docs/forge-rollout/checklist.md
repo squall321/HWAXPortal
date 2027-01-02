@@ -130,3 +130,4 @@
 - [x] dev에서 `forge-coming-tiles.py --apply`를 돌리고 포털을 다시 띄웠다(2027-01-02)
 - [ ] DisplayForge를 dev에서 연다(01-02, 사용자의 승인을 기다린다) — 작업본 `claude-0102`의 `c12a3e0`이 정식 앱이 됐다(포털 로그인, 저장과 개정, REST, MCP 도구 15개, 시험 173건 통과). 새 포트에 띄워 첫 화면과 LED 막대의 계산을 포털 창이 직접 봤다. 포트 8753, 이름 `displayforge`. 여는 차례는 ① main 병합과 dev 설치 ② 「곧 공개」 타일을 열리는 타일로 ③ 게이트웨이 등록과 운영자다
 - [ ] DisplayForge의 휨 계산은 허브 앱 LaminateAnalyzer의 REST를 부른다. 허브의 고정 주소(`/apps/laminate_analyzer_mcp/`)는 로그인한 사람의 자격이 없으면 401이고, 앱이 직접 닿는 포트는 허브가 바꾼다. 그래서 포털 중계(FC-35)에 이 사이트를 더하고(계산 POST만) 앱이 부른 사람의 자격을 싣게 한다. 주소가 비어 있으면 휨만 「도구 없음」이고 나머지는 된다
+- [x] ComputerForge 두 번째 게시(01-02, 사용자 승인) — ComputerForge `4fbe0e4`(Drive `dist-4fbe0e4…84f3f7cc…`), PowerForge `901a220`, SensorForge `1580f44`, ShieldingForge `87b5dd6`. GitHub main과 Drive latest의 커밋이 같다. VirtualDeviceForge는 로컬 main만 `c370aaa`로 옮겼다(GitHub 저장소가 없음). 개발 서버의 8746도 새 판(72초, DB 행 수 그대로). 안내는 받은 편지함 `2027-01-02-computerforge.md`
