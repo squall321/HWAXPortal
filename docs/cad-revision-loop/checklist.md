@@ -148,5 +148,6 @@ dev 에서는 앱 사본과 합성 CAD · 가짜 해석으로 넷 다 통과했�
   - [ ] cae00 실물 — 진짜 deep 리포트로
 - [x] §9.1 파트 이용률 초안(01-02 · RL-D51)
 - [x] §9.1 에 pyKooCAE · DynaForge · StepForge 회신을 실어 v1.9 로 굳히기(01-02)
+- [x] §9.1 DynaForge 의 줄 `report_part_utilization`(01-02 · 가지 `part-utilization-0102` 의 `99256a65` · 승인 모델 묶음 다음 판에)
 - [ ] §9.1 짓기 — StepForge 는 받는 쪽과 R6, pyKooCAE 는 `StudyKpi`(그쪽 사용자의 승인 뒤), DynaForge 는 전각도 리포트의 줄. 허브가 `deck` 을 채워 나르는 도구는 두 쪽이 나온 뒤(받는 도구 `utilization_proposals` · 비가 작은 줄부터 나눠 보낸다)
 - [ ] 빠진 런이 있는 연구 평가를 `unknown` 으로(pyKooCAE A349 · RL-D52) — 그쪽 사용자의 승인 뒤. 나오면 편지함 글에 고친 판을 적는다

@@ -482,6 +482,10 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
   scenario.json 의 `expected_runs` 에서 온다. 나머지는 `asked` null · `complete` 거짓이다. 여러 단계 낙하는 `degraded_input` 이 리포트에 실리지 않아 거짓이고, 충격 리포트는 `part_yield` 를 읽지 않아
   `ratio` 도 null 이다. 리포트를 `--yield-map` 으로 만들었으면 한계 목록이 그 파일의 것으로 바뀌는데 실린 목록만으로는 가르지 못한다. 그래서 전각도 리포트의 줄은 `limit_source` 를 `part_yield` 로 적되
   `reason` 에 「한계 파일로 바뀌었을 수 있음」 을 남긴다(가를 표지가 리포트에 실리면 걷는다). 해석 꾸러미의 `safety_factor_complete` 는 어느 한 케이스에서라도 쟀으면 참이라 `complete` 로 쓰지 않는다.
+- **DynaForge 의 이름**(01-02 · 지음 · 게시 전) — MCP `report_part_utilization(report_id, limit, offset)` · REST `GET /api/v1/reports/{report_id}/part_utilization`. 답은 `{report_id, kind, available, deck, total, offset,
+  rows[], rigid[], notes[]}` 다. `deck` 은 답에 한 번만 있고 `{session_id, file_id, sha256}` 이다(원본 덱이 묶이지 않은 리포트는 null). 이용률이 낮은 것부터이고 모르는 것은 뒤다. `where.elem` 은 늘 null 이다.
+  뺀 강체 파트는 `rigid` 에 있고, 원본 덱이 없으면 강체도 줄에 실리며 `notes` 가 그렇게 말한다. deep 리포트는 `available: false` 다. DynaForge 가 낸 전각도 잡은 한 단계로 본다 — SmartTwinMCP 의 전각도 틀이
+  `num_steps` 1 이어서다. 그 틀이 여러 단계를 받게 되면 DynaForge 에 알린다.
 - **창을 낼 면은 StepForge 가 후보를 내고 사람이 고른다**(01-02 회신). 이용률은 파트 하나의 값이라 자리를 말하지 않으므로 면은 형상만 보고 낸다. 다른 파트와 닿거나 붙은 자리, 구멍 · 가장자리 · 리브 ·
   보스와 그 둘레 여유, 곡면, 벽 두께를 못 잰 면은 뺀다. 차례는 면 전체가 아니라 **뺀 뒤 남은 빈 자리의 넓이**다(넓은 평면은 대개 다른 파트가 붙는 면이다). 뺀 면은 까닭을 적고, 관계 검출을 하지 않은
   과제는 짐작하지 않고 모른다고 적는다. 사람이 면을 직접 짚으면 그 면을 쓴다. 고르기 전에는 아무것도 적용하지 않는다.
