@@ -66,7 +66,8 @@
 ## M5 운영
 - [x] DocForge 0.6.0 배치 dev 쪽(사용자 승인 2027-01-02) — release `be7fef7` · HEAXHub `6a95707` · Drive `dist-20270102-062751Z` · 열쇠 `16c6bb4e` · 허브 포트 9610, cae00 안내 [2027-01-02-docforge](../cae00-inbox/2027-01-02-docforge.md)
 - [x] 짝이 되는 패치 셋을 올림(사용자 승인 2027-01-02) — 게이트웨이 사람 표지 `c0a91ac` · 에이전트 서버 조각 고르기 `aba5931`(`DOC_PICK_TOKENS` 기본 0) · 운영자 도구 `docforge_read`
-- [ ] dev에서 켜고 사람 토큰으로 `docforge_read` 한 번 — 게이트웨이와 에이전트 서버 다시 띄우기, DocForge `secrets.env`에 `DOCFORGE_SERVICE_EMAIL`, 운영자 동기화
+- [x] dev에서 켬(01-02, 사용자 승인) — 게이트웨이와 에이전트 서버를 다시 띄우고 DocForge `secrets.env`에 `DOCFORGE_SERVICE_EMAIL`을 적고 운영자를 동기화함. 합성 문서로 맡긴 사람은 읽고, 다른 사람은 `not_job_owner`, 표지가 없으면 `caller_unknown`. 앱의 포트에 머리를 직접 실은 확인이라 허브와 게이트웨이는 거치지 않았다
+- [ ] 사람이 챗에서 맡긴 문서를 `docforge_read`로 한 번 읽어 본다(허브와 게이트웨이를 거친 길)
 - [ ] `DOC_PICK_TOKENS`를 켤지 — 운영 모델로 잰 뒤
 - [ ] cae00 — 굵은 SIF(모델 · LibreOffice · 글꼴) · Drive(지문 목록 합치기) · server-setup(사람 몫)
 - [x] 상태판 · RA 에서 고친 것을 평가 표본으로 · 절차서 — 풀림 infra/scripts/gen-status-config.py:257-271(백엔드별 검사 — heax-doc_forge) · DocForge `d2808ea`(E16 사람 편집량) · docs/doc-to-ra/server-setup.md — 실데이터로 쌓는 것은 cae00 실사용 뒤 (10-31 정리)

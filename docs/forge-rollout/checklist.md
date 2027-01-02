@@ -98,6 +98,8 @@
 ## 새로 짓는 포지 등록(12-26, FR-34)
 - [x] VirtualDeviceForge · ComputerForge · SiliconForge — dev 에 깔고 타일 · 권한 · 길 · 감시에 넣었다. 포털을 거쳐 로그인 없이 부르면 세 앱의 401 이 온다
 - [x] 게이트웨이 — SiliconForge 13개 · VirtualDeviceForge 14개 도구(880 → 907). ComputerForge 는 MCP 가 없다
+- [x] VirtualDeviceForge를 새 판 `e96d6b2`로 바꿈(01-02, 사용자 승인) — 시험대의 ComputerForge는 `57ce8df`. 항목 39개와 개정 40개가 갱신 앞뒤로 같고, 포털 경유 200, 게이트웨이 도구 14개. 설치본에만 있던 `8db41ae`는 뺐다(이름표 `before-0102`). 다시 설치할 때는 Drive 대신 `VDF_DRIVE_REMOTE=<설치본>/.data/hwax/local-drive`와 `HWAX_PORTAL_DIR=<포털 리포>`를 준다
+- [ ] VirtualDeviceForge — 사람이 74HC273의 수 34개와 핀 20개를 자료표와 대조한다
 - [x] PowerForge · DisplayForge · CameraForge · ActuatorForge · SpeakerForge · SensorForge · ShieldingForge — 「곧 공개」 타일
 - [x] 임시 포털(시험 계정)로 앱 화면을 찍어 봄 — 셋은 열리고 일곱은 「곧 공개」. 권한이 없는 사람에게는 보이지 않는다
 - [ ] 사용자 — 로그인한 화면에서 세 앱을 한 번씩 열어 본다
