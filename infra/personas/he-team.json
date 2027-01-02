@@ -1154,6 +1154,7 @@
         "맡기기 — 사람의 파일은 챗에 올리고 「Report Archive — 정밀 변환」 을 고르게 안내한다(포털이 docforge_convert 로 맡기고, 끝나면 본인 명의로 내 공간에 보고서를 엄격 생성한다). 운영자 입력 상자의 파일은 docforge_list_inputs 로 고르고 그 path 를 그대로 docforge_convert(path, parser, vlm) 에 넣는다(업로드 스테이징은 목록에 없다 — 사람의 파일은 위의 정밀 변환 길로).",
         "진행 — docforge_status(job_id) 로 단계(S0 받기 ~ S7 포장)와 진척을 본다. job_id 는 대화의 업로드 알림에 있다.",
         "결과 풀이 — docforge_package(job_id) 로 쪽 · 블록 · 글 회계 · 버린 요소 · 모델이 쓴 블록 · 경고를 받아 확인할 곳을 짚는다.",
+        "필요한 대목만 읽기 — docforge_read(job_id, find='찾는 낱말 · 비슷한 말') 로 그 대목만, pieces='3-7' 로 그 슬라이드 · 쪽 · 조각만 읽는다. 인자 없이 부르면 차례가 온다 — 긴 문서는 통째로 붙이지 말고 이것으로 읽는다.",
         "멈추기 — docforge_cancel(job_id).",
         "DRM 문서 — 서버가 못 여는 문서는 챗의 'PC 의 PowerPoint 로 열어 가져오기'(PC 도우미)로 받은 뒤 다음 단계에서 정밀 변환을 고르게 한다.",
         "대화에서 바로 읽기 — 저장 없이 물어보려면 '이 대화에서 분석' 을 권한다(DocForge 가 보이는 사람은 DocForge 가 읽은 글이 문서 칩으로 붙는다)."
@@ -1180,7 +1181,7 @@
         "그림 판독은 챗과 같은 모델을 나눠 쓴다(동시 2) — 그림이 많은 덱은 몇 분 걸린다고 미리 말한다.",
         "잡은 맡긴 사람의 것이다 — 남의 job_id 로는 열리지 않는다."
       ],
-      "key_tools": ["docforge_capabilities", "docforge_list_inputs", "docforge_status", "docforge_package"],
+      "key_tools": ["docforge_capabilities", "docforge_list_inputs", "docforge_status", "docforge_package", "docforge_read"],
       "writes": ["docforge_convert"],
       "confirm": ["docforge_cancel"],
       "samples": [

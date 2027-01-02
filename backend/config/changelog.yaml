@@ -22,13 +22,20 @@
 
 entries:
   - date: 2027-01-02
+    title: "DocForge가 읽은 긴 문서에서 필요한 대목만 골라 읽습니다"
+    tag: 챗
+    items:
+      - "정밀 변환으로 맡긴 문서를 챗이나 Claude에서 물으면, 문서를 통째로 다시 읽지 않고 그 대목만 읽습니다. 맡긴 사람만 읽을 수 있습니다. 운영자가 설정 한 줄을 적은 서버에서 열립니다."
+      - "기술 — 게이트웨이가 DocForge에 부른 사람을 알립니다(c0a91ac). 서비스 토큰은 DocForge 도구를 부를 수 없게 됩니다. DocForge의 secrets.env에 DOCFORGE_SERVICE_EMAIL을 적어야 docforge_read가 열립니다."
+      - "기술 — 챗에 붙인 긴 문서에서 물음에 맞는 조각만 싣는 손잡이 DOC_PICK_TOKENS를 에이전트 서버에 더했습니다(aba5931). 기본값 0은 꺼짐이고 지금과 똑같이 문서 전체를 싣습니다."
+  - date: 2027-01-02
     title: "DocForge가 문서에서 빠지던 내용을 찾아 옮기고, 모델을 절반만 부릅니다"
     tag: 배포
     items:
       - "발표자료, Word, 엑셀, PDF에서 말없이 빠지거나 틀리던 글, 표, 차트 값을 고쳤습니다. 도형으로 그린 표와 흐름도도 뜻이 글로 남습니다."
       - "그림을 봐야 뜻을 아는 쪽만 모델이 판독합니다. 한국어 문서 127건에서 부르는 횟수가 3,206번에서 1,406번으로 줄었습니다(가짜 판독 서버로 센 수)."
       - "잠긴 문서와 옛 형식(.ppt, .doc, .xls)은 맡길 때 바로 까닭을 알려 줍니다. 전에는 내용이 거의 없는 결과가 나왔습니다."
-      - "기술 — DocForge 0.6.0, release be7fef7, Drive dist-20270102-062751Z, 캐시 열쇠 16c6bb4e. PDF의 OCR 기본값이 꺼짐으로 바뀌었습니다(DOCFORGE_PDF_OCR). MCP 도구는 7개이고, 새 도구 docforge_read는 게이트웨이가 부른 사람을 알릴 때까지 닫혀 있습니다. 되돌릴 판은 dist-20261204-095347Z입니다."
+      - "기술 — DocForge 0.6.0, release be7fef7, Drive dist-20270102-062751Z, 캐시 열쇠 16c6bb4e. PDF의 OCR 기본값이 꺼짐으로 바뀌었습니다(DOCFORGE_PDF_OCR). MCP 도구는 7개이고, 새 도구 docforge_read는 설정 한 줄을 적을 때까지 닫혀 있습니다. 되돌릴 판은 dist-20261204-095347Z입니다."
   - date: 2027-01-02
     title: "「앱」 화면에 LayoutForge, SceneForge, DocForge, HumanForge가 생겼습니다"
     tag: 연결

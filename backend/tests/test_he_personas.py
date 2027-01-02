@@ -476,7 +476,7 @@ def test_DocForge_운영자는_RA_를_선택_앱으로_묶고_변환은_업로�
     만든 보고서를 읽는 RA 도구는 선택 앱(RA 가 없는 박스에서도 운영자는 생긴다). DocForge 가 게이트웨이에 없으면(draft) 건너뛴다."""
     sync = _sync()
     one = _one("he-doc-docforge")
-    df = {"docforge_capabilities", "docforge_list_inputs", "docforge_convert", "docforge_status", "docforge_package", "docforge_cancel"}
+    df = {"docforge_capabilities", "docforge_list_inputs", "docforge_convert", "docforge_status", "docforge_package", "docforge_read", "docforge_cancel"}
     ra = {"get_report_outline", "get_report", "search_reports"}
     base = {"areas": {}, "area_meta": [], "apps": [{"app": "heax-doc_forge", "label": "DocForge"},
                                                    {"app": "reportarchive", "label": "Report Archive"}]}
