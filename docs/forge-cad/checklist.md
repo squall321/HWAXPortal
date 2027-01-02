@@ -63,7 +63,7 @@
 - [x] StepForge의 승인 이력과 물성 이어받기(01-02, 격리 사본 `e37badc6`). 부르는 차례는 그 사본의 `docs/cad8-receiver/CALLS.md`
 - [ ] StepForge — 승인하고 고른 개정을 과제의 새 개정으로 올린다(FC-53). 수신기 `revision()`의 답에 올라간 과제 번호 `step_project_id`를 함께 낸다. DropForge의 이월 덱 받기(`35076f0`)가 이 칸을 기다린다(01-02에 확인 — StepForge의 가지에는 아직 없음). 그러면 기존 이월이 세트 덱까지 저절로 만든다. 아래 표와 주소보다 먼저다
 - [ ] StepForge — 반출을 승인한 모델의 표와 읽기 주소 셋. main에는 켜고 끄기(`f4a8f775`)와 먼저 합친다
-- [x] 게이트웨이 도구 `step_forge_approved_model_to_dynaforge`(01-02) — 게이트웨이 가지 `feat/approved-model-0102`의 `249f347`(전체 시험 1,814건 통과), 웹 챗의 확인 카드는 에이전트 서버의 같은 이름 가지. 서명은 DynaForge 시험의 한 벌과 맞췄다
+- [x] 게이트웨이 도구 `step_forge_approved_model_to_dynaforge`(01-02) — 게이트웨이 가지 `feat/approved-model-0102`의 `249f347`(전체 시험 1,814건 통과), 웹 챗의 확인 카드는 에이전트 서버의 같은 이름 가지(`fc97aae`, 전체 시험 5,479건 통과). 서명은 DynaForge 시험의 한 벌과 맞췄다
 - [x] 승인 원장은 부품 앱이 갖고 결과만 StepForge로 보낸다(01-02, FC-59). 게이트웨이가 받는 주소 둘을 사람의 단언으로만 연다(같은 가지, 전체 시험 1,821건 통과)
 - [ ] StepForge의 두 주소가 나오면 HousingForge, PackageForge, DropForge에 부르는 법을 전한다
 - [ ] StepForge 원장이 main에 들어가고 `list_approved_models`가 나오면 위 두 가지를 main에 합치고 실제로 한 번 해 본다
