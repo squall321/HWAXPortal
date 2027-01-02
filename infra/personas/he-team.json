@@ -641,6 +641,7 @@
         {"app": "heax-kooremapper_mcp", "needs_tool": "import_session_files", "writes": ["import_session_files"]},
         {"app": "heax-kooremapper_mcp", "needs_tool": "set_campaign_settings", "writes": ["set_campaign_settings"]},
         {"app": "heax-kooremapper_mcp", "needs_tool": "auto_submit", "writes": ["heaxkooremapper_mcp_auto_submit"]},
+        {"app": "heax-kooremapper_mcp", "needs_tool": "build_set_deck", "can": ["부품 상세를 켠 덱 — build_set_deck 으로 세트의 자리마다 부품 앱의 상세를 켠 덱을 새 세션에 짓는다. 원본 세션은 그대로다. needs 로 돌아온 값은 사람이 고르고, cad_only 와 refit 으로 나온 자리는 덱이 원래 메시라고 말한다."], "writes": ["build_set_deck"]},
         {"app": "heax-kooremapper_mcp", "needs_tool": "auto_cancel", "confirm": ["heaxkooremapper_mcp_auto_cancel"]}
       ]
     },
@@ -689,6 +690,11 @@
         "바닥을 대리석으로 바꾸면 힘이 얼마나 커져?",
         "시험 돌리기 전에 시간 얼마나 걸리는지 봐 줘",
         "가장 나쁜 각도 5개를 상세 해석 입력으로 만들어 줘"
+      ],
+      "optional": [
+        {"app": "dropforge", "needs_tool": "dropforge_repeat", "can": ["짝 덱 비교 — dropforge_pairs 로 상세를 켠 덱과 끈 덱을 찾고, dropforge_repeat 로 같은 시험을 이 덱에서 돌린 뒤 dropforge_compare 로 견준다. clear 가 false 인 차이는 달라졌다고 말하지 않는다."], "writes": ["dropforge_repeat"]},
+        {"app": "dropforge", "needs_tool": "dropforge_carry_materials", "confirm": ["dropforge_carry_materials"]},
+        {"app": "dropforge", "needs_tool": "dropforge_model_preview", "can": ["낙하 모델 미리 보기 — dropforge_model_preview 로 고른 파트와 조건의 해석 입력을 저장 없이 뽑아 본다. DynaForge 로 넘기는 것은 덱 화면에서 사람이 확인하고 한다."]}
       ]
     },
     {
