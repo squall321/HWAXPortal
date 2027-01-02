@@ -46,8 +46,8 @@ StepForge가 새 판으로 뜬 것을 확인한 뒤에 적는다. 앱이 도는 
 
 ## 4. 쓰는 차례
 
-1. 부품 앱에서 「StepForge에서 가져오기」로 세트의 부품 자리를 고르고 상세를 만든다.
-2. 「StepForge로 보내기」(MagneticsForge는 「StepForge에 등록」)를 누른다. **꺼진 채로 들어가므로** 세트의 모양은 아직 그대로다.
+1. 부품 앱에서 세트의 부품 자리를 고르고 상세를 만든다. 단추 이름은 PCBForge와 MagneticsForge(부품 등록 화면)가 「StepForge의 세트에서 가져오기」, InterconnectForge가 「StepForge에서 가져오기」다. ThermalForge는 2번에서 보낼 때 자리를 고른다.
+2. 「StepForge로 보내기」(MagneticsForge는 「조립된 모양」 탭의 「StepForge에 등록」)를 누른다. **꺼진 채로 들어가므로** 세트의 모양은 아직 그대로다.
 3. StepForge에서 그 과제의 파트 탭을 연다. 「부품 상세」 칸에서 켤 것을 고른다. 켜기 전에 새로 겹치는 곳, 떨어지는 이웃, 무게가 숫자로 나온다.
 4. 「고른 대로 짓기」를 누르면 **새 과제**가 생긴다. 원본 과제는 바뀌지 않는다. 모두 끄면 원본 과제로 돌아온다.
 5. 해석 덱까지 가려면 챗이나 Claude에서 `step_forge_set_to_dynaforge`로 넘긴다. DynaForge 세션의 「과제 · 개정」 탭에서 켠 덱을 짓는다.
