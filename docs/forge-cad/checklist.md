@@ -51,6 +51,12 @@
 - [ ] 둘이 게시되면 앱의 `.env`에 포털 중계 주소를 적는 안내를 받은 편지함에 쓴다. 지금 적으면 받는 쪽이 없어 단추를 눌러도 거절된다
 - [x] 공용 인계서를 실제 클로드 담당 창에 보냄. 창이 없는 HousingForge, LayoutForge, PackageForge는 포털 창의 하위 작업으로 이어 간다
 - [ ] 세 앱의 결과를 받아 적는다
+  - [x] HousingForge(01-02) — 승인한 개정을 사람이 고르고, 물성을 넣고, 명세를 따로 승인해 모델을 내려받는 데까지 됨(격리 사본 `b253c61`). 재시작하면 전에 승인한 개정을 화면에서 고를 수 없고, MatNexus 물성이 연결된 부품은 새 개정으로 그 연결을 옮길 길이 없다. 둘 다 StepForge 창에 전함
+  - [ ] LayoutForge
+  - [ ] PackageForge
+- [x] DynaForge의 승인 개정 수신부(01-02, 가지 `receipt-0102`의 `aaebb3cd`, 게시 판 `5a9d0901`에는 들어 있지 않음)
+- [x] 두 앱 사이를 나르는 길의 규격 초안 `approved-model.md`
+- [ ] StepForge 원장이 main에 들어가면 게이트웨이 도구 `step_forge_approved_model_to_dynaforge`를 짓는다
 
 ## 사용자에게 받을 것
 - [x] 요청서가 가리키는 문서 셋 — 따로 없다. 받은 요청서의 내용만으로 정한다(12-28 사용자)
