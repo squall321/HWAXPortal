@@ -333,11 +333,11 @@ systems:
     sort_order: 75
 
   - id: ccvcdev
-    name: ComponentCore VC 개발판
+    name: ComponentCore VC 시험판
     tagline: VC 상세 형상 편집 · 하우징 접촉 검사
     description: >-
       ThermalForge의 VC 설계 사본을 수정하고 같은 세트의 하우징과 접촉 및 간섭을 확인합니다.
-      개발 시험 전용이며 원본 설계에 자동 반영되지 않습니다.
+      개인 사본에서만 편집하며 원본 설계에 자동 반영되지 않습니다.
     accent: cyan
     category: Design Automation
     integration_type: jwt-handoff

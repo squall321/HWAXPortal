@@ -2,6 +2,7 @@
 # cae00 원커맨드 최신화 — 코드+아티팩트+데이터+챗스택+게이트웨이 config 정합+헬스게이트를 한 번에.
 #
 #   ./infra/scripts/update-all.sh                # 전부 (표준 운영 최신화)
+#   ./infra/scripts/update-all.sh --forge11      # 별도 경로에 11종 검토판 설치·검증. --verify를 붙이면 설치본만 검사한다.
 #   SF_RESTORE_DB=1 ./infra/scripts/update-all.sh   # SignalForge DB를 Drive 최신 덤프로 시드/갱신
 #   NO_GIT_RESET=1  ./infra/scripts/update-all.sh   # 로컬 수정 보존(soft pull) 모드
 #   AGENT_RESTART_FORCE=1 ./infra/scripts/update-all.sh   # 도는·줄 선 심의가 있어도 포털·nginx·허브·에이전트 서버·게이트웨이·SignalForge 를 재기동(심의가 전부 끊긴다)
@@ -342,6 +343,13 @@ HWAX_WITH="${HWAX_WITH:-}"
 HWAX_HOOKS_WHEN_IDLE="${HWAX_HOOKS_WHEN_IDLE:-0}"   # --hooks-when-idle — 끝의 박스 훅을 일이 없을 때만(docs/core-link SRC-12)
 for _a in "$@"; do
   case "$_a" in
+    --forge*|--with-forge11*|--verify)
+      # 검토판 옵션을 섞거나 잘못 적었을 때 전체 운영 갱신으로 넘어가지 않는다.
+      if [[ $1 != --forge11 || $# -gt 2 || ( $# == 2 && $2 != --verify && $2 != --help ) ]]; then
+        echo '사용법: update-all.sh --forge11 [--verify | --help]' >&2
+        rm -f "$HWAX_SKIP_LEDGER"
+        exit 2
+      fi ;;
     --with-*) HWAX_WITH="${HWAX_WITH:+$HWAX_WITH }${_a#--with-}" ;;
     --hooks-when-idle) HWAX_HOOKS_WHEN_IDLE=1 ;;
   esac
@@ -455,6 +463,14 @@ signal.signal(signal.SIGINT, signal.SIG_DFL); signal.signal(signal.SIGQUIT, sign
   # 자식이 Ctrl-C 로 죽었거나(130) Ctrl-C 를 받아 두고 § 머리에서 멈췄으면(143) 우리도 신호로 죽어 부른 쪽의 `;` 체인이 끊긴다 — TERM 으로 멈춘 143 은 _got_int=0.
   if [ "$_got_int" = 1 ] && { [ "$_rc" = 130 ] || [ "$_rc" = 143 ]; }; then trap - INT; kill -INT $$; fi
   exit "$_rc"
+fi
+
+# 공용 잠금만 공유한다. 검토판은 Git 설정, 운영 배포, 서비스 중지와 DB 이행 전 여기서 끝난다.
+if [[ ${1:-} == --forge11 ]]; then
+  rm -f "$HWAX_SKIP_LEDGER"
+  command -v flock >/dev/null || { echo '검토판 설치에는 flock이 필요합니다.' >&2; exit 1; }
+  shift
+  exec python3 -Bu "$SELF_REPO/infra/scripts/forge_review.py" "$@"
 fi
 
 # ── 0) git 자격증명 기본값 — private 레포 HTTPS pull 이 'Username for github' 를 반복해서 묻지
@@ -4407,5 +4423,8 @@ if [ "$FAIL" = 1 ]; then
   printf '%s' "${FAIL_ITEMS:-  · (목록이 비었다 — fail 을 거치지 않고 FAIL 이 세워졌다)}"
   echo "  재시도: 같은 명령 재실행"
   exit 1
+fi
+if [[ "${INBOX_NOTE:-}" == *"docs/cae00-inbox/2026-12-30-stepforge-vc-auto-view.md"* ]]; then
+  echo "  · 플랫폼 연동 시험 제안 — 포털 앱 → VC 세트 검증에서 실제 제품을 선택하고 ‘사본 생성 및 검증’을 누르세요. 전용 마디 없이 섞인 윅·기둥은 제안된 경로를 확인하거나 ‘흩어진 부품 직접 묶기’에서 고르세요. 부품별 솔리드 묶음과 원래 조립 배치를 유지합니다. 기준판이 없으면 원본 STEP에서 만들고 실체별 형상·3D 갱신·접촉·간섭을 검사합니다. 자동 실행하지 않습니다."
 fi
 ok "전체 최신화 완료 — 운영 준비 상태"

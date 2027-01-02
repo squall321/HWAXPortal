@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { fetchHubApps, type HubApp } from '../api/access.api';
 import { noteTileOpen } from '../api/launch.api';
 import { listSystems, type SystemTile } from '../api/systems.api';
@@ -84,15 +85,20 @@ export default function PortalHomePage() {
         title="앱"
         desc={`${user?.display_name ? `${user.display_name}님, ` : ''}사내 AI·해석 플랫폼을 한 곳에서 엽니다. 포털 로그인 그대로 들어가고, 새 탭에서 열립니다.`}
         actions={
-          <input
-            id="apps-search"
-            type="search"
-            className="apps-search"
-            placeholder="앱 검색"
-            aria-label="앱 검색"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <>
+            {systems?.some(s => s.id === 'stepforge' && s.status === 'available') && (
+              <Link className="apps-chip is-on" to="/vc-check">VC 세트 검증</Link>
+            )}
+            <input
+              id="apps-search"
+              type="search"
+              className="apps-search"
+              placeholder="앱 검색"
+              aria-label="앱 검색"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </>
         }
       />
 

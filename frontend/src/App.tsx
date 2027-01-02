@@ -12,6 +12,7 @@ import InsightsPage from './pages/InsightsPage';
 import LaunchPage from './pages/LaunchPage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
+import VcPage from './pages/vc/VcPage';
 import PortalHomePage from './pages/PortalHomePage';
 import RecordsPage from './pages/RecordsPage';
 import TokenPage from './pages/TokenPage';
@@ -76,6 +77,10 @@ const router = createBrowserRouter([
             <InsightsPage />
           </RequireEntitlement>
         ),
+      },
+      {
+        path: '/vc-check',
+        element: <RequireEntitlement need="plat:stepforge"><VcPage /></RequireEntitlement>,
       },
       {
         path: '/apps',
