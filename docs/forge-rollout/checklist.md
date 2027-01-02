@@ -120,3 +120,9 @@
 - [x] DropForge 의 파일 한도 2 GB — `4094aaa`(12-28 09:18 UTC 게시, git main = Drive). dev 8752 에 깔았고 그 창이 읽기만 해서 자료가 그대로인 것을 봤다. 게이트웨이 올리기 길도 같은 값(`f073c8b`)
 - [ ] 로그인한 사람이 포털에서 큰 덱을 한 번 올려 본다 — 사용자
 - [ ] cae00 — DropForge `4094aaa` 를 받고 설치 파일에서 한도를 고치던 줄을 뺀다(받은 편지함 2026-12-28)
+
+## 2027-01-02 새 앱의 타일
+- [x] LayoutForge · DocForge · SceneForge · HumanForge 타일과 SceneForge 결과 보기 화면을 main 위에서 합치고 시험했다(FR-44)
+- [x] PerformanceForge를 「곧 공개」 목록에 더했다(FR-45)
+- [ ] main에 반영한다
+- [ ] dev에서 `forge-coming-tiles.py --apply`를 돌리고 포털을 다시 띄워 타일을 본다
