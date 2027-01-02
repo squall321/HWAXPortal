@@ -22,6 +22,15 @@
 
 entries:
   - date: 2027-01-02
+    title: "부품 앱이 만든 상세 모델을 StepForge 세트에서 켜고 끕니다"
+    tag: 배포
+    items:
+      - "StepForge의 파트 탭에서 부품 자리마다 상세를 넣을지 고르고 **고른 대로 짓기**를 누르면, 상세가 든 세트가 새 과제로 생깁니다. 원본 과제는 바뀌지 않고, 모두 끄면 원본으로 돌아옵니다."
+      - "켜기 전에 새로 겹치는 곳, 떨어지는 이웃, 무게가 숫자로 나옵니다. 세트의 새 개정이 오면 고른 것을 이어받고, 모양이 달라진 자리는 원래 모양으로 두고 알립니다."
+      - "PCBForge, InterconnectForge, ThermalForge, MagneticsForge에서는 만든 상세를 StepForge로 바로 보냅니다. 운영자가 앱마다 주소 한 줄을 적은 서버에서 단추가 나옵니다."
+      - "x_t나 dwg처럼 읽지 못하는 CAD 파일을 올리면 STEP으로 바꿔 올려 달라고 안내합니다."
+      - "기술 — StepForge 5c969a42, Drive dist-20270102-112618Z, 캐시 열쇠 0f4289c4. MCP 도구가 231개가 됩니다(set_details, preview_set_detail, switch_set_details, place_set_detail, edit_set_config). 표 여섯과 색인 하나가 늘고 앞 판이 그대로 엽니다. 실제 포털 로그인으로 끝까지 해 보지는 못했습니다. 받는 법과 적을 주소는 docs/cae00-inbox/2027-01-02-stepforge.md에 있습니다."
+  - date: 2027-01-02
     title: "PackageForge, InterconnectForge, ThermalForge, MagneticsForge 새 판이 나왔습니다"
     tag: 배포
     items:
