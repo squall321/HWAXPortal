@@ -475,6 +475,9 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - 내는 쪽 — 연구는 pyKooCAE(`StudyKpi`), 전각도 · 충격 리포트는 DynaForge. `deck` 은 핫스폿과 같이 허브가 채운다. 받는 쪽은 StepForge 이고 핫스폿과는 다른 입력이다. 강체 파트는 싣지 않는다.
 - **묶음** — `total` 은 그 덱에서 낼 수 있는 줄의 수다. 200 을 넘으면 나눠 보내고 부름마다 같은 `total` 을 적는다. 받은 줄이 `total` 보다 적으면 StepForge 는 일부만 왔다고 말한다. 덱이 섞였거나 같은 `pid` 가
   두 번 오면 거절한다. 요약은 1,500 자 안에서 이용률이 낮은 것부터 보이고 나머지는 쪽으로 넘긴다.
+- **StepForge 의 이름**(01-02 · 짓기 전) — MCP `utilization_proposals(project_id, utilization, pid, face, view, cursor, limit)` · REST `POST /api/projects/{project_id}/utilization-proposals`. `pid` 없이 부르면 낮은
+  파트부터, `pid` 를 주면 창을 낼 면의 후보와 뺀 까닭, `pid` 와 `face` 를 주면 그 면의 수정안이다. 적용은 하지 않는다. 받은 줄을 저장하지 않으므로 부름마다 `utilization` 을 다시 싣는다(그 파트의 줄 하나만
+  실어도 되고 `total` 은 원래 수). `deck.step_forge_project` 가 `project_id` 와 다르면 거절한다. 부름을 넘어 차례를 합치지 않으므로 200 줄이 넘는 덱은 **허브가 `ratio` 가 작은 줄부터**(null 은 뒤) 나눠 보낸다.
 - **DynaForge 가 내는 줄**(01-02 회신 · 아직 짓기 전) — `complete` 가 참일 수 있는 것은 **돌리기로 한 수를 아는 한 단계 전각도 리포트**뿐이다. 그 수는 DynaForge 가 낸 잡의 인자 `num_directions` 나 사람이 붙인
   scenario.json 의 `expected_runs` 에서 온다. 나머지는 `asked` null · `complete` 거짓이다. 여러 단계 낙하는 `degraded_input` 이 리포트에 실리지 않아 거짓이고, 충격 리포트는 `part_yield` 를 읽지 않아
   `ratio` 도 null 이다. 리포트를 `--yield-map` 으로 만들었으면 한계 목록이 그 파일의 것으로 바뀌는데 실린 목록만으로는 가르지 못한다. 그래서 전각도 리포트의 줄은 `limit_source` 를 `part_yield` 로 적되
