@@ -1,6 +1,6 @@
 # 승인한 CAD 개정의 해석 모델을 DynaForge로 나르는 길
 
-판 **0.4 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
+판 **0.5 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함. 0.5에서 승인 원장을 부품 앱이 갖고 결과만 StepForge로 보내기로 하고, 받는 주소 둘을 정함). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
 
 **세트 전체의 낙하 덱은 이 길이 아니다.** 여기서 나르는 것은 고른 부품과 이웃만 담은 모델이다. 세트 덱은 이미 있는 개정 이월(`docs/cad-revision-loop/contract.md` 5절)이 만든다. 승인한 개정이 StepForge 과제의 새 개정이 되면 이월이 저절로 걸리고, DynaForge가 바뀐 파트만 다시 나눈 새 세션을 짓는다. 지금 비어 있는 것은 그 앞의 한 걸음, 곧 승인 원장의 개정을 과제의 새 개정으로 올리는 일이다. 이것을 먼저 짓고 이 문서의 길은 그다음이다.
 
@@ -15,6 +15,22 @@
 5. **웹 챗에서는 늘 확인 카드를 거친다.**
 
 ## StepForge가 내줄 것(읽기)
+
+### 부품 앱이 StepForge로 보내는 것(쓰기)
+
+검토와 승인의 원장은 HousingForge, PackageForge, DropForge가 각자 갖는다. StepForge 서버는 그 파일을 읽지 못하고, 세 앱은 StepForge의 과제에 손대지 못한다. 그래서 사람이 고른 결과만 StepForge로 보낸다(FC-59). 포털 중계를 지나 부른 사람의 단언으로 들어간다.
+
+| 주소 | 보내는 것 | StepForge가 하는 일 |
+|---|---|---|
+| `POST /api/projects/{앞 판 과제}/cad-revisions` | 승인하고 고른 세트 STEP, 앞 판 STEP의 지문, 개정 이름 | 과제의 새 개정을 만든다. 과제를 만드는 일은 잡으로 돌리고 바로 답한다 |
+| `POST /api/cad-reviews/{review_id}/models` | `model.json`, `model.k`, 부품마다의 `target` | 반출을 승인한 모델로 보관한다 |
+
+- **앱이 적은 값을 그대로 믿지 않는다.** `source_sha256`은 받은 STEP의 지문과 같아야 하고, `part_sha256`과 `placement`는 받은 STEP에서 다시 내어 견준다. DynaForge의 「원장과 대조함」 표시가 이 값에 기댄다.
+- 개정이 먼저, 모델이 다음이다. 아직 과제로 올라가지 않은 개정의 모델은 `revision_required`로 거절한다.
+- 현재판인지는 StepForge의 과제 계보로 정한다. 앞 판이 이미 다른 개정으로 바뀌었으면 `stale_revision`으로 거절하고 덮지 않는다.
+- 같은 것을 다시 보내면 앞의 것을 돌려준다. 개정은 앞 판 과제와 STEP 지문으로, 모델은 `approved_sha256`으로 찾는다.
+- 물성 연결은 StepForge가 다시 낼 수 없다. 보낸 앱, 사람, 시각을 함께 적어 앱이 말한 값임을 남긴다.
+- 파일 하나는 512 MB까지다(추천값. StepForge가 정한다).
 
 ### 먼저 필요한 것 — 반출을 승인한 모델의 표
 
@@ -77,5 +93,4 @@ MCP 읽기 도구 `list_approved_models(project_id="")`. 반출을 승인한 모
 
 ## 아직 정하지 않은 것
 
-- StepForge의 승인 원장이 어떤 저장 방식으로 main에 들어가는지. 지금은 격리 사본의 비공개 SQLite다. 경로 이름은 StepForge가 바꿔도 된다.
-- 원장의 `project_id`가 StepForge main의 과제 번호와 같은지.
+- 부품 앱 원장의 `project_id`와 StepForge의 과제 번호를 잇는 칸의 이름. `receipt`에 `step_project_id`를 더하는 안이 있다. DynaForge는 모르는 칸을 무시한다.
