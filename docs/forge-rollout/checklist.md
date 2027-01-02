@@ -125,4 +125,4 @@
 - [x] LayoutForge · DocForge · SceneForge · HumanForge 타일과 SceneForge 결과 보기 화면을 main 위에서 합치고 시험했다(FR-44)
 - [x] PerformanceForge를 「곧 공개」 목록에 더했다(FR-45)
 - [x] main에 반영했다(사용자 승인 2027-01-02)
-- [ ] dev에서 `forge-coming-tiles.py --apply`를 돌리고 포털을 다시 띄워 타일을 본다
+- [x] dev에서 `forge-coming-tiles.py --apply`를 돌리고 포털을 다시 띄웠다(2027-01-02)
