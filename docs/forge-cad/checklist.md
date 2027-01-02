@@ -52,7 +52,8 @@
 - [x] 앱의 `.env`에 포털 중계 주소를 적는 안내를 씀(01-02, 받은 편지함 `2027-01-02-stepforge.md` 3절 — PCBForge, InterconnectForge, ThermalForge, MagneticsForge)
   - [ ] PackageForge — 배포 스크립트가 `.env`를 읽지 않아 안내에서 뺐다. 읽게 고치는 중(가지 `claude-0102-next`)
   - [ ] BatteryForge — 묶음을 파일로만 낸다. StepForge로 보내기를 더하는 중(가지 `step-cut-short` 위)
-- [ ] 게시된 부품 앱 여섯이 낸 묶음을 게시된 StepForge에 실제로 넣어 본다(합성 자료, `ForgeStatus/round-0102/StepForge-bundles.md`)
+- [x] 게시된 부품 앱 여섯이 낸 묶음을 게시된 StepForge에 넣어 봄(01-02, 합성 자료, `ForgeStatus/round-0102/StepForge-bundles.md`). 여섯 모두 등록, 미리보기, 켜기, 짓기, 끄기가 되고, 아홉 자리에 함께 켜도 나머지 부품의 이름, 부피, 자리가 그대로다. 포털 중계, 화면, 실제 CAD, DynaForge까지 넘기는 것은 보지 않았다
+  - [ ] BatteryForge — 상자로 그린 배터리에서 테라스를 끄면 셀이 래핑 테이프를 0.046 mm 파고든다. 미리보기가 알려 준다. 다음 판에서 고친다
 - [x] 개발 서버의 PackageForge, InterconnectForge, ThermalForge, MagneticsForge를 게시한 판으로 바꿈(01-02, 사용자 승인). 네 앱 모두 새 판으로 뜨고 자료의 행 수가 앞뒤로 같다
 - [x] 공용 인계서를 실제 클로드 담당 창에 보냄. 창이 없는 HousingForge, LayoutForge, PackageForge는 포털 창의 하위 작업으로 이어 간다
 - [ ] 세 앱의 결과를 받아 적는다
