@@ -1,0 +1,45 @@
+# 2027-01-02 — 설계 연구의 「통과」를 다시 볼 것(전처리 이미지 v147과 그 앞)
+
+> 받을 것도 설치할 것도 없다. **설계 연구를 한 번도 돌리지 않았으면 Q1에 「없음」으로 답하고 끝낸다.**
+> 설계 연구는 `KooChainRun study`로 후보를 여럿 풀어 기준에 맞는 것을 고르는 일이다. 전각도 낙하 해석 자체와 그 리포트는 해당하지 않는다.
+
+## 무엇이 틀리나
+
+후보 하나를 여러 각도로 풀었는데 그중 몇 개의 후처리가 실패하면, 연구는 남은 각도의 값만으로 기준을 판정한다. 빠진 각도가 있다는 말은 하지 않는다. 그래서 가장 나쁜 각도가 빠진 후보가 「통과」로 나올 수 있다.
+안전율, 응력, 변형률처럼 각도 가운데 가장 나쁜 값을 쓰는 지표가 모두 그렇다. pyKooCAE가 각도 넷 가운데 셋이 빠진 경우를 만들어 확인했다. 고친 판은 아직 없다.
+
+## 물음
+
+| 번호 | 받는 곳 | 무엇 | 돌려받을 것 |
+|---|---|---|---|
+| Q1 | 해석하는 사람 | 설계 연구를 돌린 적이 있는지 | 없음 · 있음이면 연구의 수 |
+| Q2 | 해석하는 사람 | 있으면 아래 명령을 연구 폴더마다 돌린 결과 | 끝의 「빠진 것이 있는 평가」 수 |
+
+## 확인하는 법 — 읽기만 한다
+
+연구 폴더(`study.json`이 있는 곳)를 하나씩 넣는다.
+
+```bash
+python3 - <연구 폴더> <<'PY'
+import json, os, sys
+bad = n = 0
+for line in open(os.path.join(sys.argv[1], "evaluations.jsonl"), encoding="utf-8"):
+    row = json.loads(line) if line.strip() else {}
+    ev = row.get("evaluation") or {}
+    if row.get("kind") != "eval" or ev.get("status") != "done":
+        continue
+    runs = [r.get("ref") or "" for r in ev.get("runs") or []]
+    if runs and not any(os.path.isabs(r) for r in runs):
+        continue   # DynaForge 작업으로 푼 평가 — 이 결함과 상관없다
+    lost = [r for r in runs if not os.path.isfile(os.path.join(r, "Output", "report", "report.brief.json"))]
+    n += 1
+    bad += bool(lost)
+    if lost:
+        print(f"후보 {ev.get('candidate')}: 각도 {len(runs)}개 가운데 {len(lost)}개의 후처리 결과가 없다")
+print(f"끝난 평가 {n}개 가운데 빠진 것이 있는 평가 {bad}개")
+PY
+```
+
+- 빠진 것이 있는 후보는 「통과」로 보지 않는다. 그 각도의 후처리를 다시 한 뒤 값을 직접 견준다.
+- 결과 폴더를 이미 지웠으면 모두 「없다」로 나온다. 그때는 판정할 수 없다고 답한다.
+- **0개라고 나와도 다 잡은 것은 아니다.** 파일은 있는데 그 파트의 값만 빈 경우는 이 명령으로 알 수 없다. 기준에 쓴 파트의 값이 각도마다 있는지는 `report.brief.json`에서 본다.

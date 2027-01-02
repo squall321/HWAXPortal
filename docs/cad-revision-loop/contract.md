@@ -354,6 +354,9 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
   metrics 목록은 그대로 둔다 — 두 세션 합의).
 - KPI 값 칸(pyKooCAE PK-RL3 착지 — v1.1) — 값이 `null` 이면 `reason`(예 탄성 런의 ε_p) · 최대 자리 `where: {pid, run}` · `verdict` 는 `pass` · `fail` · `unknown`(값이 null) ·
   `null`(기준 없음). 실제 Post v59 · v60 산출에서 뽑은 값이 원문과 같았다.
+- **런이 빠진 값으로는 통과시키지 않는다**(v1.9 초안 — pyKooCAE A349 · 01-02) — 런 사이의 가장 나쁜 값으로 내는 KPI 는 빠진 런의 수와 까닭을 함께 싣는다. 빠진 런이 있으면 있는 값만으로 이미 어긴
+  제약은 `fail`, 아니면 `unknown` 이다. **지금 배포된 전처리 이미지(v147 까지)는 이렇게 하지 않는다** — 빠졌다는 말 없이 `pass` 를 낼 수 있다(그쪽이 런 넷 가운데 셋을 빼고 확인). DynaForge 의 자동 낙하
+  (`auto_result`)는 판정이 늘 `unknown` 이고 끝난 각도와 실패한 각도의 수를 따로 내므로 해당하지 않는다(코드로 봄).
 
 ## 8. 모프 기저 — 빠른 반복
 
@@ -594,4 +597,4 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   `auto_changes` 의 `ready.main_deck` · `lineage.kind`(RL-D48).
 - v1.8 덧붙임(2026-12-25) — StepForge D-730 ~ D-736(main `87716778` · 코드 `176fda66` · `dist-20261224-190028Z`) 착지: §4 기억은 파트를 따른다 · §5 앞 개정을 안 따라온 덱(`left_behind` · `off_place` · `already_in_deck`)과 허브의 멈춤
   `deck_off_place` · §6 `leave_out` · §7 새 치수와 연산 · `fault`(RL-D49). DynaForge 와 pyKooCAE 가 고칠 것은 없다.
-- v1.9 초안(2027-01-02) — §9.1 파트 이용률 한 줄의 꼴(피크 ÷ 한계 · 한계의 정본은 KMM 의 `part_yield` 목록 · 케이스는 DOE × 단계 · 모르면 null · 빠진 것이 있으면 경량 창 규칙을 걸지 않음 · 문턱은 사람). pyKooCAE 회신 반영, DynaForge · StepForge 회신 전(RL-D51).
+- v1.9 초안(2027-01-02) — §9.1 파트 이용률 한 줄의 꼴(피크 ÷ 한계 · 한계의 정본은 KMM 의 `part_yield` 목록 · 케이스는 DOE × 단계 · 모르면 null · 빠진 것이 있으면 경량 창 규칙을 걸지 않음 · 문턱은 사람). pyKooCAE 회신 반영, DynaForge · StepForge 회신 전(RL-D51). §7 에 빠진 런이 있는 KPI 의 판정을 더함(RL-D52).
