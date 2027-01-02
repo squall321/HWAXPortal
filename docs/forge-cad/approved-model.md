@@ -28,6 +28,8 @@
 - **앱이 적은 값을 그대로 믿지 않는다.** `source_sha256`은 받은 STEP의 지문과 같아야 하고, `part_sha256`과 `placement`는 받은 STEP에서 다시 내어 견준다. DynaForge의 「원장과 대조함」 표시가 이 값에 기댄다.
 - 개정이 먼저, 모델이 다음이다. 아직 과제로 올라가지 않은 개정의 모델은 `revision_required`로 거절한다.
 - 현재판인지는 StepForge의 과제 계보로 정한다. 앞 판이 이미 다른 개정으로 바뀌었으면 `stale_revision`으로 거절하고 덮지 않는다.
+- 개정을 보낸 첫 답에는 잡 번호만 있다. 새 과제 번호는 `GET /api/projects/{앞 판 과제}/cad-revisions?sha256=<보낸 STEP의 지문>`으로 묻는다. 상태는 `none`, `building`, `built`, `failed`이고 `built`면 `step_project_id`가 붙는다. 부품 앱은 이 번호를 자기 원장에 적는다.
+- 앞 판 과제에 사람이 정한 개정(과제코드와 개정 이름)이 없으면 `revision_undecided`로 거절한다. StepForge에서 앞 판의 개정을 먼저 정해야 한다.
 - 같은 것을 다시 보내면 앞의 것을 돌려준다. 개정은 앞 판 과제와 STEP 지문으로, 모델은 `approved_sha256`으로 찾는다.
 - 물성 연결은 StepForge가 다시 낼 수 없다. 보낸 앱, 사람, 시각을 함께 적어 앱이 말한 값임을 남긴다.
 - 파일 하나는 512 MB까지다(추천값. StepForge가 정한다).
