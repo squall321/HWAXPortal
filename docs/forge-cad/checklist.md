@@ -54,6 +54,8 @@
   - [x] HousingForge(01-02) — 승인한 개정을 사람이 고르고, 물성을 넣고, 명세를 따로 승인해 모델을 내려받는 데까지 됨(격리 사본 `b253c61`). 재시작하면 전에 승인한 개정을 화면에서 고를 수 없고, MatNexus 물성이 연결된 부품은 새 개정으로 그 연결을 옮길 길이 없다. 둘 다 StepForge 창에 전함
   - [ ] LayoutForge
   - [ ] PackageForge
+- [x] PCBForge(01-02) — 읽지 못한 홀이 있으면 기판 교체를 막음(격리 사본 `9070415`, 엔진 가지 `pcb-unread-holes`의 `1b4f8b4`). 공용 전체 시험은 게시 전에 돌린다
+- [ ] PCBForge를 다음에 게시할 때 — 배포 스크립트는 엔진을 엔진 저장소의 로컬 main에서 짓는데, 그 main에 이미 게시된 엔진(`6b53bb1`)도 없다. 합치지 않고 지으면 홀 정보가 없는 옛 엔진이 들어간다. 합칠지는 PCBForge 창이 사용자에게 묻는다
 - [x] DynaForge의 승인 개정 수신부(01-02, 가지 `receipt-0102`의 `aaebb3cd`, 게시 판 `5a9d0901`에는 들어 있지 않음)
 - [x] 두 앱 사이를 나르는 길의 규격 초안 `approved-model.md`
 - [ ] StepForge 원장이 main에 들어가면 게이트웨이 도구 `step_forge_approved_model_to_dynaforge`를 짓는다
