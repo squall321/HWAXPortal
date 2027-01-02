@@ -69,6 +69,8 @@
 - [ ] HousingForge, PackageForge, DropForge가 그 주소로 보낸다
 - [x] 승인 원장은 부품 앱이 갖고 결과만 StepForge로 보낸다(01-02, FC-59). 게이트웨이가 받는 주소 둘을 사람의 단언으로만 연다(같은 가지, 전체 시험 1,821건 통과)
 - [ ] StepForge의 두 주소가 나오면 HousingForge, PackageForge, DropForge에 부르는 법을 전한다
+- [x] 두 짝 가지를 새 main 위로 옮김(01-02) — 게이트웨이 `8de3b06`(전체 시험 1,822건에서 실패 없음), 에이전트 서버 `6877bb6`(5,508건에서 실패 없음). 앞 줄의 커밋 번호는 옮기기 전의 것이다
+- [x] 합성 자료로 StepForge → 게이트웨이 → DynaForge 한 바퀴(01-02, DynaForge 창) — StepForge `d0b2bdfd`, DynaForge `receipt-0102`, 24항목 통과. 안 본 것은 큰 덱, 실제 포털 로그인, 사람이 부품 앱에서 승인하고 맡기는 단계
 - [ ] StepForge 원장이 main에 들어가고 `list_approved_models`가 나오면 위 두 가지를 main에 합치고 실제로 한 번 해 본다
 
 ## 사용자에게 받을 것
