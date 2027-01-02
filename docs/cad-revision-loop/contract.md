@@ -265,7 +265,7 @@ StepForge 는 걸기 자리를 셋 둔다(SF-RL2 — 새 판 파싱 끝 · `set_
 - **v1.6 — `cad_op` 변수의 신원은 `part` + `address` 다**(StepForge D-723 · SF-RL7). `part` 는 그 파트의 노드 경로, `address` 는 면 서명 주소(StepForge
   `faceaddr.feature_address` 꼴 — 받는 쪽은 글자 그대로 넘긴다)다. `target` 의 `rib#1` · `hole#2` · `F12` 는 **보이는 이름표**라 개정을 건너면 번호가 바뀐다 — 다시 찾는 것은
   주소다. pyKooCAE 는 모르는 변수 키를 그대로 넘기므로 칸을 더해도 된다. 고르기 변수(재질 등)는 `bounds` 대신 `choices: [..]`. **`bounds` 는 안쪽으로 접어 유효숫자 6 자리로 적는다**(01-02 —
-  값을 6 자리로 자른 뒤 경계와 견주므로 `-41.2345678` 같은 경계는 그 경계 값 자체가 거절된다. pyKooCAE 코드로 확인). `baseline` 을 모르면 null 이 아니라 칸을 뺀다(null 은 거절). 인자 스키마에는 `unit` · `minimum` · `maximum` 을 싣는다
+  값을 6 자리로 자른 뒤 경계와 견주므로 `-41.2345678` 같은 경계는 그 경계 값 자체가 거절된다. 최적이 경계에 있으면 `bo` 가 거기서 멈추고 다시 불러도 같은 자리다 — 포털이 가짜 평가로 돌려 확인. 받는 쪽이 다듬는 고침은 pyKooCAE 에 청함). `baseline` 을 모르면 null 이 아니라 칸을 뺀다(null 은 거절). 인자 스키마에는 `unit` · `minimum` · `maximum` 을 싣는다
   (공통 계약 C2 · C4).
 - 메시 번호가 바뀌는 연산(restack 층 두께 · 차수가 바뀌는 elform · map · meshfix · tetremesh · refine · convert · cnrb2solid · cnrb2spring · disconnect)은 반복 변수로 쓰지 않는다
   (DynaForge 목록).
