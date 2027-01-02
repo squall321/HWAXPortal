@@ -1,4 +1,4 @@
-# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.8 · 2026-12-23)
+# CAD 개정 이월 · 설계 반복 — 리포 사이 계약(v1.8 · 2026-12-23, §9.1만 v1.9 초안 · 2027-01-02)
 
 > 정본은 이 파일이다. StepForge · DynaForge(KooRemapper) · pyKooCAE(KooChainRun · KMM) · 허브(포털 · 게이트웨이)가 같은 낱말과 꼴을 쓴다.
 > 이미 있는 계약은 그대로 두고 그 위에 더한다 — StepForge `docs/REQUEST-2026-11-06-carryover.md` §10(이월 계획 판 2 — 그 꼴의 정본은 StepForge) ·
@@ -441,7 +441,29 @@ StepForge 가 핫스폿을 CAD 면 · 피처에 잇고 수정안을 낸다(SF-RL
 - 수정안 규칙 표는 판째 사전이다(씨앗은 StepForge 리포 yaml · 사람이 고친 판이 정본 · 문턱은 지어내지 않고 표시만). 씨앗 규칙 여섯 — 작은 필렛 둘레 → 반경 · 얇은 벽 큰
   변형 → 두께 · 리브 뿌리 → 뿌리 필렛 · 리브 두께 · 구멍 둘레 → 구멍 둘레 살(보스) · 모서리 집중 → 필렛 · 모따기 · 낮은 이용률 → 경량 창. 수정안 인자 범위는 그 피처의
   지금 값 기준 상대 범위다 — v1.6: 씨앗 규칙의 상대 배수이고 사람 값 표지가 붙으며 `save_proposal_rule` 로 고친다. 수정안은 곧바로 설계 변수(§7)가 된다.
-  「낮은 이용률 → 경량 창」 은 PID 마다 이용률 입력이 이 계약에 서기 전까지 표지만 낸다.
+  「낮은 이용률 → 경량 창」 은 PID 마다 이용률 입력이 이 계약에 서기 전까지 표지만 낸다 — 그 입력의 초안이 아래 §9.1 이다.
+
+### 9.1 파트 이용률 — 덜어 낼 파트를 고르는 입력(**v1.9 초안 · 2027-01-02 — pyKooCAE · DynaForge · StepForge 회신 전**)
+
+핫스폿은 가장 큰 자리만 말하므로 「이 파트는 통째로 남는다」 를 말하지 못한다. 그 말은 파트마다 한 줄인 이 꼴로 한다.
+
+```json
+{"utilization": {"deck": {"step_forge_project": "<과제 id>", "deck_id": "<12>"}, "pid": 4, "ratio": 0.34, "quantity": "von_mises",
+                 "peak": 120.0, "limit": 350.0, "unit": "MPa", "limit_source": "mat_card", "cases": {"asked": 26, "counted": 26},
+                 "complete": true, "where": {"elem": 1234, "run": "<잡 ref>"}, "reason": null}}
+```
+
+- **`ratio` 는 안전율의 역수다** — 새 셈을 만들지 않는다. 한계 ÷ 피크(KooD3plotReader `yield_map.evaluate` · deep 요약 `parts[].limits.safety_factor`)의 역수이고, 한계가 여럿이면 안전율을 정한
+  그 한계(`quantity` · `limit` · `peak` 도 그 한계의 것)다. 센 케이스 가운데 가장 큰 값을 적는다.
+- **한계를 모르면 `ratio` 는 null 이고 `reason` 을 적는다.** 0 으로 적지 않는다 — 「거의 안 쓴다」 로 읽힌다. 재료 기본값을 지어 넣지도 않는다. `limit_source` 는 `mat_card` · `manual` · `yield_map` 이다.
+- **`complete`** — 돌리기로 한 케이스를 다 셌고(`asked` = `counted`) 그 파트의 한계를 모두 쟀을 때만 참이다. 하나라도 빠지면 이용률은 실제보다 **작게** 나온다. 덜어 내는 쪽으로 틀리므로,
+  `complete` 가 거짓이면 경량 창 규칙은 걸리지 않고 값과 까닭만 보인다. 돌리기로 한 수를 모르면 `asked` 는 null 이고 `complete` 는 거짓이다.
+- **문턱은 씨앗에 없다.** 얼마 아래를 「남는다」 로 볼지는 사람이 `save_proposal_rule` 로 적는다. 적기 전에는 작은 차례로 보이기만 하고 수정안을 내지 않는다.
+- **파트의 가장 큰 자리로 본 값이라 이 입력은 좁게만 말한다.** 낮으면 그 파트 어디나 낮다. 높다고 해서 넓은 면이 남지 않는다는 뜻은 아니다 — 그런 파트는 이 입력으로는 찾지 못한다(요소 분포는 뒤의 일).
+- **응력만 본다.** 강성(처짐) · 좌굴 · 접촉 · 방열 · 외관은 보지 않는다. 수정안의 `why` 에 그 말이 들어가고, 고른 창은 늘 §10 연구로 다시 푼다.
+- 내는 쪽 — 연구는 pyKooCAE(`StudyKpi`), 전각도 · 충격 리포트는 DynaForge. `deck` 은 핫스폿과 같이 허브가 채운다. 받는 쪽은 StepForge 이고 한 번에 1 ~ 200 줄이다. 강체 파트는 싣지 않는다.
+- 물음 셋 — (pyKooCAE) 연구가 돌리기로 한 런 수를 평가마다 아는가, 한계를 일부만 쟀는지가 리포트에서 여기까지 오는가. (DynaForge) 리포트에 돌리기로 한 케이스 수가 남는가.
+  (StepForge) 창을 낼 면을 파트 안에서 어떻게 고르는가 — 넓은 평면 차례면 되는가, 사람이 면을 짚어야 하는가.
 
 ## 10. 연구(study) — pyKooCAE 가 주인
 
@@ -564,3 +586,4 @@ StepForge 실측(D-720) — `carryover_report(view="summary")` 1,407자(큰 합�
   `auto_changes` 의 `ready.main_deck` · `lineage.kind`(RL-D48).
 - v1.8 덧붙임(2026-12-25) — StepForge D-730 ~ D-736(main `87716778` · 코드 `176fda66` · `dist-20261224-190028Z`) 착지: §4 기억은 파트를 따른다 · §5 앞 개정을 안 따라온 덱(`left_behind` · `off_place` · `already_in_deck`)과 허브의 멈춤
   `deck_off_place` · §6 `leave_out` · §7 새 치수와 연산 · `fault`(RL-D49). DynaForge 와 pyKooCAE 가 고칠 것은 없다.
+- v1.9 초안(2027-01-02) — §9.1 파트 이용률 한 줄의 꼴(안전율의 역수 · 한계를 모르면 null · 케이스가 빠지면 경량 창 규칙을 걸지 않음 · 문턱은 사람). 세 앱 회신 전(RL-D51).
