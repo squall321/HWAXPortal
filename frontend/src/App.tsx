@@ -14,6 +14,7 @@ import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 import VcPage from './pages/vc/VcPage';
 import PortalHomePage from './pages/PortalHomePage';
+import SceneForgePage from './pages/SceneForgePage';
 import RecordsPage from './pages/RecordsPage';
 import TokenPage from './pages/TokenPage';
 import RiskLaunchPage from './pages/risk/RiskLaunchPage';
@@ -43,6 +44,10 @@ const router = createBrowserRouter([
       {
         path: '/',
         element: <ChatPage />,
+      },
+      {
+        path: '/sceneforge-view',
+        element: <RequireEntitlement need="plat:sceneforge"><SceneForgePage /></RequireEntitlement>,
       },
       {
         path: '/deliberate',

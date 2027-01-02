@@ -348,3 +348,44 @@ systems:
     required_role: plat:thermalforge
     hide_unless_routed: true
     sort_order: 57
+
+  - id: layoutforge
+    name: LayoutForge
+    tagline: 부품 배치 편집 · 하우징 연결
+    description: 카메라·포트 등 부품의 배치를 조정하고 HousingForge에서 바뀐 기구 형상을 검토합니다.
+    accent: teal
+    category: Design Automation
+    integration_type: external-url
+    url: /housingforge/?layout=1
+    sort_order: 58
+
+  - id: humanforge
+    name: HumanForge
+    tagline: 웨어러블 착용 검토 · 손목 단면
+    description: 웨어러블 STEP과 손목 단면을 겹쳐 보고 간격과 간섭을 확인합니다.
+    accent: rose
+    category: Design Automation
+    integration_type: proxy
+    status: coming_soon
+    sort_order: 59
+
+  - id: sceneforge
+    name: SceneForge
+    tagline: 렌더링 결과 보기
+    description: PC의 렌더링 결과와 이미지·동영상을 확인합니다. 파일은 브라우저에서만 읽습니다.
+    accent: indigo
+    category: Design Automation
+    integration_type: external-url
+    url: /sceneforge-view
+    sort_order: 60
+
+  - id: docforge
+    name: DocForge
+    tagline: 문서 정밀 변환 · Report Archive
+    description: 포털에서 문서를 고르고 정밀 변환을 검토하거나 기존 작업을 이어갑니다.
+    accent: amber
+    category: Knowledge
+    integration_type: external-url
+    url: /?docforge=1
+    required_role: plat:reportarchive
+    sort_order: 61

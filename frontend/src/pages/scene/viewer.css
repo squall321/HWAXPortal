@@ -1,0 +1,60 @@
+/* SceneForge의 로컬 결과 선택과 단일 미디어 미리보기 화면을 배치한다. */
+.scene-viewer {
+  overflow-wrap: anywhere;
+}
+.scene-viewer h2 {
+  font-size: var(--fs-18);
+}
+.scene-viewer p,
+.scene-viewer figcaption,
+.scene-viewer small {
+  color: var(--fg-muted);
+  font-size: var(--fs-14);
+}
+.scene-empty,
+.scene-content figure {
+  padding: var(--sp-6);
+  margin: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  text-align: center;
+}
+.scene-content {
+  display: grid;
+  grid-template-columns: minmax(12rem, 24%) minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+.scene-content nav {
+  max-height: 66vh;
+  overflow: auto;
+}
+.scene-content button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: var(--sp-2);
+}
+.scene-content small {
+  display: block;
+  margin-top: var(--sp-1);
+}
+.scene-content button[aria-pressed='true'] {
+  background: var(--surface-2);
+  border-color: var(--accent-fg);
+  color: var(--accent-fg);
+}
+.scene-content img,
+.scene-content video {
+  max-height: 64vh;
+  width: 100%;
+  object-fit: contain;
+}
+@media (max-width: 720px) {
+  .scene-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scene-content nav {
+    max-height: 22vh;
+  }
+}
