@@ -72,6 +72,8 @@
 - [ ] StepForge — 반출을 승인한 모델의 표와 읽기 주소 셋. main에는 켜고 끄기(`f4a8f775`)와 먼저 합친다
 - [x] 게이트웨이 도구 `step_forge_approved_model_to_dynaforge`(01-02) — 게이트웨이 가지 `feat/approved-model-0102`의 `249f347`(전체 시험 1,814건 통과), 웹 챗의 확인 카드는 에이전트 서버의 같은 이름 가지(`fc97aae`, 전체 시험 5,479건 통과). 서명은 DynaForge 시험의 한 벌과 맞췄다
 - [x] StepForge가 승인한 세트 STEP을 받아 새 개정을 짓는 주소의 칸과 답(01-02, 규격 0.6) — 그쪽 가지 `feat-0102-revision`, 그 기능의 시험 26건 통과, 게시 전
+- [x] HousingForge — 세트 칸이 닫힌 까닭을 그 자리에 적고, 고친 홀이 주변 부품과 겹치는지 잰다(01-02, 격리 사본 `c18e39c`, 서버와 화면 시험 실패 없음)
+- [ ] HousingForge 포털판에 세트 수신기를 잇는다(기본 꺼짐) — StepForge 새 판을 게시하는 것만으로는 세트 칸이 열리지 않는다. 포털판이 수신기와 로그인한 사람을 넣어 주지 않기 때문이다. 켜는 것은 사용자가 정한다
 - [ ] HousingForge와 DropForge가 그 주소로 보낸다(PackageForge는 해당 없음, 01-02)
 - [x] 승인 원장은 부품 앱이 갖고 결과만 StepForge로 보낸다(01-02, FC-59). 게이트웨이가 받는 주소 둘을 사람의 단언으로만 연다(같은 가지, 전체 시험 1,821건 통과)
 - [ ] StepForge의 두 주소가 나오면 HousingForge와 DropForge에 부르는 법을 전한다
