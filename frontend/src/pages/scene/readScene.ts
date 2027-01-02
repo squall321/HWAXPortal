@@ -31,7 +31,7 @@ export async function readScene(files: File[]) {
   });
   check(
     result?.format === 'sceneforge.render_result' && result.version === 1,
-    'SceneForge C-11 버전 1 결과를 선택해 주세요.',
+    'SceneForge 결과 형식 버전 1만 열 수 있습니다.',
   );
   if (result.ok === false) {
     throw new Error(

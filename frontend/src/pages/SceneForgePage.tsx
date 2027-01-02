@@ -33,7 +33,7 @@ function Preview({ item }: { item: SceneOutput }) {
         <img src={url} alt={item.name} onError={() => setFailed(true)} />
       )}
       <figcaption>
-        {item.name} · {(item.media.size / 1024 / 1024).toFixed(2)} MiB
+        {item.name} · {item.media.size < 1024 * 1024 ? `${Math.ceil(item.media.size / 1024)} KiB` : `${(item.media.size / 1024 / 1024).toFixed(1)} MiB`}
       </figcaption>
     </figure>
   );
@@ -96,10 +96,11 @@ export default function SceneForgePage() {
       {!scene ? (
         <section className="scene-empty" role="status">
           <h2>
-            {busy ? '파일 크기와 SHA-256을 대조하고 있습니다.' : 'C-11 결과 폴더를 선택하세요.'}
+            {busy ? '파일 크기와 SHA-256을 대조하고 있습니다.' : 'SceneForge에서 받은 결과 폴더를 선택하세요.'}
           </h2>
           <p>
             <code>render_result.json</code>과 목록에 적힌 MP4 또는 PNG가 같은 폴더에 있어야 합니다.
+            zip으로 받았으면 먼저 풀어 주세요.
           </p>
           <p>파일당 128 MiB, 영상과 이미지 합계 512 MiB까지 확인할 수 있습니다.</p>
         </section>
