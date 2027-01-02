@@ -1,10 +1,10 @@
 # 승인한 CAD 개정의 해석 모델을 DynaForge로 나르는 길
 
-판 **0.3 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
+판 **0.4 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
 
 **세트 전체의 낙하 덱은 이 길이 아니다.** 여기서 나르는 것은 고른 부품과 이웃만 담은 모델이다. 세트 덱은 이미 있는 개정 이월(`docs/cad-revision-loop/contract.md` 5절)이 만든다. 승인한 개정이 StepForge 과제의 새 개정이 되면 이월이 저절로 걸리고, DynaForge가 바뀐 파트만 다시 나눈 새 세션을 짓는다. 지금 비어 있는 것은 그 앞의 한 걸음, 곧 승인 원장의 개정을 과제의 새 개정으로 올리는 일이다. 이것을 먼저 짓고 이 문서의 길은 그다음이다.
 
-아직 짓지 않았다. StepForge의 승인 원장이 공용 main에 들어간 뒤에 짓는다.
+받는 쪽(DynaForge `receipt-0102`)과 나르는 쪽(게이트웨이 · 에이전트 서버 가지 `feat/approved-model-0102`)은 지었고 게시하지 않았다. 남은 것은 StepForge의 표, 읽는 주소, 목록 도구다.
 
 ## 정한 것
 
@@ -46,6 +46,10 @@
 - 그 개정이 지금 현재판이 아니거나 물성 연결이 바뀌었으면 셋 다 거절한다(`stale_revision`과 지금 코드의 이름들). 그래서 영수증에 현재판인지 적는 칸은 두지 않는다.
 - 반출을 승인하지 않은 지문이면 `approval_required`로 거절한다.
 
+### 목록 도구
+
+MCP 읽기 도구 `list_approved_models(project_id="")`. 반출을 승인한 모델을 한 줄씩 낸다. 줄에는 `review_id`, `approved_sha256`, `project_id`, `revision_id`, 부품 이름, 승인한 시각, 지금 현재판인지가 있다. 게이트웨이 도구에 줄 두 값이 여기서 나온다. 게이트웨이는 이 도구가 보일 때만 나르는 도구를 목록에 낸다.
+
 ## DynaForge가 받을 것(쓰기)
 
 `POST /api/v1/approved-models`. 본문은 multipart이고 칸은 `receipt`(위의 JSON), `model`(`model.json`), `deck`(`model.k`), 없어도 되는 `name`(새 세션의 이름)이다.
@@ -59,7 +63,7 @@
 
 위임 토큰은 누구인가만 말하고, 사람이 손으로 쓴 `receipt`도 같은 토큰으로 들어올 수 있다. 그래서 게이트웨이가 `receipt`에 서명한다.
 
-- 머리는 `X-Heax-Receipt-Proof`, 값은 `v1.<exp>.<hmac>`, 키는 지금 쓰는 DynaForge 공유 비밀이다. 소속 증명(`_aff_proof`)과 같은 꼴이고 수명도 같다.
+- 머리는 `X-Heax-Receipt-Proof`, 값은 `v1.<exp>.<hmac>`, 키는 지금 쓰는 DynaForge 공유 비밀이다. 소속 증명(`_aff_proof`)과 같은 꼴이다. 수명은 15분이다. DynaForge가 덱을 다 받은 뒤에 보므로 소속 증명의 2분이면 큰 덱을 보내는 동안 지날 수 있다.
 - 서명할 글은 `v1|receipt|<소문자 이메일>|<receipt 칸 바이트의 sha256>|<exp>`이다.
 - 게이트웨이는 새 도구가 StepForge 원장에서 `receipt`를 직접 읽었을 때만 서명한다. REST 프록시는 사람이 실어 보낸 같은 이름의 머리를 지운다(`_NEVER_FORWARD`).
 - 서명이 없으면 받되 「원장과 대조하지 않음」으로 남긴다. 서명이 있는데 틀리거나 지났으면 `receipt_proof`로 거절한다.

@@ -63,7 +63,8 @@
 - [x] StepForge의 승인 이력과 물성 이어받기(01-02, 격리 사본 `e37badc6`). 부르는 차례는 그 사본의 `docs/cad8-receiver/CALLS.md`
 - [ ] StepForge — 승인하고 고른 개정을 과제의 새 개정으로 올린다(FC-53). 그러면 기존 이월이 세트 덱까지 저절로 만든다. 아래 표와 주소보다 먼저다
 - [ ] StepForge — 반출을 승인한 모델의 표와 읽기 주소 셋. main에는 켜고 끄기(`f4a8f775`)와 먼저 합친다
-- [ ] StepForge 원장이 main에 들어가면 게이트웨이 도구 `step_forge_approved_model_to_dynaforge`를 짓는다
+- [x] 게이트웨이 도구 `step_forge_approved_model_to_dynaforge`(01-02) — 게이트웨이 가지 `feat/approved-model-0102`의 `249f347`(전체 시험 1,814건 통과), 웹 챗의 확인 카드는 에이전트 서버의 같은 이름 가지. 서명은 DynaForge 시험의 한 벌과 맞췄다
+- [ ] StepForge 원장이 main에 들어가고 `list_approved_models`가 나오면 위 두 가지를 main에 합치고 실제로 한 번 해 본다
 
 ## 사용자에게 받을 것
 - [x] 부품 앱 일곱의 가지에 든 볼 사람 기능 — 「권한은 나중에」(01-01 사용자). 서버 설정으로 꺼 두고, 꺼지면 게시된 판과 똑같이 동작하게 한다(FC-54). 일곱 가지 모두 이것이 된 뒤에 게시를 묻는다. 게시 전에 앱마다 FC-55의 셋(AI가 부른 사람 · 시험 기동 · 브라우저에 남긴 작업)도 확인한다
