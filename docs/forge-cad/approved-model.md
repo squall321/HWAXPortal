@@ -1,6 +1,6 @@
 # 승인한 CAD 개정의 해석 모델을 DynaForge로 나르는 길
 
-판 **0.7 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함. 0.5에서 승인 원장을 부품 앱이 갖고 결과만 StepForge로 보내기로 하고, 받는 주소 둘을 정함. 0.6에서 개정을 받는 주소의 칸과 답, 거절의 이름을 StepForge가 지은 대로 적음. 0.7에서 DynaForge가 지은 크기 한도와 세션을 지웠을 때의 동작을 적음). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
+판 **0.8 초안**(2027-01-02. 0.2에서 DynaForge의 답으로 받는 주소와 서명을, 0.3에서 StepForge의 답으로 읽는 주소와 보관하는 표를 고침. 0.4에서 승인한 모델의 목록 도구와 서명의 수명을 정함. 0.5에서 승인 원장을 부품 앱이 갖고 결과만 StepForge로 보내기로 하고, 받는 주소 둘을 정함. 0.6에서 개정을 받는 주소의 칸과 답, 거절의 이름을 StepForge가 지은 대로 적음. 0.7에서 DynaForge가 지은 크기 한도와 세션을 지웠을 때의 동작을 적음. 0.8에서 읽는 주소가 거절하는 까닭을 바로잡고, 개정의 앞뒤를 정하는 규칙과 어긋난 물성의 처리를 적음). HousingForge 같은 부품 앱에서 CAD를 고쳐 승인하면 StepForge 원장에 새 개정이 생기고, 그 개정에서 해석 모델(`model.json`, `model.k`)을 뽑는다. 이 문서는 그 두 파일을 DynaForge 세션에 넣는 길만 정한다. 부품의 상세를 세트에 켜고 끄는 일은 [contract.md](contract.md)이고 이것과 따로다.
 
 **세트 전체의 낙하 덱은 이 길이 아니다.** 여기서 나르는 것은 고른 부품과 이웃만 담은 모델이다. 세트 덱은 이미 있는 개정 이월(`docs/cad-revision-loop/contract.md` 5절)이 만든다. 승인한 개정이 StepForge 과제의 새 개정이 되면 이월이 저절로 걸리고, DynaForge가 바뀐 파트만 다시 나눈 새 세션을 짓는다. 지금 비어 있는 것은 그 앞의 한 걸음, 곧 승인 원장의 개정을 과제의 새 개정으로 올리는 일이다. 이것을 먼저 짓고 이 문서의 길은 그다음이다.
 
@@ -18,7 +18,7 @@
 
 ### 부품 앱이 StepForge로 보내는 것(쓰기)
 
-검토와 승인의 원장은 HousingForge, PackageForge, DropForge가 각자 갖는다. StepForge 서버는 그 파일을 읽지 못하고, 세 앱은 StepForge의 과제에 손대지 못한다. 그래서 사람이 고른 결과만 StepForge로 보낸다(FC-59). 포털 중계를 지나 부른 사람의 단언으로 들어간다.
+검토와 승인의 원장은 HousingForge와 DropForge가 각자 갖는다(PackageForge는 세트 전체를 승인하는 단계가 없어 이 길을 쓰지 않는다). StepForge 서버는 그 파일을 읽지 못하고, 두 앱은 StepForge의 과제에 손대지 못한다. 그래서 사람이 고른 결과만 StepForge로 보낸다(FC-59). 포털 중계를 지나 부른 사람의 단언으로 들어간다.
 
 | 주소 | 보내는 것 | StepForge가 하는 일 |
 |---|---|---|
@@ -50,8 +50,9 @@
 - **답은 둘이 같다.** `state`, `sha256`, `previous_project_id`, `step_project_id`, `name`, `rev_label`, `job_id`, `error`, `detail`이고 늘 모두 있다. HTTP 상태는 이미 있는 개정이면 200, 새로 걸었거나 짓는 중이면 202다.
 - `state`는 `none`, `building`, `built`, `failed`다. `built`면 `step_project_id`가 새 과제의 번호다. 그 과제를 읽는 일과 이월은 그 뒤에 이어서 돈다.
 - `failed`면 `error`가 까닭의 이름이고 `detail`이 화면에 그대로 보일 한 줄이다. 같은 POST를 다시 보내면 다시 짓는다.
-- **거절**은 `{"error": 이름, "detail": 한 줄}`이다. 400은 `invalid_request`, `invalid_step`. 413은 `too_large`. 409는 `revision_undecided`, `not_parsed`, `step_file_mismatch`, `unchanged`, `stale_revision`, `label_taken`. 잡이 돌다 `failed`로 남기는 이름은 `parts_differ`, `file_missing`, `canceled`, `interrupted`, `build_failed`이고, 그사이 사정이 바뀌면 409의 이름도 여기에 나온다. 사람의 단언이 없으면 401, 서비스 단언이면 403이다.
+- **거절**은 `{"error": 이름, "detail": 한 줄}`이다. 400은 `invalid_request`, `invalid_step`. 413은 `too_large`. 409는 `revision_undecided`, `not_parsed`, `step_file_mismatch`, `unchanged`, `stale_revision`, `label_taken`. 잡이 돌다 `failed`로 남기는 이름은 `invalid_step`(받은 STEP을 세트로 읽지 못함), `parts_differ`, `file_missing`, `canceled`, `interrupted`, `build_failed`이고, 그사이 사정이 바뀌면 409의 이름도 여기에 나온다. 사람의 단언이 없으면 401, 서비스 단언이면 403이다.
 - **새 개정은 초안으로 선다.** 현재판으로 삼는 것은 StepForge에서 사람이 정한다. 자동 이월은 초안에도 걸린다.
+- **개정의 앞뒤.** 현재판이 다른 줄기에 있으면 올릴 때 `stale_revision`으로 거절한다. 사람이 지난 것으로 돌린 초안은 이어진 개정으로 세지 않는다. 가운데 초안 과제를 지워도 그 뒤의 개정은 그대로 현재 것으로 본다.
 - **부품 하나의 STEP은 받지 않는다**(`parts_differ`). 세트 전체여야 하고 부품의 경로와 자리가 앞 판과 같아야 한다.
 - 원장 라이브러리에는 보낼 값을 모으는 `Receiver.raise_input(actor, project_id)`와, `built` 뒤에 새 과제 번호를 적는 `Receiver.record_step_project(actor, project_id, revision_id, step_project_id)`가 생긴다. 적고 나면 `revision()`의 답에 `step_project_id`가 나온다.
 
@@ -82,8 +83,17 @@
 
 - **읽을 수 있는 사람은 그 과제를 읽을 수 있는 사람이다.** 승인과 선택은 전처럼 승인한 본인만 한다. StepForge에 들어온 사람은 모든 과제를 본다는 결정(FC-32)을 따른다.
 - `targets`의 번호는 명세에서, 값은 원장에서 온다. 원장은 부품 경로만 알고 덱의 번호는 모른다. 명세의 번호와 경로 짝을 쓰되, 견줄 값은 원장이 새 개정에서 낸 것을 그대로 싣는다. 열쇠는 JSON이라 글자이고, DynaForge가 정수로 바꿔 읽는다.
-- 그 개정이 지금 현재판이 아니거나 물성 연결이 바뀌었으면 셋 다 거절한다(`stale_revision`과 지금 코드의 이름들). 그래서 영수증에 현재판인지 적는 칸은 두지 않는다.
+- 그 개정이 지난 것이면 셋 다 `stale_revision`으로 거절한다. 다른 개정이 이미 이어졌거나 현재판이 다른 줄기에 있는 때다. 올린 초안의 모델은 현재판이 그 앞 판이면 내준다. 그래서 영수증에 현재판인지 적는 칸은 두지 않는다.
+- 물성 연결이 바뀌었는지는 StepForge가 알 수 없다. 그 기록은 부품 앱의 장부에 있다. 부품 앱이 `hand_over`로 넘기기 전에 거절하고, 물성을 바꾼 모델은 명세의 지문이 달라 새로 승인해 보낸다.
 - 반출을 승인하지 않은 지문이면 `approval_required`로 거절한다.
+
+### 부품 앱의 장부가 물성을 다시 읽다 실패했을 때(FC-60)
+
+| 무슨 일 | 장부 | 앞 연결로 만든 모델 |
+|---|---|---|
+| MatNexus가 답하지 않음, 취소, 온도가 범위 밖 | 그대로 | 나간다 |
+| 새 리비전이 나왔는데 확인 전이거나 항목이 빠짐 | 그대로 | 나간다. 앞 연결은 앞 리비전에 고정되어 있다 |
+| **고정한 그 리비전의 내용이 달라짐**(적용한 값이 바뀌거나 사라지거나 확인이 취소됨) | 연결은 그대로 두고 「어긋남」을 따로 적음 | **막는다**(`material_disputed`). 다시 읽어 맞거나, 새 연결을 이으면 풀린다 |
 
 ### 목록 도구
 

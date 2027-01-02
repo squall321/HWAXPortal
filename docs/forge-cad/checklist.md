@@ -35,7 +35,7 @@
 - [ ] 앱이 새 길로 바꾼 뒤 로그인한 사람으로 한 번 끝까지 해 본다
 - [ ] 시범 둘의 시험 결과를 받아 적는다
 - [ ] 운영 안내(앱이 게시될 때)
-- [ ] DropForge의 새 판(`aacff2d`, 시험 405건 통과)이 게시되면 — ① `he-team.json`의 `dropforge_dynaforge_take`는 이미 뺐다(`c6231410`). 새 읽기 도구 `dropforge_model_preview`를 운영자 안내에 넣는다 ② 안내에 `DROPFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 `DROPFORGE_DYNAFORGE_TOKEN`은 지운다고 쓴다. `DROPFORGE_ITEM_ACCESS`와 `DROPFORGE_LOCAL`은 적지 않는다 ③ 그 장비 안에서 로그인 없이 부르던 REST가 `/api/health`를 빼고 401이 된다고 안내에 쓴다(포털 코드에는 그렇게 부르는 곳이 없다) ④ 새 과제 번호를 묻는 기능은 StepForge의 새 개정 주소가 먼저 게시돼야 된다
+- [ ] DropForge의 새 판(`bdfbefa`, 시험 405건 통과. 되돌리기를 합성 DB로 실제로 해 봄, 01-02. 사용자의 게시 승인을 기다린다)이 게시되면 — ① `he-team.json`의 `dropforge_dynaforge_take`는 이미 뺐다(`c6231410`). 새 읽기 도구 `dropforge_model_preview`를 운영자 안내에 넣는다 ② 안내에 `DROPFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 `DROPFORGE_DYNAFORGE_TOKEN`은 지운다고 쓴다. `DROPFORGE_ITEM_ACCESS`와 `DROPFORGE_LOCAL`은 적지 않는다 ③ 그 장비 안에서 로그인 없이 부르던 REST가 `/api/health`를 빼고 401이 된다고 안내에 쓴다(포털 코드에는 그렇게 부르는 곳이 없다) ④ 새 과제 번호를 묻는 기능은 StepForge의 새 개정 주소가 먼저 게시돼야 된다
 - [x] InterconnectForge의 새 도구 `interconnectforge_detail`(만들기)을 운영자의 선택 칸에 넣음(12-28). 도구가 없는 판에서는 저절로 빠져 게시와 차례가 엮이지 않는다
 - [ ] InterconnectForge의 새 판이 게시되면 — 안내에 쓴다. ① `.env`는 고치지 않아도 전처럼 된다. 부른 사람의 자격으로 잇게 하려면 `INTERCONNECTFORGE_STEPFORGE_URL`과 `INTERCONNECTFORGE_DYNAFORGE_URL`을 포털 중계 주소로 적고 토큰 둘을 비운다 ② 각지게 솟은 자리가 있는 FPCB는 STEP을 한 번 다시 넣는다. 앞 판이 그 자리를 말없이 구멍으로 읽었다 ③ 되돌릴 판은 `c39f702`
 - [x] PCBForge의 새 도구 `pcbforge_set_bundle`(만들기)을 운영자의 선택 칸에 넣음(12-28). `pcbforge_cad`(읽기)도 함께 알린다
@@ -53,7 +53,8 @@
 - [ ] 세 앱의 결과를 받아 적는다
   - [x] HousingForge(01-02) — 승인한 개정을 사람이 고르고, 물성을 넣고, 명세를 따로 승인해 모델을 내려받는 데까지 됨(격리 사본 `b253c61`). 재시작 뒤의 승인 목록과 물성 이어받기도 화면에 이었다(`3cbc337`, StepForge `e37badc6`이 있어야 한다). 쓰려면 HousingForge의 파이썬에 PyYAML을 깔고 `HOUSINGFORGE_STEP_PYTHON`에 Gmsh가 든 파이썬을 적는다
   - [x] LayoutForge(01-02) — 승인한 개정을 교체로 다시 가져오면 같은 자리에 놓이고 4 mm로 다시 잰다. 늦은 응답이 새 배치를 덮던 웹 결함을 고침(부분 사본 `f1607f7`). 상태만 바뀐 개정에서 편집을 지키는 서버 고침도 끝(가지 `layout-metal-0102` `952afbd`, 새 시험 7건이 고치기 전 서버에서 실패하고 지금 통과, 전체 파이썬 123건과 Node 44건 통과). StepForge 응답은 흉내 낸 것이라, StepForge가 합쳐지면 실제 원장의 승인으로 한 번 더 본다
-  - [ ] PackageForge
+  - [x] PackageForge(01-02) — 온도를 바꾼 뒤 재시도, 공개 범위 끄기, 이미지 센서의 높이와 공차까지 됨(가지 `codex/package-cad8-1230`의 `4fd5af8`, 전체 시험 820건 통과). 승인한 세트 STEP을 StepForge 개정으로 올리는 일은 짓지 않는다. PackageForge가 승인하는 것은 패키지 하나이고, 합성 세트로 내 본 STEP 두 가지가 모두 `parts_differ`였다
+  - [ ] PackageForge의 상세 보내기(`setdetail/1`)와 포털 중계 — 부품 앱 가운데 여기만 아직 없다. 로컬 main의 발열부 이름 변경(커밋 셋)을 그 가지에 합치는 일과 함께 시작함(01-02)
 - [x] ThermalForge(01-02) — 저장된 덱에서 밀도, 온도 범위, 온도 단위가 어긋나면 거절한다(격리 사본 `07d7577`). 온도 단위를 읽지 않던 결함은 게시된 판에는 없다
 - [x] DropForge(01-02) — 교체하는 덱을 원본판, 계보, 몸체 번호, 발생 경로, 배치, 홀 자리로 따로 대조한다(격리 사본 `9947a60`). 이월로 선 DynaForge 세션을 근거로 받는 일도 됨(`35076f0`, 관련 시험 109건, 실제로 잇는 것은 StepForge 다음 판 뒤). 부착 검토가 남은 세션은 막지 않고 알린다
 - [x] PCBForge(01-02) — 읽지 못한 홀이 있으면 기판 교체를 막음(격리 사본 `9070415`, 엔진 가지 `pcb-unread-holes`의 `1b4f8b4`). 공용 전체 시험은 게시 전에 돌린다
@@ -66,9 +67,10 @@
 - [ ] StepForge — 반출을 승인한 모델의 표와 읽기 주소 셋. main에는 켜고 끄기(`f4a8f775`)와 먼저 합친다
 - [x] 게이트웨이 도구 `step_forge_approved_model_to_dynaforge`(01-02) — 게이트웨이 가지 `feat/approved-model-0102`의 `249f347`(전체 시험 1,814건 통과), 웹 챗의 확인 카드는 에이전트 서버의 같은 이름 가지(`fc97aae`, 전체 시험 5,479건 통과). 서명은 DynaForge 시험의 한 벌과 맞췄다
 - [x] StepForge가 승인한 세트 STEP을 받아 새 개정을 짓는 주소의 칸과 답(01-02, 규격 0.6) — 그쪽 가지 `feat-0102-revision`, 그 기능의 시험 26건 통과, 게시 전
-- [ ] HousingForge, PackageForge, DropForge가 그 주소로 보낸다
+- [ ] HousingForge와 DropForge가 그 주소로 보낸다(PackageForge는 해당 없음, 01-02)
 - [x] 승인 원장은 부품 앱이 갖고 결과만 StepForge로 보낸다(01-02, FC-59). 게이트웨이가 받는 주소 둘을 사람의 단언으로만 연다(같은 가지, 전체 시험 1,821건 통과)
-- [ ] StepForge의 두 주소가 나오면 HousingForge, PackageForge, DropForge에 부르는 법을 전한다
+- [ ] StepForge의 두 주소가 나오면 HousingForge와 DropForge에 부르는 법을 전한다
+- [ ] StepForge — 고정한 물성 리비전의 내용이 달라졌을 때만 앞 모델을 막는다(FC-60). 나오면 HousingForge에 새 함수 둘과 함께 한 번에 전한다
 - [x] 두 짝 가지를 새 main 위로 옮김(01-02) — 게이트웨이 `8de3b06`(전체 시험 1,822건에서 실패 없음), 에이전트 서버 `6877bb6`(5,508건에서 실패 없음). 앞 줄의 커밋 번호는 옮기기 전의 것이다
 - [x] 합성 자료로 StepForge → 게이트웨이 → DynaForge 한 바퀴(01-02, DynaForge 창) — StepForge `d0b2bdfd`, DynaForge `receipt-0102`, 24항목 통과. 안 본 것은 큰 덱, 실제 포털 로그인, 사람이 부품 앱에서 승인하고 맡기는 단계
 - [ ] StepForge 원장이 main에 들어가고 `list_approved_models`가 나오면 위 두 가지를 main에 합치고 실제로 한 번 해 본다
