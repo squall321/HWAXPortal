@@ -85,6 +85,8 @@
 - [x] 게이트웨이 짝 가지를 새 master `f185dd0`과 합침(01-02) — `ea9899e`, 전체 시험 1,825건 통과, 1건 건너뜀. 게시할 때 받을 커밋은 이것이다
 - [x] DynaForge — 수신부와 조용히 틀린 덱 고침 다섯을 합친 가지(01-02, `0b5c8352`, 전체 시험 실패 없음, 그 뒤 콘솔 문구와 문서만 더함). 새 바이너리는 `a006623f…`이고 InterconnectForge는 다시 묶지 않아도 된다(쓰는 명령 둘의 답이 덱 537개에서 같음). 게시할 때 nginx 이미지를 `platform/infra/apptainer` 폴더 안에서 `apptainer build --force nginx.sif nginx.def`로 새로 굽고 nginx를 다시 띄운다(sudo 없이 됨, `build.sh`는 굽지 않음). DB 이전은 없다
 - [x] 승인 모델 한 바퀴를 게시할 판끼리 다시(01-02, DynaForge 창) — StepForge `c17be0d6`, 게이트웨이 `ea9899e`, DynaForge `next-0102`로 26항 통과. 200 MB 덱 첫 부름 46.8초, 같은 부름 1.3초, 끊고 다시 불러도 세션 하나. **안 본 것은 실제 포털 로그인과 콘솔 화면**이라 게시한 뒤 사람이 한 번 해 본다
+- [x] PackageForge — 다음 판(01-02, 가지 `claude-0102-next`의 `65ac082`, 전체 시험 서버 870건과 화면 39건에서 실패 없음, 게시 전). 원본 STEP을 함께 보관하고, 새 STEP으로 바꿀 때 재료와 핀을 이어받고, 세트의 파트를 바로 가져온다. 올리기 한도는 STEP 150 MB다
+- [ ] PackageForge 다음 판을 게시할 때 — 원본 파일 폴더 `<DB>.originals`를 DB와 함께 백업한다. 서버끼리 설계를 맞추는 기능은 두 서버를 함께 올려야 된다. 게시한 뒤 실제 StepForge에서 파트를 한 번 가져와 본다
 - [ ] 짝을 게시하는 차례 — StepForge `5c969a42`(먼저, 따로) → StepForge `c17be0d6` · DynaForge `next-0102`(`0b5c8352`) · 게이트웨이 `ea9899e` · 에이전트 서버 `6877bb6` · HousingForge를 한 묶음으로. 되돌리기 전에는 기다리는 `raise_revision`과 `approved_model` 잡을 먼저 취소한다
 - [ ] 게시할 때 안내에 쓴다 — 큰 덱은 1분쯤 걸리고, 중간에 끊기면 같은 값으로 다시 부르면 된다
 - [ ] StepForge 원장이 main에 들어가고 `list_approved_models`가 나오면 위 두 가지를 main에 합치고 실제로 한 번 해 본다
