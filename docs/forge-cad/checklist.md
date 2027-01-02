@@ -47,7 +47,7 @@
 
 ## 2027-01-02 — 게시된 판과 이어받기(FC-45 ~ FC-47)
 - [x] 부품 앱 여섯의 상세 묶음이 GitHub main에 들어간 것을 확인함(12-30에 게시). InterconnectForge `9dc9edc`, BatteryForge `29e26b7`, MagneticsForge `671ff62`, PCBForge `b892030`, ThermalForge `3ae63ab`, DropForge `cf0ac35`. 위의 「게시 전」과 「사용자의 게시 승인을 기다린다」는 이 여섯에는 더 해당하지 않는다
-- [x] 켜고 끈 상세를 StepForge → 게이트웨이 → DynaForge까지 이어 봄(01-02, DynaForge 창, 합성 자료) — StepForge `5c969a42`, 게이트웨이 `c0a91ac`, DynaForge `5a9d0901`. 검사 58항 가운데 57항이 됐다. 안 된 하나는 덱 조각이 없는 상세만 켰을 때의 안내 글이라 게이트웨이 `f185dd0`에서 고쳤다(전체 시험 1,802건 통과). DynaForge 쪽의 같은 글은 승인 모델 가지에 들어간다. 보지 않은 것은 실제 포털 로그인, 화면에서 누르는 길, 큰 덱, 솔버 실행이다
+- [x] 켜고 끈 상세를 StepForge → 게이트웨이 → DynaForge까지 이어 봄(01-02, DynaForge 창, 합성 자료) — StepForge `5c969a42`, 게이트웨이 `c0a91ac`, DynaForge `5a9d0901`. 검사 58항 가운데 57항이 됐다. 안 된 하나는 덱 조각이 없는 상세만 켰을 때의 안내 글이라 게이트웨이 `f185dd0`에서 고쳤다(전체 시험 1,802건 통과). DynaForge 쪽의 같은 글은 승인 모델 가지에 들어간다. 고친 뒤 같은 검사를 다시 해 58항이 모두 됐다. 보지 않은 것은 실제 포털 로그인, 화면에서 누르는 길, 큰 덱, 솔버 실행이다
 - [ ] StepForge의 켜고 끄기(가지 `feat-0102-merge`)를 게시한다. DynaForge의 켠 덱은 01-02에 올라갔고, StepForge까지 올라가야 세트에서 상세를 켤 수 있다
 - [ ] 둘이 게시되면 앱의 `.env`에 포털 중계 주소를 적는 안내를 받은 편지함에 쓴다. 지금 적으면 받는 쪽이 없어 단추를 눌러도 거절된다
 - [x] 공용 인계서를 실제 클로드 담당 창에 보냄. 창이 없는 HousingForge, LayoutForge, PackageForge는 포털 창의 하위 작업으로 이어 간다
@@ -61,6 +61,9 @@
 - [x] PCBForge(01-02) — 읽지 못한 홀이 있으면 기판 교체를 막음(격리 사본 `9070415`, 엔진 가지 `pcb-unread-holes`의 `1b4f8b4`). 공용 전체 시험은 게시 전에 돌린다
 - [x] PCBForge `25a3751` 게시(01-02, 사용자 승인. 엔진 로컬 main을 `0ee3785`로 합침. 엔진 저장소의 원격에는 올리지 않았다) — ① 배포 스크립트는 엔진을 엔진 저장소의 로컬 main에서 짓는다. 먼저 엔진 가지 `pcb-wedge-shear`(`0ee3785`, 게시된 `6b53bb1`을 품고 있다)를 엔진 main에 합친다. 합치지 않고 지으면 홀 정보가 없는 옛 엔진이 들어간다 ② `codex/layout-placement-1228`(`89236f2`)을 개발 가지에 합친 판이어야 한다. 빠지면 LayoutForge의 기판 위치 연결이 등록에서 실패한다(01-02에 그 창에 맡김) ③ 합치기와 게시는 포털 창이 사용자에게 함께 묻는다
 - [x] BatteryForge `5017189` 게시(01-02, 사용자 승인. `7d17889`와 파일이 같은 커밋 하나) — ① 얇은 층의 점성을 뺀 판 `7d17889`(가지 `astra/cad8-battery-1230-usual-q2`, 전체 시험 1,274건 통과)를 올린다. 점성을 넣은 판 `06d0b55`는 LS-DYNA로 견준 뒤다 ② 이력에 요청서의 치수가 있어 `29e26b7` 위에 **커밋 하나로 합쳐** 올린다. 합친 파일에는 없는 것을 확인했다 ③ 덱에서 옮겨 사각형으로 등록한 배터리 19개는 실제 외곽으로 다시 넣어야 한다고 안내에 쓴다
+- [x] PackageForge `09b7951`, InterconnectForge `88790b3`, ThermalForge `98e24d9`, MagneticsForge `a18592f` 게시(01-02, 사용자 승인). 넷 모두 GitHub main과 Drive의 커밋이 같다. cae00 안내는 `docs/cae00-inbox/2027-01-02-forges-2.md`. `PACKAGEFORGE_STEPFORGE_URL`은 StepForge 다음 판 뒤에 적는다(지금 적으면 이미 쓰던 STEP 보내기가 멈춘다)
+- [x] dev 서버의 BatteryForge, DropForge, PCBForge를 01-02 게시 판으로 바꿈(사용자 승인). 나머지 넷은 앞 판 그대로다
+- [x] 카메라 초점 구동기의 자석은 N42SH, 구동 칩은 양방향 전류형(01-02 사용자 결정). 그 등급의 20 °C와 80 °C 힘 표는 MagneticsForge가 다시 푼다
 - [ ] 부품 앱을 게시하기 전에 — 저장소 폴더에서 `python3 -S -c "import server.deploy_db"`가 열리는지 본다. 설치할 장비의 파이썬에는 꾸러미가 없다. 게시된 일곱 판은 정상이고 InterconnectForge의 개발 판 `6b78376`이 막혔다(01-02에 그 창에 알림)
 - [x] DynaForge의 승인 개정 수신부(01-02, 가지 `receipt-0102`의 `aaebb3cd`, 게시 판 `5a9d0901`에는 들어 있지 않음)
 - [x] 두 앱 사이를 나르는 길의 규격 초안 `approved-model.md`
